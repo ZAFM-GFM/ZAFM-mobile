@@ -1,0 +1,6 @@
+{
+  "name": "ZAFM Hymns",
+  "description": "Neumorphic digital hymn book for ZAFM Global Faith Ministries featuring Shona hymns, favorites, search, scripture notes, and The Lord's Prayer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

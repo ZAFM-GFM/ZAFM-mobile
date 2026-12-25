@@ -1,0 +1,18 @@
+{
+  "translationCode": "sn_bhaibheri",
+  "name": "Bhaibheri (Shona)",
+  "shortName": "Bhaibheri",
+  "languageCode": "sn",
+  "languageName": "Shona",
+  "licenseStatus": "Church-Approved Excerpt Only — Full Translation Requires License",
+  "attribution": "Complete 66-book Shona canon indexed separately from English. Only the Lord's Prayer passage already supplied in the ZAFM hymn book is bundled offline; full Bhaibheri text requires verified distribution permission.",
+  "isPublicDomain": false,
+  "isOfflineComplete": false,
+  "verses": [
+    { "book": 40, "chapter": 6, "verse": 9, "text": "Baba Wedu Vari Kudenga, Zita Renyu Ngarikudzwe Novutsvene." },
+    { "book": 40, "chapter": 6, "verse": 10, "text": "Vushe Hwenyu Ngahuvuye; Kuda Kwenyu Ngakuitwe Panyika Sezvakunoitwa Kudenga." },
+    { "book": 40, "chapter": 6, "verse": 11, "text": "Mutipei Nhasi Zvokudya Zvedu Zvinotiringana." },
+    { "book": 40, "chapter": 6, "verse": 12, "text": "Mutikanganwirei Mhosva Dzedu Sezvatinokanganwirawo Vane Mhosva Nesu." },
+    { "book": 40, "chapter": 6, "verse": 13, "text": "Regai Kutiisa Pakuidzwa, Asi Mutirwirei Pane Vakaipa. (Nokuti Vushe Ndobgenyu, Nesimba, Nokubginya, Nokusingaperi.) AMEN." }
+  ]
+}

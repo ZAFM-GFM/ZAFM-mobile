@@ -1,0 +1,55 @@
+name: Bug Report
+description: Report a crash, layout issue, audio playback problem, or unexpected behavior in ZAFM Hymns.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve **ZAFM Hymns**. Please share as much detail as you can so contributors can reproduce and fix the issue.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      options:
+        - Home Dashboard
+        - Digital Hymnal & Reader
+        - Audio Playback / Offline Downloads (Media3)
+        - Bilingual Bible (EN / SN)
+        - Church Programs & Reminders
+        - Build / CI / Tests
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clearly describe the bug and what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the app
+        2. Tap '...'
+        3. Observe '...'
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device & Android version
+      placeholder: "e.g., Pixel 7, Android 15 (API 35)"
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Screenshots or Logcat output
+      description: Attach screenshots or relevant stack traces (never include API keys or secrets).
+      render: shell
+    validations:
+      required: false

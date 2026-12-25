@@ -1,0 +1,4652 @@
+[
+  {
+    "id": 1,
+    "pageNumber": 1,
+    "title": "Ishe Taungana",
+    "category": "Worship",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Ishe Taungana",
+          "Muno Mumba Yenyu",
+          "Huya Nemi",
+          "Zvatapinda Ishe Mberi Kwenyu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Iyo Mwoyo Yedu, Ino-kurwa-mini",
+          "Nayo Mweya",
+          "Yedu Ishe Inokutarirai"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Hurukuro Dzenyu, Baba Ngati-dzinzwe",
+          "Razarurwa Dama Renyu",
+          "Nemi Ngatikunzwe"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ngamutigadzinire, Isu Vanhu Venyu",
+          "Kana Tafa Tipinzeiwo",
+          "Kune Denga Renyu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Baba Ngatiziveyiwo, Kuti Muri Pano",
+          "Ngatirinzwe Inzwi Renyu",
+          "Nemi Ngatikunzwe"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Halleluiah, Amen"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "pageNumber": 1,
+    "title": "Bvumai Tirurame",
+    "category": "Prayer",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Bvumai Tirurame",
+          "Kuna Baba"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Chekutanga Kururama, Kuna Baba",
+          "Hatisati Tarurama, Kuna Baba",
+          "Chinoda Mwai Chinyiko? Kururama",
+          "Chinoda Mwari Baba, Kururama"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kupona Kururama, Kuna Baba",
+          "Hukama Ne-Ngirozi, Kururama",
+          "Vabvuma Vatopona, Kuna Baba",
+          "Varambe Vatotongwa, Kuna Baba"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Nengirozi Dzekudenga, Dzinomunamata",
+          "Jehovah Chiona, Zvoita Nyika",
+          "Titumireiwo Elijah, Muneino Nyika",
+          "Tinomutenda Jesu, We-Nazareth"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "pageNumber": 2,
+    "title": "Baba Ndiri Mwana Wenyu",
+    "category": "Prayer",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Baba Ndiri Mwana Wenyu",
+          "Kana Ndakatadza",
+          "Ndinochema Mberi Kwenyu",
+          "Baba Ndiregerere"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Zvitadzo Zvangu Zvizhinji, Hazvingaverengwe",
+          "Ndinozviisa Kwamuri, Baba Ndiregerere"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mirau Yenyu Ndakatyora, Imi Ndakuzvidza",
+          "Munumuri Ndamurasa, Baba Ndiregerere"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndakatadza Nokureva, Ndatadza Kufunga",
+          "Ndatadza Nemabasa, Baba Ndiregerere"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kana Ndanga Ndafanira, Nokukurumbidzai",
+          "Ndatadza Nokuikanganwa",
+          "Baba Ndiregerere"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Nezvakaipa Zvizhinji, Baba Ndakatadza",
+          "Ndakakunyadzisai Imi, Baba Ndiregerere"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Muri Mwari Anengoni, Dzisina Kupera",
+          "Naizvozvo Ndinochema",
+          "Baba Ndiregerere"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "pageNumber": 2,
+    "title": "Chinhu Chinotyisa Kwazvo",
+    "category": "Faith",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Chinhu Chinotyisa Kwazvo",
+          "Zuva Rokupera",
+          "Kana Ishe Achitonga",
+          "Kokupedzisira"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ngavadzoke Vakaipa, Pakuipa Kwavo",
+          "Teurai Nhasi Mose, Ku-Musununguri"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kuriko Nokuwanda, Pane Ino Nyika",
+          "Naikoku Kuwandana, Kwouya Pachena"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Pane Nyika Kunotadzwa, Kusina Kunzikwa",
+          "Nyamba Kwose Kwakanzwikwa",
+          "Nomuzivi Zvose"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Nairo Zuva Pamibvunzo, Kuchanzikwa Zvose",
+          "Zvakaitiwa Panyika, Kumarudzi Ose"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "pageNumber": 3,
+    "title": "Zvatapinda Ishe Wedu",
+    "category": "Worship",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Zvatapinda Ishe Wedu",
+          "Kune Imba Yenyu",
+          "Titarirei Mwari Wedu",
+          "Nedzi Tsitsi Dzenyu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Imba Iyi Imba Yenyu",
+          "Imba Youtsvene",
+          "Ishe Uyai Tisangane",
+          "Mutiropafadze"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tinobvuma Zvakaipa",
+          "Mberi Kwenyu Ishe",
+          "Tinokukumbirai Isu",
+          "Zvino Mberi Kwenyu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Zvakaipa Zvatinazvo",
+          "Imi Munoziva",
+          "Tinochema Naizvozvo",
+          "Nayo Mweya Yose"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tifadzisei Ishe Wedu",
+          "Noruregerero Rwenyu",
+          "Tipupure Mwari Wedu",
+          "Noyu Mweya Wenyu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Razarurwa Dama Renyu",
+          "Ngatirinzwe Tose",
+          "Tichiva Nomwenje Isu",
+          "Pane Nguva Dzose"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "pageNumber": 3,
+    "title": "Muviri Wangu Wafa",
+    "category": "Journey",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Muviri Wangu Wafa",
+          "Unoiswa Muguva"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Unokwira Mweya Wangu, Unopona Pakufa",
+          "Ndinotyira Mweya Wangu, Unoshaya Zororo",
+          "Nyama Inozodyiwa, Nehonye Pane Guva",
+          "Mweya Unemusha Wawo, Uri Ikoko Kudenga"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "pageNumber": 4,
+    "title": "Garai Neni",
+    "category": "Prayer",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Mwari Baba Wangu,",
+          "Ndinoona Vanhu",
+          "Vakasiya Nzira Yenyu",
+          "Vava Varasiki"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Garai Neni, Garai Neni, Nekusingaperi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Nehupenyu Hwangu, Hwakatsonga Kwazvo",
+          "Asi Ndinotenda, Kuti Munogara"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Garai Neni, Garai Neni, Nekusingaperi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Pasi Pano Pose, Ndinoona Kuti",
+          "Zvinhu Zvose Zvichapera, Imi Munogara"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Garai Neni, Garai Neni, Nekusingaperi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Vanhu Vanozvarwa, Ivo Vanokura",
+          "Asi Kufa Kuchauya, Baba Garai Neni"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Garai Neni, Garai Neni, Nekusingaperi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kana Ndichichema",
+          "Nematambudziko, Achapera Ndichafara",
+          "Baba Garai Neni"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Garai Neni, Garai Neni, Nekusingaperi"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "pageNumber": 4,
+    "title": "Muka Jonah",
+    "category": "Faith",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Muka Jonah",
+          "Tinamate"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Muchasara Nemabasa",
+          "Huya Mweya, Wehutsvene",
+          "Mwoyo Wangu Ndiyo Mhandu",
+          "Yasvika Njuva Yekunamata",
+          "Kuda Kwenyu Ngakuitwe",
+          "Urwu Rwendo Rune Ngozi"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Tichatonga Nemabasa, Tichatonga, Nemabasa",
+          "Hoza Moya Ounxele"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "pageNumber": 5,
+    "title": "Hosanna M'tumwa Mukuru",
+    "category": "Praise",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Hosanna M'tumwa Mukuru",
+          "Huya Uzondishambidza"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Anoyera-Yera-Yera,",
+          "Mwari Asingagume"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Hakuna Mumwe Mambo,",
+          "Anokunda Jesu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Matambudziko Epanyika",
+          "Rufaro Kudenga"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tokwira Nengoni Dza-Jehovah",
+          "Tinofamba Nenzira Dze-Mweya",
+          "Jesu Ndiye Mambo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mwari Havanyime, Anokumbira",
+          "Ukakumbira Unopiwa",
+          "Simba Kuna Baba",
+          "Ukakumbira Unopiwa Muzita RaBaba"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndaona Mutsa Wenyu",
+          "Kuma-Israel",
+          "Mauya Musadanwa,",
+          "Muponisi Wangu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Vakakomborerwa Zvavo Vanomunamata",
+          "Mangwana Pindu-Pindu",
+          "Mangwana Pinduke",
+          "Hakuna Mu-Judah,",
+          "Musamaria Pakumunamata"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "pageNumber": 5,
+    "title": "Tsuri Yorira",
+    "category": "Journey",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Munozovepi",
+          "Kana Tsuri Yorira?",
+          "Munozovepi Kana Yorira?",
+          "Yorira Ichidaidza",
+          "Vakafa Vachamuka, Munozovepiko?"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "pageNumber": 6,
+    "title": "Apo Jesu Vanouya",
+    "category": "Journey",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Apo Jesu Vanouya",
+          "Kutora Vanhu Vavo",
+          "Vanotora Vakanaka",
+          "Avo Vanomuda"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Vanhu Vavo, Vatsvene",
+          "Vasina Zvitema",
+          "Vanoenda, Kudenga, Kunogara Na-Jesu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Apo Jesu, Vanouya, Kutora Varume",
+          "Vanotora Vakanaka Vasina Zvitema"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Apo Jesu Vanouya, Kutora Vakadzi",
+          "Vanotora Vakanaka Vasina Zvitema"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Apo Jesu Vanouya, Kutora Vacheche",
+          "Vanotora Vakanaka Vasina Zvitema"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Vana Vake Pasi Pano, Uyai Kwaari",
+          "Vanomuda, Zviro Kwazvo",
+          "Nerudo Rukuru"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Nratiedze Misi Yose Kufadza M'ponisi",
+          "Kuti Tizotorwa Ndivo, Kuenda Kumusoro"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Nana Nana, Nana Nana",
+          "Na na na na na na"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "pageNumber": 6,
+    "title": "Hatina Musha Panyika",
+    "category": "Journey",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Hatina Musha Panyika",
+          "Hatifari Kuve Pano",
+          "Zvinofadza Mweya Yedu",
+          "Kutsvaka Musha Unouya"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Hatina Musha Panyika, Tinoda Musha Uri Kure",
+          "Zita Rawo I-Zion",
+          "Unopenya Nguva Dzose"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Musha Unerunyararo, Vafambi Vachazorora",
+          "Dai Ndine Mapapiro",
+          "Ndaiuya Ndizorore"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mweya Wangu Chinyarara, Mwari Anoziva Nguva",
+          "Achaita Kuda Kwake",
+          "Iye Wondipa Zororo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 13,
+    "pageNumber": 7,
+    "title": "Nguva Yakanakisisa",
+    "category": "Journey",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Nguva Yakanakisisa",
+          "Yekumurumbidza",
+          "Kana Tadzoredzariswa",
+          "Pam'soro Kudenga",
+          "Ndizvozvo Tichanzwa Manzwi",
+          "Echisimbisiso",
+          "Chokuti Kana Tikafa Pane Ino Nyika"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Tinosangana Kudenga, Neropa RaJesu",
+          "Nokutenda Kuna Jesu",
+          "Tichasanganiswa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kunakisa Kworugare, Wakatsunga Mwoyo",
+          "Isu Kana Taungana",
+          "Pazita Ra-Christu",
+          "Mwanakomana Wa-Baba Wakakomborerwa",
+          "Chifungidziro Chekuti, Tichasanganiswa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Hongu Nekumurumbidza, Kukunda Madzudzo",
+          "Tsoka Dzedu Dzakaneta",
+          "Dzichayambukira",
+          "Zambuko Rinendarama Pavakagarira",
+          "Avo Vanotida Isu Kuripo Rufaro"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kana Kutsaukaniswa, Kukange Kwasvika",
+          "Namazuva Mashomana",
+          "Makore Mashoma",
+          "Tichava Naye Muponisi Pane Idzo Nzvimbo",
+          "Dzatinoreverwa Kunzi Tichasanganiswa"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 14,
+    "pageNumber": 7,
+    "title": "Zarura Musuo",
+    "category": "Worship",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Zarura",
+          "Zarura Musuo, Urege Ishe Vapinde"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Hama Makorokoto",
+          "Makababatidzwa, Makababatidzwa",
+          "Muzita Ra-Jesu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Idzo Ndinda Moyo, Idzo Ndinda Moyo",
+          "Idzo Ndinda Moyo, Hadzipinde Denga"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Hama Heri Denga, Hama Heri Denga",
+          "Hama Heri Denga, Denga Revatsvene"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Huya Ureurure, Huya Ureurure",
+          "Huya Ureurure, Ugoenda Kudenga"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 15,
+    "pageNumber": 8,
+    "title": "Torima Munda",
+    "category": "Faith",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Torima Munda, wa-Jehovah",
+          "Torima Munda, wa-Jehovah",
+          "Torima Munda, wa-Jehovah",
+          "Torima Munda, wa-Jehovah"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Torima Munda, wa-Jehovah",
+          "Torima Munda, wa-Jehovah"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Zvako Nyama, Wawana Nzvimbo",
+          "Ko Ini Mweya, Ndodzungaira",
+          "Zvako Nyama, Wawana Nzvimbo",
+          "Ko Ini Mweya, Ndodzungaira",
+          "Zvako Nyama, Wawana Nzvimbo",
+          "Ko Ini Mweya, Ndodzungaira"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Chiiko Chakugumbura",
+          "Mumwoyo Mako?",
+          "Igodo Rakugumbura, Mumoyo Mako?"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Madzinzinzi, Asinganzwe, Madzinzinzi, Asinganzwe",
+          "Madzinzinzi, Asinganzwe, Madzinzinzi, Asinganzwe"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 16,
+    "pageNumber": 8,
+    "title": "Mucheki Mukuru",
+    "category": "Faith",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Wauya! Wauya!",
+          "Mucheki Mukuru!",
+          "Vanhu Vachaona, Ishe Wekudenga",
+          "Vanogozomutswa, Vari Kumakuva",
+          "Avo Vawonekwe, Vose Vakachena"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Zvinhu Zvatinoona, Zvose Zvichapera",
+          "Makomo, Mapako, Zvichanyungudika",
+          "Zuva Richadzima, Mwedzi Uchapera",
+          "Vakaipa Vachashaiwa, Pekuwanda"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mucheki Asvika, Nehondo 'Huru",
+          "Hondo Inouya, Navanyayi Vekudenga",
+          "Nameso Omucheki, Mukuru Vaone",
+          "Zvinhu Zvakawanda, Zvinhu Zvakaipa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Vatadzi Vachava, Nokutya Kukuru",
+          "Vanogodedera, Pameso oMucheki",
+          "Vasakarurama, Vachazoparadzwa",
+          "Vaiswe Kunzvimbo, Yokutambudzika"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Regai Zvakaipa, Mutye Mururame",
+          "Munzwe Izwi Ra'She, Munamate Mose",
+          "Zviteurirei, Mutsvake Netsitsi",
+          "Inguvana Nazvino, Chiuyai Mugamuchire"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 17,
+    "pageNumber": 9,
+    "title": "Musandirase Jesu",
+    "category": "Prayer",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Hama Dzangu Musha waBaba",
+          "Watinodaidzirwa",
+          "Unenzvimbo Yako Neyangu",
+          "Musandikanganwezve"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Musandirase Jesu, Musandikanganwe",
+          "Shamwari Yakanaka Jesu, Musandikanganwezve"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Peter Arimo Mutirongo, Mwari Vakauya",
+          "Vakati Peter Nditevere, Peter Akatevera"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Akavapindura Achiti, Muzuva Mangani",
+          "Ndichikunyengederera Imi, Asi Muchingondiramba"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Vamwe Vakamuramba Jesu, Nekushaya Rudo",
+          "Vachazotambudzika Kwazvo, Musandikanganwe"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Vamwe Vakamuramba Jesu, Vachida Satan",
+          "Vachazotambudzika Kwazvo, Musandikanganwe"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Muwiri Wangu Kana Wafa",
+          "Woiswa Muguva, Hama Dzangu Dzinoparara",
+          "Ini Ndosara Ndoga"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 18,
+    "pageNumber": 9,
+    "title": "Pakudenga Kuna Baba",
+    "category": "Journey",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Pakudenga Kuna Baba",
+          "Kwakanaka Kwazvo",
+          "Pakudenga Kuna Baba",
+          "Kwakafara Kwazvo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Hakupindi Chakaipa, Kana Chiri Chimwe",
+          "Hakupindi Zvokurwara, Nechirwere Chimwe"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndavatsvene Ivo Voga, Vanogara Ikoko",
+          "Vanokuda Vanamate, Imi Mwari Wavo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Vakawana Musha Wavo, Musha Wokugara",
+          "Vakawana Nohupenyu, Husingapfuure"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndiri Mweni Pane Nyika, Ndinosuva Denga",
+          "Ngandipinde Nemi Jesu, Ndiyende Kudenga"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Anania NaSafira, Vakanyengedza Mwari",
+          "Pakarepo Vakazofa, Nekunyepa Kwavo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Vapaidzi Udzai Vanhu, Kuti Nyika Ichaguma",
+          "\"Tavavudza Vanoramba, Kutevera Jesu\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": 19,
+    "pageNumber": 10,
+    "title": "Jehovah Muna Masimba",
+    "category": "Praise",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Jehovah Mune Masimba,",
+          "Zvose Zvakasikwa Nemi",
+          "Muri Ishe Wavo Vose",
+          "Ivo Vari Pakudenga"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Jehovah Muneruzivo, Munoziva Zvose Zvinhu",
+          "Isu Vanhu, Hatizive, Isu Tose, Hatigone"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Jehovah, Makarurama Naiyo Mirau Yenyu",
+          "Isu Nyamba, Tapfuura",
+          "Tine Mhosva, Mberi Kwenyu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Jehovah, Muri Mutsvene",
+          "Takaipa Mberi Kwenyu",
+          "Isu Ngatimukumbire Rwose Ruregerero Rwake"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Jehovah, Munadzo Ngoni",
+          "Matibata Nadzo Tose",
+          "Wakauya, Mwana Wenyu, Kuponesa Vanhu Vose"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mumwe Musi Ava Mauro, Varwere Vakaungana",
+          "Panyasi Pa-Ishe Jesu, Vakaenda Norufaro"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Fara Mwari!! Fara Mwari!!",
+          "Fara Mwari!! Fara Mwari!!",
+          "Hallelujah!! Hallelujah!! Hallelujah!!",
+          "Hallelujah!! Hallelujah!!"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 20,
+    "pageNumber": 10,
+    "title": "Dai Ndine Mapapiro",
+    "category": "Prayer",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Dai Ndine Mapapiro",
+          "Ndai-bhururuka",
+          "Dai Ndine Mapapiro, Ndaibhururuka"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Onaiwo, Onaiwo, Onaiwo, Onaiwo",
+          "Onaiwo, Onaiwo, Onaiwo, Onaiwo",
+          "Onaiwo, Onaiwo, Onaiwo, Onaiwo",
+          "Onaiwo, Onaiwo, Onaiwo, Onaiwo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mabasa, Mabasa, Mabasa, Mabasa",
+          "Mabasa, Mabasa, Mabasa, Mabasa",
+          "Mabasa, Mabasa, Mabasa, Mabasa,",
+          "Mabasa, Mabasa, Mabasa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Baba Ndiri Mwana Wenyu, Kana Ndakatadza",
+          "Ndino Chema, Mberi Kwenyu",
+          "Baba Ndiregerereiwo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 21,
+    "pageNumber": 11,
+    "title": "Ndofamba Ndofamba",
+    "category": "Journey",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Ndofamba, Ndofamba",
+          "Ndosuva Kudenga",
+          "Kunyika YaTenzi",
+          "Isina Nenhamo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Fambai Vatendi",
+          "Kunyika Kureyo",
+          "Inoda Vasimbi",
+          "Kusvika'yo Nyika"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Upfumi Huriyo",
+          "Hakuna Murombo",
+          "Hakuna Neumwe",
+          "Neumwe Hakuna"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Madzinza Ariyo",
+          "Kunyika YaTenzi",
+          "Havachazochemi",
+          "Havana Kusuva"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Vatsvene Variyo",
+          "Vofara Zvikuru",
+          "Vaona Nyenye'yo",
+          "Mufiri Wavose"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Pasi Pano Handi Pedu",
+          "Handi Pedu, Pasi Pano",
+          "Chitsike Chitsike",
+          "Chitsike, Satan",
+          "Tinoenda Here?",
+          "Ikoko Kudenga",
+          "Ndoyana, Ndoyana",
+          "Ndoyana Pezulu",
+          "Ndouyako, Ndouyako",
+          "Ndouyako, Kudenga"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 22,
+    "pageNumber": 12,
+    "title": "Ndinobva Kwamuri",
+    "category": "Worship",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Ndinobva Kwamuri",
+          "Ndinoenda Kudenga",
+          "Ndinoenda Kuimba ya-Ba-ba",
+          "Kuneiyi Imba Ineutsvene 'Kuru",
+          "Ndinokugadzirirai Nzvimbo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kana Ndichienda, Ndokudzokerai",
+          "A'vanhu Venyika Vaone",
+          "Kana Ndichidzoka, Ndokugamuchirai",
+          "Tigare Panzvimbo Ndinemi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Iri Inzwi raMambo, Riri Inzwi Rerufadzo",
+          "Farai Vatendi!!!, Farai Mose!!!",
+          "Ishe Vakaenda, Asi Vachadzoka",
+          "Vapinze Kudenga Imi Mose"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ipapo Togara, Pahutsvene Kwazvo",
+          "Navazhinji-zhinji Chokwadi",
+          "Neredu Iri Izwi, Tiri Pane Vamwe",
+          "Tokudza Ishe Wekudenga"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Halleluiah, Amen, Halleluiah, Amen",
+          "Halleluiah Amen, Halleluiah, Amen",
+          "Ishe Vakaenda Asi Vachadzoka",
+          "Vapinze Kudenga Imi Mose"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 23,
+    "pageNumber": 12,
+    "title": "Nditungamire Jehovah",
+    "category": "Prayer",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Nditungamire Jehovah",
+          "Ndiri Mufambi Ishe Wangu",
+          "Munesimba Ini Handina",
+          "Ndashaya Simba Ini"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "O-oh M'ponisi, O-oh M'ponisi, Imi Nhovo Yangu Ishe"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Iro Tsime RoM'ponisi, Razarurirwa Ini",
+          "Ngariyerere Ndipone, Rishamba Zvakaipa"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "O-oh M'ponisi, O-oh M'ponisi, Ini Ndovimba Nemi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kuti Ndasvika Jordan, Chibisai Kutya Kwangu",
+          "Ndicherechedze Ndouya, Chindichengetai Imi"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "O-oh M'ponisi, O-oh M'ponisi, Ini Ndovimba Nemi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Musandisiye, Musandisiye, Musandisiye Jehovah",
+          "Musandisiye, Musandisiye, Musandisiye, Jehovah"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "O-oh M'ponisi, O-oh M'ponisi, Ini Ndovimba Nemi"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 24,
+    "pageNumber": 13,
+    "title": "Jerusalem",
+    "category": "Journey",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Jerusalem, Musha Wangu",
+          "Musha Wakanaka!",
+          "Une Dzimba, Dzakanaka",
+          "Nekudya Kutsvene"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndichauona Riniko Uyo Musha Wangu?",
+          "Dzimwe Dzangu, Dzakanaka, Nekudya Kutsvene"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Jerusalem, Musha Wangu, Wandinotsvakisa",
+          "Kana Ndapedza, Mabasa, Ndinoenda Kwauri"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Hapasisina, Kuipa, Hapana Nenhamo",
+          "Ndinoramba Ndichienda, Kumusha Mutsvene"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndingatye Here Kurwadza?",
+          "Ndingatiza Kufa?",
+          "Kwete Ndinoenda Canaan, Nyika Yandinoda"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "VaProfita, Vadzidzisi Vakafira Jesu",
+          "Varipo Pamwe naChristu, Neni Ndichaenda"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Soja Kumusha, Soja Kumusha",
+          "Soja Kumusha, Soja",
+          "Zuva Iro, Zuva Iro",
+          "Zuva Iro, Zuva Iro, Zuva Iro, Zuva Iro"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 25,
+    "pageNumber": 13,
+    "title": "Matakura Kuipa Jesu",
+    "category": "Praise",
+    "audioAsset": "audio/hymn_25.mp3",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Matakura, Kuipa Jesu",
+          "Kusi Kuipa Kwenyu",
+          "Mukaripa Mhosva Jesu",
+          "Isi Mhosva Yenyu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Maiva Munhu Anetsitsi, Musatadza Imi",
+          "Raparara, Ropa Renyu, Makanaka Imi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kudaika Kwedu Kwose",
+          "Kwakanyorwa Nemi",
+          "Nezvirandu Zvedu Zvose, Zvinozikwa Nemi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Taregererwa, Taponeswa, Nezvirwadzo Zvenyu",
+          "Tinoshamba, Pakaipa, Nero Ropa Renyu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Vakatora Chipapata, Vakachimedura",
+          "Vati Torai Mudye, Zvemuviri Wangu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Vakatora Mukombe, Vati Inwai Mose Pauri",
+          "Ichi Iropa Rangu, Resungano Itsva"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Makanaka, Makanaka",
+          "Makanaka, Makanaka Jesu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 26,
+    "pageNumber": 14,
+    "title": "Hosanna",
+    "category": "Praise",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Hosanna, Hosanna, Hosanna, Hosanna",
+          "Jerusalem Musha Wa-Baba, Watinodaidzirwa",
+          "Kana Tichinge Takurira, Tichanomira Naye"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ichi Chingwa Chipenyu, Chekudya Kwangu",
+          "Ini Murombo Ndave Mupfumi Nemizve"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mununuri Jesu, Mauya Nhasi",
+          "Mugare Nesu Zvino, Tigare Munewe",
+          "Iri Izwi RaMambo, Riri Izwi Ra'She",
+          "Jehovah Ndiye Mufudzi, Anofudza Mwoyo Wangu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Izwi Rakadzika, Richibva Kudenga",
+          "\"Vasingandinamate Vachapera Kufa\"",
+          "Simba ReMweya Mutsvene, Rinotisimbisa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndoda Kuva SaJesu, Ndoda Kudzidziswa",
+          "Ndigozomurumbidza, Pamwe Nengirozi",
+          "Kana Tichinge Takurira, Tichanomira Naye"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Nhamu Nedambudziko, Zvauya Nhasi",
+          "Mugare Nesu Zvino, Tigare Munewe",
+          "Muwiri Wa-Jesu, Muwiri Wangu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndiri Hwai Yarasika Inosuva Kudenga",
+          "Ngandipinde Nemi Jesu, Ndiyende Kudenga",
+          "Baba Ini Ndakatadza, Handikanganwi Mwari Wangu",
+          "Huyai Tipe Mbiri, KunaJehovah"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tuma Mweya Mutsvene, Uzondishambidza",
+          "Ndoshonge Dzakadini, Muzondishanyira?",
+          "Ndinoda Kuzvisiya, Zvakaipa Zvangu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kana Ndichiri Panyika, Handisati Ndasunungurwa",
+          "Ndakamanikidzwa Nemiyedzo, Mufudzi Ndichengete",
+          "Mufudzi Ndichengete, Mufudzi Wangu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kumwere Wedenga, Pamutadzi Ini",
+          "Nechishamiso Kwazvo, Nenenji Nechido",
+          "Muwiri Wangu Wafa, Woiswa Muguva",
+          "Chinokwira Mweya Wangu Wopona Pakufa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Maria Na-Marita, Vakataura Kuna'She",
+          "\"Kudai Maigara Pano, Lazarus Haaifa\"",
+          "Sarudza Chaunoda, Uende Kudenga",
+          "Unoda Here Hama, Kufa Nechaumziva"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Nhai Baba, Nhai Baba, Nhai Baba Muripi?",
+          "Ngatifambe Muchokwadi, Tigogara Murudo",
+          "Sungano Yevatsvene, Iriko Kudenga",
+          "Jesu Idanho Revatsvene, Rekukwira Naro"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 27,
+    "pageNumber": 15,
+    "title": "Ndoisa Kuna Jesu",
+    "category": "Prayer",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Ndoisa Kuna Jesu,",
+          "Zvakaipa Zvangu",
+          "Anonditakurira",
+          "Mutoro Wangu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndouyisa Kuna Jesu, Mhosva Dzangu Dzose",
+          "Ndinoda Kushambidzwa",
+          "Nditsveniswe Kwazvo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Nhamu Nedambudziko, Zvauya Nhasi",
+          "Mugare Nesu Zvino",
+          "Tigare Munemi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mununuri Jesu, Mauya Nhasi",
+          "Mugare Nesu Zvino",
+          "Tigare Munemi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndokumbira Kuna Jesu, Zvose Zvandashaya",
+          "Anorapa Zvirwere Anondinumura"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndouyisa Kuna Jesu, Dambudzo Rangu",
+          "Anondisunungura Tinogoworana"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndozorora Pana Jesu, Mweya Wakaneta",
+          "Ndorinda Zvakanaka Pachipfuva Chake"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Zvikuru Ndomuda, Jesu Kristu Ishe",
+          "Ndiye Mufudzi Wangu",
+          "Ndiye Muyamuri"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndoda Kuva Sa-Jesu, Wanga Akapfava",
+          "Ndiye Mwana Mutsvene",
+          "WaBaba Kudenga"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndoda Kuva Sa-Jesu, Ndoda Kudzidziswa",
+          "Ndigozomurumbidza,",
+          "Pamwe Nengirozi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndiri Hwai Yarasika, Inosuva Denga",
+          "Ngandipinde Nemi Jesu",
+          "Ndiyende Kudenga"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kumwere Wedenga, Pamutadzi Ini",
+          "Nechishamiso",
+          "Nenenji Nechido"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 28,
+    "pageNumber": 16,
+    "title": "Dombondipa Meso",
+    "category": "Worship",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Dombondipa Meso Ndione",
+          "Pauzuru Kudenga",
+          "Ndivavone Vanoutsvene",
+          "Vanofara Kuna'She"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Zviya Zvavaiva Panyika, Vaichema Misodzi",
+          "Vaimanikwa Nokuedzwa, Muyedzi Achiyedza"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndakaona Negwara Rake, Ndikabvunza \"Makadii?\"",
+          "Ndiyeyo Wanga Watifira, Wanga Wafira Isu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Vakaona Negwara Rake, Raenda Pahupenyu",
+          "Vakefamba Pagwara Rake, Vazorora Kudenga"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ngaarumbidzwe M'tungamiriri",
+          "Zvaatitungamira",
+          "Kusashaike Muteveri, Panero Gwara Rake"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 29,
+    "pageNumber": 16,
+    "title": "Nyeredzi YaBaba",
+    "category": "Praise",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Nyeredzi yaBaba",
+          "Ngaigare Nesu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Jesu Makatida, Tisati Tamuziva",
+          "Simba Ramakatipa, Rinokunda Zvose",
+          "Mauya KunaBaba, Mauya Kudenga",
+          "Ichechi Rakanaka, Kune Anorida",
+          "Kuchavepo Kuchema Nekurira",
+          "Muneino Nyika",
+          "Kudai Takaziva, Takamunamata"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mununuri Jesu Wauya Nhasi",
+          "Mugare Nesu Zvino",
+          "Tigare Munewe"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Hosannah, Hosannah, Hosannah",
+          "Hosannah, Hosannah, Hosannah"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 30,
+    "pageNumber": 17,
+    "title": "Nditarire Nokufara",
+    "category": "Prayer",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Nditarire Nokufara,",
+          "Ishe Wangu!!",
+          "Ndimi Manga Mandifira",
+          "Ishe Wangu!!",
+          "Maburuka KuDenga Renyu",
+          "Muchisiya 'Penyu Hwenyu",
+          "Ndanzwa Ruponiso Rwenyu, Ishe Wangu!!"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndanga Ndigere Pane Rima",
+          "Ishe Wangu!!",
+          "Nda'ndiende Pane Rufu, Ishe Wangu!!",
+          "Dzakauya, Nhume Dzenyu",
+          "Dzandiudza Dama Renyu",
+          "Dzandinzwisa, Tsitsi Dzenyu, Ishe Wangu!!"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ngandidzinzwe Ngoni Dzenyu",
+          "Ishe Wangu!!",
+          "Ndiwe Muponiswa Wenyu",
+          "Ishe Wangu!!",
+          "Zvakaipa Ngazvipere",
+          "Mwoyo Uve Noutsvene",
+          "Ndinzwe Mundireverere, Ishe Wangu!!"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 31,
+    "pageNumber": 17,
+    "title": "Riripo Tsime",
+    "category": "Worship",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Riripo Tsime",
+          "Rizere Neropa RaJesu",
+          "Vatadzi Vakashamba'mo",
+          "Vakachena Kwazvo"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Ndinotenda, Ndinofara",
+          "Jesu Wandifira",
+          "Napamuchinjikwa",
+          "Ropa Randaparadzirwa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Uyo Mupati Wakafara, Kuona Tsimero",
+          "Neni Mutadzi Mukuru Ndinotenda Kwazvo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Imi Gwayana Ra-Mwari, Ropa Rine Masimba",
+          "Kuti sunungura Isu Pane Zvakaipa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Handifanire Kupinda, Kudenga Kutsvene",
+          "Asi Imi Makaripa Mhosva Dzangu Dzose"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndichavimba Neri Shoko, Nguva Dzangu Dzose",
+          "Nekudenga Ndichafara Nekusingaperi"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 32,
+    "pageNumber": 18,
+    "title": "Ndicherechedzei Baba",
+    "category": "Sabbath",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Ndicherechedzei",
+          "Baba"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Anoda Kuendayo, Ngaazviteurire",
+          "Anozogadzirirwa",
+          "NoMweya Weutsvene",
+          "NoMweya Weutsvene"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndinoda Kwazvo Tenzi",
+          "Kuona Nhamo Nemi",
+          "Ndinoda Kukufirai",
+          "Pamuchinjikwa Wenyu",
+          "Pamuchinjikwa Wenyu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndiite Ndizomira, Pedyo Nemuchinjikwa",
+          "Ndigare Ndichichema",
+          "Mudiwa, Wandisiya",
+          "Mudiwa, Wandisiya"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Runako Rwemuviri, Haruonekwe Zvino",
+          "Rapera Simba Rako",
+          "Ruvheneko Rwadzima",
+          "Ruvheneko Rwadzima"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mazuva Nehusiku, Ayo Makumi Mana",
+          "Vakazira Mugwenga",
+          "Vachirunzirwa Tenzi",
+          "Vachirunzirwa Tenzi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mufudzi Wakanaka",
+          "Fudzaiwo Mwoyo Wangu",
+          "Mufudzi Wakanaka",
+          "Fudzaiwo Mwoyo Wangu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Regai Wakadaro, Vauye Ku-Sabata",
+          "Sabata Rakanaka",
+          "Kupinda Rimwe Zuva"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Hosannah Wekudenga, Ndovimba Nezwi Renyu",
+          "KuMwana waDavid",
+          "Mauya, Musadanwa"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 33,
+    "pageNumber": 19,
+    "title": "Ndiropafadzei Jesu",
+    "category": "Prayer",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Ndiropafadzei Jesu",
+          "Dzidzisa Mwoyo Wangu",
+          "Ndinoda Mwoyo Mutsvene",
+          "Mufudzi Ndichengete"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndiri Muduku Asi, Wakadudza Vose",
+          "Ndipe Zvokudya Zvangu",
+          "Mufudzi Ndichengete"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndiyamure M'ponisi, Handina Simba Ini",
+          "Ndinotenda Kwamuri",
+          "Mufudzi Ndichengete"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Handidi Kutsaukana",
+          "Ndoda Kugara Na'She",
+          "Panzvimbo Yakanaka",
+          "Mufudzi Ndichengete"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 34,
+    "pageNumber": 19,
+    "title": "Hosanna Wekudenga",
+    "category": "Praise",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Hosanna Wekudenga,",
+          "Ndoimba Nezwi Renyu",
+          "KuMwana Wa-David",
+          "Wauya Kwandiri"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Hosanna Ndiyamure",
+          "Pakurema Kwangu",
+          "Mauya Musadanwa, Muponisi Wangu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndoshonge Dzakadini,",
+          "Muzondishanyira?",
+          "Mugadzirire Imi,",
+          "Mwoyo Wangu Wose.",
+          "Ndoupira Kwamuri,",
+          "Mununuri Wangu",
+          "Upfugame Kwamuri, Chokwadi Ishe Wangu!!"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndasunungurwa Nemi,",
+          "Mutorongo Rangu.",
+          "Rikadimurwa Nemi,",
+          "Iro Joti Rangu.",
+          "Rakandirashikisa",
+          "Ndasiya Upenyu",
+          "Makandifarisazve Pakuchema Kwangu."
+        ]
+      }
+    ]
+  },
+  {
+    "id": 35,
+    "pageNumber": 20,
+    "title": "Pamusoro Pakudenga",
+    "category": "Sabbath",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Pam'soro Pakudenga,",
+          "Kune Vatsvene Voga",
+          "Pam'soro Pakudenga",
+          "Kune Vatsvene Voga"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Satan Atirunzira, Nyama Yangu noMweya",
+          "Imi Mukundi Wayo",
+          "Ndibatsirei Ndikunde"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Jesu Vakatizira, Mwari Wedu",
+          "Kuti Tiitwe Vatsvene",
+          "Naiyo Mweya Yedu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mundibatsire Tenzi, Pamisi Yangu Yose",
+          "Muite Kufa Kwangu",
+          "Kusandityise Ini"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kuti Kana Tavingwa",
+          "Nerufu Pano Pasi",
+          "Tirege Kuzorambwa",
+          "Kupinda Pakudenga"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kana Ndatambudzika, Nezvakaipa Zvangu",
+          "Nezvirunziro Zvangu",
+          "Ndibatsirei Ndikunde"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Zvaitwa NdiMoses, Atumwa Egypt",
+          "Mambo Pharaoh Vakaramba",
+          "'Handizivi Ishe Vedenga'"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Sabbath Rakam, Kupinda Misi Yese",
+          "Sabata Rakanaka, Kupinda Misi Yese",
+          "Kupinda Misi Yese"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndiropafadzei Jesu, Dzidzisai Mwoyo Wangu",
+          "Ndinoda Myoyo Mutsvene/Muchena",
+          "Mufudzi Ndichengete"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mazuva Nehusiku, Anemakumi Mana",
+          "Akazira Mugwenga",
+          "Achitunzirwa Tenzi"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 36,
+    "pageNumber": 21,
+    "title": "Ngatimukudze Mwari",
+    "category": "Praise",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Ngatimukudze Mwari",
+          "Nemwoyo Inofara"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Tsitsi Dzake Ihuru, Dzinoitirwa Isu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Anorayira Zuva, Rivhenekere Nyika",
+          "Zvinhu Zvose Zvipenyu Zvinoponeswa Naye",
+          "Anotikwarisawo, Anoda Kukumbirwa",
+          "Kana Tiri Panhamo, Tinochengeiwa Na'She",
+          "Mwana Wake Akafa, Kuti Tipinde Denga",
+          "Ngatimukudze Mwari, Nemwoyo Inofara",
+          "Tsitsi Dzake Dziripo, Dzingaperi Idzo."
+        ]
+      }
+    ]
+  },
+  {
+    "id": 37,
+    "pageNumber": 21,
+    "title": "Tinokumbira Masimba",
+    "category": "Prayer",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Tinokumbira Masimba,",
+          "Jehovah"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tashayiwa Masimba, Jehovah",
+          "Jesu Ndiye Mambo, Wekudenga",
+          "Ndovimba Nemi, Jehovah",
+          "Hatigone Kukunda Nyika, Tiri Toga",
+          "Musazotisiye, Tiri Toga",
+          "Karirari Rima Rose, Jehovah",
+          "Mweya Yakaipa Ngaibve, Kuvatendi",
+          "Warwere Vanopona, Muzita Raba",
+          "Hosanna Tichienda, Kuna Baba",
+          "Tinofara Tasangana, Kuna Baba",
+          "Tosangana Kudenga, Kuna Baba",
+          "Tamirira Kuenda, Kuna Baba",
+          "Ndashaya Wakafanana NaJehovah"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 38,
+    "pageNumber": 22,
+    "title": "Mweya Mutsvene WaBaba",
+    "category": "Worship",
+    "audioAsset": "audio/hymn_38.mp3",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Mweya Mutsvene WaBaba",
+          "Gara Muno Mumba",
+          "Buruka Zvino Nesimba",
+          "Huya Mweya, Huya"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Huya Mweya,",
+          "Kufanana Kupenya Kwezuva",
+          "Vhenekera Mwoyo",
+          "Wonesa Kuipa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Huya Serimi Romoto, Pisa Mwoyo Yedu",
+          "Tichiva Zviteuriro",
+          "Kuna Ishe Wedu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Huya Mweya Kufanana, Dova Rekudenga",
+          "Mwoyo Isi ngabereki",
+          "Ive Nemapudzi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Huya Senjiva Yedenga, Utivhumbamire",
+          "Nemapapiro Erudo",
+          "Neruregerero"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Huya Sedutu Remhepo, Netsitsi Nengoni",
+          "Kuti Vanhu Vakuone",
+          "Nekupenya Kwako"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 39,
+    "pageNumber": 22,
+    "title": "Jesu Makapfava",
+    "category": "Worship",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Jesu Makapfava",
+          "Mwana WaMwari",
+          "Inzwa Muponisi, Kuchema Kwedu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mutisunungure",
+          "Bvisai Majoti",
+          "Muparadze Zvose, Zvinotibata"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tipe, Takuteta, Kusununguka",
+          "Ngatipinde Tose, Mumusha Wenyu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tipinde Kunyika, Yeruvheneko"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Parubabatidzo, Takatsidzira",
+          "Kurasa Satan, Nezvakaipa"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Yera, Yera, Yera",
+          "Yera Amen"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 40,
+    "pageNumber": 23,
+    "title": "Ishe Ndinzwe Nekufara",
+    "category": "Prayer",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Ishe Ndinzwe Nekufara",
+          "Ndinzwei Netsitsi Dzenyu",
+          "Dzamunopa Vanhu Vose",
+          "Ngadzuye Pandiri"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Regai Kundisiya Baba, Kana Ndiri Mutadzi",
+          "Ndinokuipa Pamwoyo, Asi Uyai Pandiri"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Huyai Pano Muponesi, Ngandichengetwe Nemi",
+          "Kana Muchindishevedza, Ndichauya Kwamuri"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mweya Mutsvene WaBaba, Rega Kundipfuura",
+          "Ngandione Ndiri Bofu, Taurai Izwi Resimba"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Rudo Rwenyu Mwari Baba, Ropa Raishe Wangu",
+          "Nokuwadzana Kwo-Mweya, Kungavepo Kwandiri"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 41,
+    "pageNumber": 23,
+    "title": "Jesu Wangu Muripi?",
+    "category": "Prayer",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Jesu Wangu Wakanaka",
+          "Misi Yose Ndinomukwasha",
+          "Jesu Wangu Uripi?"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mwoyo Wangu Uneshungu, Uchanyaradzwa Nemi",
+          "Ini Zvangu Ndiri Mutadzi",
+          "Shungu Dzangu Hadziperi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mwoyo Wangu Uneshungu, Uchanyaradzwa Nemi",
+          "Zvivi Zvangu Zvinorema",
+          "Kubva Hazvicharemedzwazve"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Nyika Haingandifadzi, Zvayo Handichazvida",
+          "Ini Zvangu Ndiri Mutadzi",
+          "Shungu Dzangu Hadziperi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Dzichapera Ndichawana Mponisi",
+          "Jesu Ishe",
+          "Ndinoramba Ndichidana",
+          "Dzichabviswa Ndichiona Mponisi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ngandipiwe Mapapiro, Ndigomukwasha Jesu Ishe",
+          "Ndinoramba Ndichimudana",
+          "Jesu Wangu Uripi?"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Vakadanwa Vachafara, Vachaona Zororo",
+          "Vane Shungu Vachafara, Neni Ndichafarawo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 42,
+    "pageNumber": 24,
+    "title": "Changamire Muponisi",
+    "category": "Praise",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Changamire Muponisi",
+          "Ishe Makambozvidzwa",
+          "Nezvirwadzo Zvenyu Tenzi",
+          "Kwakawaniswa Kupona"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Changamire Mambo Jesu, Mutakuri Wemhosva",
+          "Nako Kufa Kwakakomba, Takapiwa Upenyu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Gwayana RaMwari Baba, Tonamata Kwamuri",
+          "Ropa Rakaparadzirwa, Isu Wakarasika",
+          "Vanhu Venyu Vose Ishe",
+          "Vakatengerwa Nzvimbo",
+          "Vakazarurirwa M'suo, Webako Rekudenga"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Changamire Vakagadzwa, Pachigaro Chitsvene",
+          "Hondo Dzose Dzokudenga, Dzinomurumbidza",
+          "Munoteurira Isu,",
+          "Munotireverera",
+          "Pamusha Wenyu Mutsvene, Munoda Kutipinza"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mafanira Kugamuchira, Kukudzwa Neutsvene",
+          "Kurumbidzwa Kukuru, Rudo Rusingaperi",
+          "Tiyamure Ngirozi",
+          "Uyai Nenziyo Dzenyu",
+          "Tose Tiimbire Mambo, Tine Mwoyo Michena"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Pakudenga Kuna Baba, Kwakanaka Kwazvo",
+          "Hakupinde Chakaipa, Kana Chiri Chimwe"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Halleluiah, Halleluiah, Halleluiah Amen"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 43,
+    "pageNumber": 24,
+    "title": "Mwari Muri Zuva Redu",
+    "category": "Worship",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Mwari Muri Zuva Redu",
+          "Rinopenya Pauzuru",
+          "Asi Mweya Ungawone",
+          "Paunozofamba Napo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mwari Muri Nhoo Yedu",
+          "Hatidzitye Hondo Dzedu",
+          "Dzose Dzinokundwa Nemi, Tigouya Norufaro"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Munotipa Ngoni Dzenyu",
+          "Munotipa Neutsvene",
+          "Munopa Vanonamata, Munopa Rukomborero"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Rukomborero Rukuru",
+          "Rukomborero Rwedenga",
+          "Ruripo Rwavanofunga, Kuti Vanodiswa Nemi"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 44,
+    "pageNumber": 25,
+    "title": "Ndinoshamiswa Kwazvo",
+    "category": "Praise",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Ndinoshamiswa Kwazvo",
+          "Namabasa Makuru",
+          "Akaitiwa Nemi",
+          "Ose Anorumbidzwa",
+          "Hukuru Hwenyu Mwari, Hunoshamisa Kwazvo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kana Ndorangarira, Mabasa Okudenga",
+          "Kana Ndorangarira, Mabasa Epanyika",
+          "Inobuda Misodzi, Kana Ndafunga Imi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mwari Vatatu Mumwe, Itai Kuti Tikude",
+          "Nekuti Makatida, Makazotipa Jesu",
+          "Matipa Mweya Wenyu, Wekutisimbaradza"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Babylon Rakatsva, Nenzira Yezvitema",
+          "Rakapiswa Na-Jehovah Nenzira Yezvitema"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Rumbidzai Iwe Denga, Rumbidzai Iwe Nyika",
+          "Rumbidza Iwe Gungwa, Nesu Ngatirumbidze",
+          "Uyu Musiki Wedu, Anerudo Rukuru"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndozviudza Aniko, Zviri Mumoyo Mangu?",
+          "Ndozviudza Jehovah, Zviri Mumoyo Mangu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 45,
+    "pageNumber": 25,
+    "title": "Taidziwanepi Nyasha?",
+    "category": "Praise",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Taidziwanepi Nyasha",
+          "Dzekunzi Vana VaMwari?",
+          "Munoshamisa Jesu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Munoshamisa Ishe Jesu",
+          "Mandiregerera Zvitema Zvangu",
+          "Mandibhabhatidza neMweya Wenyu",
+          "Munoshamisa Jesu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Pa-Golgotha Tenzi",
+          "Vakamurovera Ishe",
+          "Ngaakudzwe Ishe Jesu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tarirai Ropa Rashe",
+          "Riri Pamuchinjikwa",
+          "Ngaakudzwe Ishe Jesu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 46,
+    "pageNumber": 26,
+    "title": "Hakuna Zita Sera-Jesu",
+    "category": "Praise",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Hakuna Zita Sera-Jesu",
+          "Kana Nekudenga",
+          "Hakuna Rimwe Rakadaro",
+          "Zita Rom'ponisi"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Tinoda Kuimbira Jesu",
+          "Tichimupa Mbiri",
+          "Nekuti Hatizive Zita",
+          "Rinokunda Iro"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Jesu Vakafira Tose, Vakatida Kwazvo",
+          "Zvatanga Takaraswa Tose",
+          "Nezvitadzo Zvedu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Jesu Vakatiudzira, Kutunhidza Mwari",
+          "Nekusarura Vashamwari, Vakanaka Chose"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndi-Jesu Wakarapa Vanhu, Akavasimbisa",
+          "Ndi-Jesu Wakamutsa Vafi",
+          "Kune Hama Dzavo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Jesu Wakaita Nyasha, Takamukanganwa",
+          "Iye Wati \"Enda Zvako Mwana",
+          "Usazotadzazve\""
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndi-Jesu Vanoyera-yera",
+          "Kwose Tinoenda",
+          "Ndi-Jesu Vanotibatsira, Muhupenyu Hwedu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 47,
+    "pageNumber": 26,
+    "title": "Tafanana Nejecha Regungwa",
+    "category": "Faith",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Tafanana Nejecha Regungwa",
+          "Fari nejecha rehombekombe",
+          "Tarirai zviuru zvegovero rajesu",
+          "Tafanana nejecha regungwa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Imi mose vanhu vepanyika",
+          "Pindukai Muve Nokutenda",
+          "Namatai mwari Nechokwadi Noweya",
+          "Kuguma Kwenyika Kwave Pedyo",
+          "Muhupenyu Hwedu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 48,
+    "pageNumber": 27,
+    "title": "Zano Chiro Chakanaka",
+    "category": "Faith",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Zano Chiro Chakanaka",
+          "Tose Tinorida Kwazvo",
+          "Zano Haritengwi Kwete",
+          "Riri Chipo Cha-Jehovah"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Zano Ndega, Zano Ndtenga",
+          "Zano Ndega Mwanawe-e",
+          "Zano Ndega Rakashata",
+          "Zano Pangwa Ndi-Jehovah"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Izwi Rake Rine Zano",
+          "Kusimudza Vanhu Vose",
+          "Riri Simba Remarudzi, Riri Idi Remakore"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ngero Zano Tine Simba, Rekuita Zvakanaka",
+          "Asi Rinouya Basi, Kune Avo Vanomuda"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Solomon Akarida, Akarikumbira Mwari",
+          "Ndizvo Mwari Wakamupa",
+          "Zano, Pfuma Nerukudzo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Apo Tinoshaiwa Zano, Ngatikumbire Mwari",
+          "Ndizvo Mwari Vanotipa, Zano Pangwa Ndi-Jehovah"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 49,
+    "pageNumber": 27,
+    "title": "Mwari Havashanduke",
+    "category": "Faith",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Mwari Haashanduke, Mwari Haashanduke",
+          "Mwari Haashanduke",
+          "Asi Vanhu Vanoshanduka"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tinonomuona, Tinonomuona",
+          "Tonomuona, Jesu Tonomuona"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kudenga Kumusha, Kudenga Kumusha",
+          "Kudenga Kumusha, Jesu Tonomuona"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Handei Kudenga, Handei Kudenga",
+          "Handei Kudenga, Jesu Tonomuona"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mosara Kudenga, Mosara Kudenga",
+          "Mosara Kudenga, Jesu Tonomuona"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Hama Musanyegerwe, Neshamwari Dzenyu",
+          "Nekuti Muchazochema, Musi Unouya Jesu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 50,
+    "pageNumber": 28,
+    "title": "Famba Mangwanangwana",
+    "category": "Journey",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Famba Mangwanangwana",
+          "Famba Masikati",
+          "Famba Zuva Rodoka",
+          "Famba Pausiku",
+          "Famba Nemweya Mutsvene",
+          "Urege Kutyiswa",
+          "Upfugame Namabvi, Teura Kwavari"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kumbirira Shamwari, Vose Unovada",
+          "Kumbirira Vavengi, Rega Kuvasiya",
+          "Shure Kwezvo Kumbira, Chaunoda Wega",
+          "Nero Zita Ra-Jesu, Muponesi Wangu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kana Washaya Nzvimbo, Yokugara Wega",
+          "Kana Varipo Vamwe, Zvimwe Unebasa",
+          "Simudza Mwoyo Wako,",
+          "Mwari Anokunzwa",
+          "Kufunga Kwedu Kwose, Kunozikwa Naye"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kana Waona Nhamo, Teura Kwaari",
+          "Neparufaro Rwako, Tenda Kuna Mwari",
+          "Simba Ravaikatipa, Rinokunda Zvose",
+          "Simba Rekuteura, Kuna Mwari Wedu"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Allelujah Amen, Allelujah Amen",
+          "Allelujah Amen, Allelujah Amen",
+          "Allelujah Amen, Allelujah Amen"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 51,
+    "pageNumber": 28,
+    "title": "Mwari Havanganyadzise",
+    "category": "Faith",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Vanofamba Na-Jesu",
+          "Vanotaura Chokwadi"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Mwari Havanganyadzise Chokwadi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Teererai Mwari, Vanotaura Chokwadi",
+          "Mwari Havanganyadzise Chokwadi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Pamazuva A-Noah",
+          "Vakataura Chokwadi",
+          "Mwari Havanganyadzise Chokwadi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Imi Munonyadzisa",
+          "Hamutauri Chokwadi",
+          "Mwari Havanganyadzise Chokwadi"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 52,
+    "pageNumber": 29,
+    "title": "Tsitsi Dzamira Dzoga",
+    "category": "Worship",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Tsitsi Hedzi Dzamira Dzoga",
+          "Zvirwadzo Zvakamira Zvoga",
+          "Nengoni Dzakamira Dzoga",
+          "Pamuchinjikwa, Pamuchinjikwa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ishe Vaburuka Kudenga",
+          "Vakazova Munhu Kuvanhu",
+          "Vakave Dinamhamba Redu",
+          "Pamuchinjikwa, Pamuchinjikwa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Rutendo Rwedu Rwamirepi?",
+          "Kufunga Kwedu Kwamirepi?",
+          "Nerudo Rwedu Rwamirepi?",
+          "Pamuchinjikwa, Pamuchinjikwa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tsaona Ingapere Yose,",
+          "Nemhaka Dzose Dzingaripwe",
+          "Zvakaipa Zvingarege'rwa",
+          "Dzichiona Mashura Ayo",
+          "Pamuchinjikwa, Pamuchinjikwa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Dzakaona Ngirozi Pasi,",
+          "Dzikati Gwana-Nwana Pasi",
+          "Dzichiona Mashura Ayo",
+          "Pamuchinjikwa, Pamuchinjikwa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndiani Atevera Jesu?",
+          "Pamuchinjikwa, Pamuchinjikwa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndi-Peter Atevera Jesu",
+          "Pamuchinjikwa, Pamuchinjikwa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndiani Agumburwa Nhasi?",
+          "Pamuchinjikwa, Pamuchinjikwa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndi-Judas Agumburwa Nhasi",
+          "Pamuchinjikwa, Pamuchinjikwa"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 53,
+    "pageNumber": 30,
+    "title": "Vakatora Chipapata",
+    "category": "Worship",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Vakatora Chipapata",
+          "Vakachimedura",
+          "Vati Torai Mudye",
+          "Zvomuviri Wangu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Vakatora Mukombe",
+          "Vakati Tendai",
+          "Ndicho Chitenderano Chitsva",
+          "Pane Ropa Rangu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tinotora Chipapata",
+          "Totarira Imi",
+          "Tinotora Tidye Tose, Tichisuwa Imi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tinotora Mukombe",
+          "Tichivimba Nemi",
+          "Tinonwa Kwauri Tose, Tichifunga Imi"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 54,
+    "pageNumber": 30,
+    "title": "Mufaro Watinawo",
+    "category": "Praise",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Mufaro Watinawo",
+          "Ndeva-Jesu",
+          "Mufaro Watinawo",
+          "Takapiwa Na-Baba"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Vana Baba Vatinawo",
+          "Ndeva Jesu",
+          "Nana Mai Vatinawo",
+          "Takapiwa Na Baba"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Vana Vatinawo",
+          "Ndeva Jesu",
+          "Vana Vatinawo",
+          "Takapiwa Na-Baba"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Dzimba Dzatinadzo",
+          "Ndedza Jesu",
+          "Dzimba Dzatinadzo",
+          "Takapiwa Na Baba"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Jesu Wataura",
+          "Kuvadzidzi",
+          "'Tonosangana'",
+          "Galilea Ra Baba'"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 55,
+    "pageNumber": 31,
+    "title": "Rudo Rwa-Jesu",
+    "category": "Worship",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Apa Neapa,",
+          "Pakaita Senyanza"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Rudo Rwa-Jesu",
+          "Rwatisanganisa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Satan Ndirege, Nditevere Jesu",
+          "Ndoita Ripi Zano, Ndiende Kudenga?",
+          "Mazambara Ariyo, Ane Runyararo",
+          "Vana Baba Variyo, Vanerunyararo",
+          "Vana Mai Varipo, Vanerunyararo",
+          "Vakomana Varipo, Vanerunyararo",
+          "Vasikana Varipo, Vanerunyararo",
+          "Church Dzemweya, Dzine Runyararo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 56,
+    "pageNumber": 31,
+    "title": "Simba Rekufamba Naro",
+    "category": "Faith",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Mwari Tipeiwo Simba",
+          "Rekufamba Naro",
+          "Baba Tipeiwo Simba",
+          "Rekufamba Naro"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Jehovah Tepeiwo Simba",
+          "Rekufamba Naro",
+          "Baba Tode Simba, Rekufamba Naro"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Peter Makamupa Simba, Rekufamba Naro",
+          "Job Makamupa Simba",
+          "Rekufamba Naro",
+          "Paul Makamupa Simba",
+          "Rekufamba Naro",
+          "Baba Tode Simba, Rekufamba Naro"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 57,
+    "pageNumber": 32,
+    "title": "Mweya Wangu Una Muponisi",
+    "category": "Worship",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Mweya Wangu Una M'ponisi",
+          "Ndakasunungurwa",
+          "Musununpuri Ngandinaniswe",
+          "Ndichagamuchira'She"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Ndoda, Ndoda",
+          "Ndoda Mwari Muyamuri, Muri Wangu",
+          "Ndakatengwa,",
+          "Neropa RaIshe, Ndawa Wenyu Chose"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Nengoni Tichagamuchira Tsitsi",
+          "Rudo Rwenyu Christu",
+          "Rwamunopa Mwoyo Wangu Kwazvo",
+          "Ndichavimba Nemi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Munoziva Kusasimba Kwangu Ndotya Kurasika",
+          "Asi Imi Muri Simba Rangu, Munondipa Simba"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Hongu Ishe Tipei Isu Tose, Rudo Rwenyu Nhasi",
+          "Nezvinobva Pamwoyo Tichiti, Tichava Wa-Kristu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Vakauya Vamwe Vachibvunza",
+          "'Tingapone Here?'",
+          "'Hongu Tinoda Muponiswe', Nesu Tinodaro"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 58,
+    "pageNumber": 32,
+    "title": "Chipo Chakakomba",
+    "category": "Praise",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Tine Chipo Chakakomba",
+          "Chatakapiwa Iyesu",
+          "Tachipiwa Na-Jehovah",
+          "Icho Chipo Chatinacho"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Chakakomba Ichi Chipo, Kwavari Vakachiwana",
+          "Vanodhida Kwazvo Icho,",
+          "Pamusoro Pezvinhu Zvose"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Chine Simba Ichi Chipo, Kwavari Vakachiwana",
+          "Chineupenyu Ichi Chipo",
+          "Kwavari Vakachigamuchira"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Icho Chipo Ndiye Jesu, Chatakapiwa Iyesu",
+          "Vari Chipo Chakakomba, Kwavari Vanomutenda"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tinomutenda Jehovah, Naicho Chipo Chikuru",
+          "Tinomutenda Mwari Oga, Nokutipa Mwana Wake"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 59,
+    "pageNumber": 33,
+    "title": "Rudo Runotifadza",
+    "category": "Worship",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Rudo Runotifadza",
+          "Runonatsa Nzira",
+          "Ndirwo Runoita Timutevere",
+          "Ndi-Jesu Nerudo"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Mwari Rudo",
+          "Tiri Vana Vake",
+          "Mwari Rudo",
+          "Tifanane Naye",
+          "Rudo Runotifadza"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Apo Basa Rapera, Totorwa Kumusoro",
+          "Ngoma Yedu Tichaimba",
+          "Ndi-Jesu Nerudo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Pasi Rine Urombo, Kurwara Nekufa",
+          "Nemutsa Tinobatsira",
+          "Vamwe Kudavira"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 60,
+    "pageNumber": 33,
+    "title": "Ngandibereke Mapudzi",
+    "category": "Prayer",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Ngandibereke Mapudzi",
+          "Ayo O'Mweya Mutsvene",
+          "Ounhu Nokururama",
+          "Nduramo Nemwoyo Muchena",
+          "Izvo Zvose Zvorutendo",
+          "Nezverudo Norufaro"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Izvo Zvinhu Ngazvikure",
+          "Mumwoyo Nenguva Dzose",
+          "Zvindiyamure Ndidzure",
+          "Kose Uku Kumanikwa",
+          "Kousvinu Nokwetsino",
+          "Nokwezvinhu Zvinobvako"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Hongu Ishe, Nganditunge",
+          "Ndivewo Unobereka",
+          "Ndiwawanire Kuwana",
+          "Zvosewo Zyakarurama",
+          "Zvigorega Kuzorambwa",
+          "Hwose Unhu Nadzo Tsika"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 61,
+    "pageNumber": 34,
+    "title": "Nerutendo Rukuru",
+    "category": "Faith",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Nerutendo Rukuru",
+          "Vanhu Vanopona Ndirwo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Rwakanakira Peter",
+          "Saka Rwakandinakira",
+          "Rwakanakira Dorcas (etc)",
+          "Harutengwi Nemari",
+          "Runotengwa Nemabvi",
+          "Runondipfugamisa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Rwakanditenderedza",
+          "Runondipa Chisepe",
+          "Rwakandipa Rukundo",
+          "Rwakandipa Kuziva",
+          "Rwakandipa Ungwaru",
+          "Rwakandipa Upenyu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Runokwidza Kudenga",
+          "Rwakandipa Rufaro",
+          "Sve-e Sve-e Satan"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Ngatiende Galilea, Ngatiende Galilea",
+          "Ngatiende Galilea, Tinoona Messiah",
+          "Ndoiteiko Ndipone?"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 62,
+    "pageNumber": 35,
+    "title": "Ngatiende Vadikani",
+    "category": "Journey",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Ngatiende Vadikani",
+          "Kune Mundi Wake Tenzi",
+          "Unodiwa Vekurima",
+          "Ndi-Samunda Wadaidza"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Kasikai, Kuendayo",
+          "Kune Zunde Rake Mambo",
+          "Endai, Endaiyo, Kune Zunde Rake Mambo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Jesu Wati Kuna Peter, 'Chitevera Shure Kwangu",
+          "Unozova Mubvuvi Wevanhu",
+          "Kubva Kune Rima Guru'"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Jesu Wati Kumbirai, Vapupuri Kuna Ishe",
+          "Zvokwasvika Kupupura",
+          "Vashomana Vapupuri"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndiripano Nditumeyi, Kune Avo Vanoshaya",
+          "Mudikani Tenzi Wangu",
+          "Soko Renyu Ndingatora"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Zvino Rava Jana Redu, Rekutaura Iri Shoko",
+          "Kune Avo Varikure",
+          "Havazivi Tenzi Wavo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Jesu Kristu Watiudza, 'Endai Kune Pasi Rose",
+          "Muchiparidzira Inzwi",
+          "Kune Ndudzi Dzose Dzose'"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 63,
+    "pageNumber": 35,
+    "title": "Mutamba Kwese",
+    "category": "Faith",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Ndoita Mutamba Kwese,",
+          "Pasi Nekudenga"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndoita Mutambiririko,",
+          "Zvenyika Zvandinetsa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Takatumwa, Takatumwa,",
+          "Takatumwa Naivo Baba"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Satan Chine Gwana,",
+          "Chine Gwana Remasese"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Muhedeni Tendeuka, Ubhabhatidzwe"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Nyika Ino, Nyika Ino",
+          "Nyika Ino, NgeyaMwari"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 64,
+    "pageNumber": 36,
+    "title": "Muchinjikwa Unorema",
+    "category": "Worship",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Munozvinzwa Here",
+          "Zviri Kutaurwa?",
+          "Munozvinzwa Here",
+          "Zviri Kutaurwa?"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Eho Ishe Wangu",
+          "Kubva Mwoyo Wangu",
+          "Ndiwo Unemhosva, Pamusi Wekufa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Vana Mai Voye, Huyai Tinamate",
+          "Vana Baba Voye, Hiyai Tinamate",
+          "E-ho Ishe Wangu",
+          "Nze-Nze-Nze-Nze",
+          "Muchinjikwa Unorema, E-ho Ishe Wangu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Lot!! Lot!! Woye, Tiza Mu-Sodom",
+          "Lot!! Lot!! Woye, Tiza Mu-Sodom",
+          "E-ho Ishe Wangu",
+          "Hiya Hiya Ho",
+          "Ndoita Ripi Zano? Eho Ishe Wangu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Chisarira Woye, Chisarira Munyika",
+          "Chisarira Woye, Chisarira Munyika",
+          "E-ho Ishe Wangu",
+          "Ndinde Ndine",
+          "Chaunorima Unokohwa, E-ho Ishe Wangu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndauya Ndauya Ishe, Ndauya Nengava Rangu",
+          "Ndauya Ndauya Ishe, Ndauya Nengava Rangu",
+          "E-ho Ishe Wangu",
+          "Ishe Jesu Nditongereiwo, Mhosva Dzangu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Yemukadzi Musamaria, Makatonga Wani",
+          "Ishe Jesu Nditongereiwo, Mhosva Dzangu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndaringa-ringa Soja, Ndaringa-ringa Soja",
+          "E-ho Ishe Wangu",
+          "Kubva Moyo Wangu",
+          "Ndiwo Unemhosva, Pamusi Wekufa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Taura Chaunacho, Chakabata Moyo",
+          "E-ho Ishe Wangu",
+          "Kana Chiripo, Mwari Anoramba",
+          "Haupinde Denga"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Jesu Ndiye Shamwari Yepamwoyo",
+          "E-ho Ishe Wangu",
+          "Kubva Moyo Wangu",
+          "Ndiwo Unemhosva, Pamusi Wekufa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Chishamiso Woye, Jesu Akafa Akamuka",
+          "E-ho Ishe Wangu",
+          "Kubva Moyo Wangu",
+          "Ndiwo Unemhosva, Pamusi Wekufa"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 65,
+    "pageNumber": 37,
+    "title": "Ndiyani Pane Zamba?",
+    "category": "Praise",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Ndiyani, Pane Zamba",
+          "Vafudzi, Vopfugama?"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Ndiye Jesu Zvoshamisa",
+          "Ndiye Mambo Wekudenga",
+          "Topfugama Kwaari",
+          "Mutunhidzi Ndi-Mwari"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndiyani Ane Nzara, Pasango Ari Oga?",
+          "Ndiyani Anorapa, Vose Vanorwadziwa?",
+          "Ndiyani Vokwazisa, Nenziyo Nekufara?",
+          "Ndiyani, Atsvinyirwa, Aregerera Mhandu?"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndiyani Atifira, Pam'soro Pamuchinjikwa?",
+          "Ndiyani Ateura, Pausiku Mumunda?",
+          "Ndiyani Anomuka, Isu Kutinumura?"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndiyani, Pakudenga Anotonga Nesimba?",
+          "Ndiyani Anotonga, Nengoni Nekubwinya?",
+          "Ndiyani Akaifa, Nherera Dzinamate?"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 66,
+    "pageNumber": 37,
+    "title": "Anokumbira Anopiwa",
+    "category": "Prayer",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Anokumbira Anopiwa",
+          "Anotsvaka Anowana",
+          "Achitenda Kuti Jesu Ndiye",
+          "Ishe Wake"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Matthew 7, Verse 7",
+          "Inotaura Ichiti",
+          "'Anokumbira Anopiwa",
+          "Anotsvaka Anowana'",
+          "Achitenda Kuti Jesu Ndiye Ishe Wake"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tiende, Tiende, Tiende Kudenga",
+          "Tinoona Mavanga Mumaoko Ake"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Masara, Masara, Masara Kudenga",
+          "Kunoona Mavanga, Mumaoko Ake."
+        ]
+      }
+    ]
+  },
+  {
+    "id": 67,
+    "pageNumber": 38,
+    "title": "Ngatimire Semusambangwena",
+    "category": "Faith",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Ngatimire Semusambangwena",
+          "Ngatimire Semusambangwena",
+          "Unorigwa, Asi Uchizomuka",
+          "Apo Vatsvene Vodaidzwa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Vana Mai, Munova Ngarara",
+          "Vana Baba, Munova Ngarara",
+          "Hamunyari Here",
+          "Kuzomira NaMambo",
+          "Apo Vatsvene Vodaidzwa?"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tinodawo Simba Guru",
+          "Tinodawo Simba Guru",
+          "Rekugona Kumuteteredza Satan",
+          "Kuti Asamire Pedyo Nesu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 68,
+    "pageNumber": 38,
+    "title": "Kupa Kune Mufaro",
+    "category": "Worship",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Kupa Kune Mufaro",
+          "Kunokunda Kugamuchira"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kupa Mufaro",
+          "Kunokunda Kugamuchira"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 69,
+    "pageNumber": 39,
+    "title": "Ranaka Iro Zuva",
+    "category": "Praise",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Ranaka Iro Zuva,",
+          "Randakatenda Kuna'She",
+          "Mwoyo Wangu Fara Zvako,",
+          "Udza Vanhu Vose Iro"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Ranaka, Ranaka RaJesu Wakandishamba",
+          "Iye Wakandidzidzisa Kurinda, Nekuteura",
+          "Ranaka, Ranaka, RaJesu Wakandishamba"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Chanaka Chitendero",
+          "Chinondisunga Kuna'She!",
+          "Ngaizadzwe Imba Yake, Nenziyo Dzatinoimba"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Rapera! Basa Guru!",
+          "Ndiri Wake, Uri Wangu",
+          "Vakandizvuva Norudo, Ndikamutevera Ini"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mwoyo Wangu Chizorora!",
+          "Wakatsaukaniswa Kare",
+          "Rega Kubva Kuna Ishe, Kwa'ri Zvose Zvanaka"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Nokudenga Kwakachinzwa",
+          "Chitendero Changu",
+          "Napakufa Ndingatende, Nokuti Ini Ndiri Wake"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 70,
+    "pageNumber": 39,
+    "title": "Muri Buwe Rangu",
+    "category": "Faith",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Chinyiko Chingauya,",
+          "Muri Bako Rekuwanda"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Ndimi Jesu Muri Buwe Rangu",
+          "Buwe Ngerangu Buwe Ngerangu",
+          "Ndimi Jesu Muri Buwe Rangu",
+          "Muri Bako Rekuwanda"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kurwara Kuchiuya, Muri Bako Rekuwanda",
+          "Inhamo Ichiuya, Muri Bako Rekuwanda"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 71,
+    "pageNumber": 40,
+    "title": "Huya Unyorese Zita",
+    "category": "Journey",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Huya Unyorese Zita, Mutsamba",
+          "Huya Unyorese Zita, Mutsamba",
+          "Huya Unyorese Zita, Mutsamba",
+          "Ko, Rako Riripi?"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mune Zita Risimo, Mutsamba",
+          "Mune Zita Risimo, Mutsamba",
+          "Ko, Rako Riripi?"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ana Peter Arimo, Mutsamba",
+          "Ana Dorca Arimo, Mutsamba",
+          "Ko, Rako Riripi?"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kana Jesu Ouya, Odaidza",
+          "Kana Jesu Ouya, Odaidza",
+          "Ko, Rako Riripi?"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Rakanyorwa Rikadzimwa, Mutsamba",
+          "Ko, Rako Riripi?"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 72,
+    "pageNumber": 40,
+    "title": "Murambe Makashinga",
+    "category": "Faith",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Murambe Makashinga",
+          "Ne-Evhangeri YaBaba"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Nguva Dzese Murambe Makashinga",
+          "Ne-Evhangeri YaBaba",
+          "Chinodiwa Kuramba Takashinga",
+          "Ne-Evhangeri YaBaba",
+          "Vadzidzisi Murambe Makashinga",
+          "Ne-Evhangeri YaBaba",
+          "Vana VaMwari",
+          "Murambe Makashinga",
+          "Ne-Evhangeri YaBaba"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Mambo Jesu Makazvita",
+          "Makaita Basa,",
+          "Mambo Jesu Makazvita, Makaita Basa"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 73,
+    "pageNumber": 41,
+    "title": "Jehovah Ngavakurire",
+    "category": "Praise",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Jehovah Ngaakurire",
+          "Munyika Dzose Dzeruvaniko",
+          "Sezvavakamboita",
+          "PaJerusalem"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Humambo Hwedu, Hwekudenga",
+          "Hauenzani Nehumambo",
+          "Hwe-Britain",
+          "Hauenzani Nehumambo",
+          "Hwe-Britain"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ngirozi Dzekudenga Kuna Baba"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mwari Vanoziva Hwai Dzawo",
+          "Vanodzidhaidza Nemazita Adzo",
+          "Hapana Inoramba",
+          "Kupinda Kudenga RaBaba"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mwari Baba Wedu, Muri Kudenga",
+          "Garai Nevo Varanda",
+          "Mune Ino Nyika",
+          "Vachakunda Vachaita",
+          "Basa Rekudenga"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Izwi Rakadzika, Richibva Kudenga",
+          "Rati Budai Tiende Mapositori",
+          "Nekuti Raputsika Babylon"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Raputsika, Raputsika, Babylon"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 74,
+    "pageNumber": 41,
+    "title": "Huyai, Musadzungaire",
+    "category": "Worship",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Huyai, Huyaiwo",
+          "Huyai Musadzungaire",
+          "Nengoni Dzaishe",
+          "Isu Tauya"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Imi Mose Makaremerwa",
+          "Vose Vanorwadziwa",
+          "Mapofu Achasvinudzwa"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 75,
+    "pageNumber": 42,
+    "title": "Mune Masimba Jehovah",
+    "category": "Praise",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Mune Masimba",
+          "Jehovah"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tirapireiwo Mambo",
+          "Wekudenga"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mweya Yakaipa",
+          "Ari Kureva",
+          "Kuvatendi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tashaiwa Masimba",
+          "Jehovah"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 76,
+    "pageNumber": 42,
+    "title": "Mweya Wangu Inzwa Tenzi",
+    "category": "Prayer",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Mweya Wangu, Inzwa Tenzi",
+          "M'ponisi Ari Kureva",
+          "Ari Kutaura Kuti",
+          "'Iwe Unondida Here?'"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndakasunungura Iwe",
+          "Ndakarapa Ronda Rako",
+          "Ndakatsvaka Iwe Pasi",
+          "Ndikakupa Ruvheneko"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mai Wangarega Here,",
+          "Kuchengeta Mwana Wavo?",
+          "Kana Mai Wachirega,",
+          "Ini Ndichakutondera"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Uchaiona Mbiri Yangu,",
+          "Pakupera Kwoupenyu",
+          "Ugere Neni Kudenga",
+          "Iwe Unondida Here?"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Rudo Rwangu Haruperi",
+          "Rwakakura Samakomo",
+          "Rwakadzama Samadziva",
+          "Rwakasimba Kunge Rufu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tenzi Ndinochema Kwazvo",
+          "Nerudo Rwangu Ruduku",
+          "Asi Ndinokudisisa",
+          "Pamhidzira Rudo Rwangu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 77,
+    "pageNumber": 43,
+    "title": "Mumwe Musi Mauro",
+    "category": "Praise",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Mumwe Musi Ava Mauro",
+          "Varwere Vakaungana",
+          "Panyasi paIshe-Jesu",
+          "Vakaenda Norufaro"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Nanhasi Isu Tauya",
+          "Toswedera Nezvirwere",
+          "Mumhu Venyu Hationi",
+          "Toziwa Kuti Murimo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tanda Dambudziko Redu",
+          "Vamwe Vairwara Kwazvo",
+          "Vamwe Havati Vakudai",
+          "Vamwe Vakarasa Rudo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Vamwe Vakaneta Pano",
+          "Vakashaya Ruyamuro",
+          "Vamwe Vane Hama Dzavo",
+          "Dzinovatambudza Kwazvo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Vose Vanoda Rufaro",
+          "Vano da Neruregerero",
+          "Meso Enyu Anoona",
+          "Navatendi Vanoziva",
+          "Mwoyo Yavo Yakaipa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Christ Imi Muri Munhu",
+          "Manga Maedzwa Zvikuru",
+          "Nanhasi Munesimba",
+          "Zvatinotsvaka Kuwanza"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Simba Renyu Richigere",
+          "Munogona Kuponesa",
+          "Tinzwirei Tsitsi Maur'ano",
+          "Tiponisei Mwari Tose"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Fara Mwari!! Fara Mwari!!",
+          "Fara Mwari!! Fara Mwari!!",
+          "Jehovah Mune Masimba,",
+          "Zvose Zvakasikwa Nemi",
+          "Muri Ishe Wavo Vose",
+          "Ivo Vari Pakudenga"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 78,
+    "pageNumber": 44,
+    "title": "Musandipfuura Jesu",
+    "category": "Prayer",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Musandipfuura Jesu",
+          "Mukakomborera Vamwe,",
+          "Musandipfuura"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Jesu, Tenzi, Ndochemera Imi",
+          "Mukakomborera Vamwe, Musandipfuura"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndinotenda Imi Jesu, Makandinunudza",
+          "Ndanga Ndiri Kufa Ini, Muzvitema Zvangu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ngandipiwe Mwoyo M'chena,",
+          "Wekumufarisa",
+          "Ndinokumbira Tenzi, Ngandikomborerwe"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Nerunako Rwenyu Jesu, Ndomutsvaka Zvino",
+          "Mwoyo Wangu Ngaurapwe,",
+          "Ndoda Kuponeswa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ropa Renyu Ngarikudzwe, Rindishambe Nhasi",
+          "Muri Mununuri Imi, Makandinunura"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Muri Tsime Reupenyu, Nerufaro Rwese",
+          "Ngandirinwe Iri Tsime, Ndine Nyota Huru"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Imi Munonyaradza Mwoyo Wangu Uyu",
+          "Pasi Pano Nokudenga, Muri Tenzi Wangu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 79,
+    "pageNumber": 44,
+    "title": "Muna Vanhu Venyu Mwari",
+    "category": "Worship",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Muna Vanhu Venyu Mwari",
+          "Kudzai Dzose Nguva",
+          "Munovachengeta Imi",
+          "Pane Nzvimbo Dzose"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kana Voyambuka Nzizi, Muve Navo Imi",
+          "Kana Vopiswa Nemoto",
+          "Vanochengetwa Nemi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Pava Nokutambudzika, Vanosimba Nemi",
+          "Nepane Zvinoruma",
+          "Munovachengeta"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ishe Vatarirei Imi, Ivo Vanhu Venyu",
+          "Vanotenda, Vanofunga",
+          "Ivo Vanhu Venyu"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 80,
+    "pageNumber": 45,
+    "title": "Huya Mweya",
+    "category": "Worship",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Jehovah Chiuya",
+          "Jehovah Chiuya",
+          "Jehovah Chiuya"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Huya Mweya, Huya Mweya Huya"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndinotenda, Ndinofara",
+          "Ndinotenda, Ndinofara",
+          "Ropa Randaparadzirwa"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Huya Mweya, Huya Mweya",
+          "Huya Mweya, Huya Mweya",
+          "Huya Mweya, Huya Mweya Huya"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 81,
+    "pageNumber": 45,
+    "title": "Chinyarara Mwoyo Wangu",
+    "category": "Prayer",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Chinyarara Mwoyo Wangu",
+          "Christu Ndiye Mwari",
+          "Zvinhu Zvose Zviri Pasi,",
+          "Zvakasikwa Naye"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Christu, Huyai, Christu Huyai",
+          "Hunde Huyai Tenzi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Chinyarara Mwoyo Wangu,",
+          "Jesu Mambo Kwaye",
+          "Unotenda Kuna Mwari,",
+          "Tenda Kuna Jesu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Chinyarara Mwoyo Wangu, Jesu Anovaka",
+          "Imba Yako, Yakanaka,",
+          "Kune Denga Rake"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Chinyarara Mwoyo Wangu,",
+          "Unokomborerwa",
+          "Haugari Nguva Refu, Uchasvika Denga"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Chinyarara Mwoyo Wangu,",
+          "Jesu Ndiye Mwari",
+          "Kuda Kwakwe Kwakanaka,",
+          "Ngakuitwe Naye"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 82,
+    "pageNumber": 46,
+    "title": "Munoyera Jehovah",
+    "category": "Praise",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Munoyera, Munoyera",
+          "Munoyera Jehovah"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mune Rudo, Mune Rudo,",
+          "Mune Rudo, Jehovah",
+          "Mune Tsitsi, Mune Tsitsi",
+          "Mune Tsitsi Jehovah",
+          "Tiyamurei, Tiyamurei,",
+          "Tiyamurei Jehovah"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tinunurei, Tinunurei, Tinunurei Jehovah",
+          "Tiponisei, Tiponisei, Tiponisei, Jehovah",
+          "Tibatsirei, Tibatsirei, Tibatsirei Jehovah",
+          "Tikundisei, Tikundisei,",
+          "Tikundisei, Jehovah"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Unoda Here Hama, Kufa Nechaunoziva?",
+          "Sarudza Chaunoda, Uyende Kudenga",
+          "Satan Ndiregere, Ndiyende Kudenga"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 83,
+    "pageNumber": 46,
+    "title": "Zivai Nemoyo",
+    "category": "Faith",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Zivai Nemoyo, Zivai Nemoyo",
+          "Zivai Nemoyo, Zivai Nemoyoi"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Chimwe Nechimwe, Chimwe Nechimwe",
+          "Chine Nguva Yacho, Chine Nguva Yacho",
+          "Zivai Nemoyo"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Zivai Nemoyo, Zivai Nemoyo, Zivai Nemoyo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kana Kudyara, Kana Kudyara,",
+          "Kunenguva Yako, Zivai Nemoyo",
+          "Kana Kucheka, Kana Kucheka,",
+          "Kune Nguva Yako, Zivai Nemoyo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Maropafadzo, Maropafadzo",
+          "Ane Nguva Yawo, Zivai Nemoyo",
+          "Kana Kutukwa, Kana Kutukwa",
+          "Kune Nguva Yako, Zivai Nemoyo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 84,
+    "pageNumber": 47,
+    "title": "Jerusalem Rinofadza",
+    "category": "Journey",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Jerusalem Rinofadza",
+          "Zita Repamoyo",
+          "Dzichapera Rini Nhamo",
+          "Ndiwane Rufaro"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tenzi Makakomberedzwa,",
+          "Navatsvene Voga",
+          "Hama Vadiwa, Muna Kristu",
+          "Tichakumbanidzwa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ndinangise Mazambara",
+          "Anungaringa!!",
+          "Nemasvingo Ekupona",
+          "Nzira Dzendarama"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 85,
+    "pageNumber": 47,
+    "title": "Jesu Ndiye Nzira",
+    "category": "Faith",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Tese Taita Sehwai",
+          "Dzapumhuka Kure",
+          "Ndingaone Sei Nzira",
+          "Yekuva Mudanga"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Ndini Nzira- Jesu Ndiye Nzira Idi Neupenyu",
+          "Hauuyi Kuna Baba Usineni"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tatenderedzwa Nerudo",
+          "Hatishai Chokuita",
+          "Apo Vazhinji Vofara",
+          "Tazivawo Nzira"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kuna Kristu, Nzira Neidi",
+          "Hatichapumhuki",
+          "Ondiisa Kuna Baba",
+          "Kumusha Wembiri"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 86,
+    "pageNumber": 48,
+    "title": "Vachauya Mwari Baba",
+    "category": "Journey",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Vachauya, Vachauya",
+          "Vachauya Mwari Baba",
+          "Vachauya, Vachauya",
+          "Vachauya Jesu Mambo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Huya Mweya, Huya Mweya,",
+          "Huya Mweya, Weutsvene",
+          "Huya Mweya, Huya Mweya,",
+          "Huya Mweya, Jesu Mambo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Huyai Pano, Muponisi,",
+          "Ngandichengetwe Nemi",
+          "Kana Muchindishevedza,",
+          "Ndichauya Kwamuri"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Kunamata Nekutenda,",
+          "Ndiyo Pfuma Yekudenga",
+          "Ndiyeuke, Ndiyeuke,",
+          "Ndiyeuke, Jesu Mambo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Chakaipa Choberekwa,",
+          "Kumusana Semwana",
+          "Chiburutse, Chiburutse,",
+          "Chiburutse, Shamwari"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Zvimosinitsa Kwazvo,",
+          "Kunamata Nezvitema",
+          "Baba Ndiri Mwana Wenyu",
+          "Kana Ndakatadza",
+          "Ndinochema Mberi Kwenyu, Baba Ndiregere"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tomutevera, Tomutevera,",
+          "Tomutevera, Mwari Baba",
+          "Vaporidzi Udzai Vanhu,",
+          "Kuti Nyika Ichaguma",
+          "Tavaudza Vanoramba, Kutevera Jesu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Chidhanana Chera Mwena,",
+          "Mvura Zhinji Ichauya",
+          "Ananias Na-Sophia,",
+          "Vakanyengedza Mwari",
+          "Pakarepo Vakatofa, Nekunyepa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tumai Mweya, Tumai Mweya",
+          "Tumai Mweya Weutsvene",
+          "Nyorai Zita Rangu Baba",
+          "Murugwaro Rutsvene"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 87,
+    "pageNumber": 49,
+    "title": "Zadzisa Chirevo Chenyu",
+    "category": "Prayer",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Zadzisa Chirevo Chenyu",
+          "Mwari Ishe Vechokwadi",
+          "Ose Marudzi Enyika",
+          "Ngaaone Ruponiso"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Namabvi Kuneyi Nyika",
+          "Ngaapfugame Panemi",
+          "Dzidzamare Dzose Ndimi",
+          "Dzireve Hukuru Hwenyu"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tonga, Tonga, Ishe Jesu!",
+          "Kuuya Nemi Kufara",
+          "Nezvikanganiso Zvedu",
+          "Zvatadzisa Yose Nyika"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Tarirai Nyika Yokwedu",
+          "Murege Kuipa Kwayo",
+          "Murege Kutsamwa Kwayo",
+          "Isingafi Mhuri Yayo"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Ramba Ishe Tisazvidze",
+          "Zvidzidziso Zvezwi Renyu",
+          "Mugozotimutsvirira",
+          "Tinzwei Nechokwadi Chenyu"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Halleluiah, Halleluiah",
+          "Halleluiah, Halleluiah",
+          "Halleluiah, Halleluiah"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 88,
+    "pageNumber": 49,
+    "title": "Yave Nguva Yevatumwa",
+    "category": "Praise",
+    "sections": [
+      {
+        "type": "verse",
+        "lines": [
+          "Yave Nguva Ye-Vatumwa",
+          "Yekuita Basa",
+          "Yave Nguva Ye-Vatumwa",
+          "Yekuita Basa"
+        ]
+      },
+      {
+        "type": "chorus",
+        "lines": [
+          "Yave Nguva Ye-Vatumwa",
+          "Yekuita Basa"
+        ]
+      },
+      {
+        "type": "verse",
+        "lines": [
+          "Mambo Jesu Makazvita",
+          "Makaita Basa",
+          "Mambo Jesu Makazvita",
+          "Makaita Basa",
+          "Mambo Jesu Makazvita, Makaita Basa"
+        ]
+      }
+    ]
+  }
+]

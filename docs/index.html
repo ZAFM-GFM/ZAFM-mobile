@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZAFM Hymns — Open-Source Worship App for Android</title>
+  <meta name="description" content="ZAFM Hymns & Worship is an open-source native Android application built with Kotlin, Jetpack Compose, Material 3, Room, DataStore, Media3 ExoPlayer, and optional Supabase sync for ZAFM Global Faith Ministries." />
+  <link rel="icon" type="image/png" href="assets/zafm_logo_web.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-row">
+      <a class="brand" href="#top">
+        <img src="assets/zafm_logo_web.png" alt="ZAFM Global Faith Ministries logo" />
+        <div class="brand-text">
+          <span>ZAFM Hymns</span>
+          <small>Faith Moves Mountains</small>
+        </div>
+      </a>
+
+      <nav id="nav-links" class="nav-links" aria-label="Primary navigation">
+        <a href="#features">Features</a>
+        <a href="#screens">All Screens</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#getting-started">Get Started</a>
+        <a href="#licensing">Licensing</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle color theme">🌙</button>
+        <button id="menu-toggle" class="icon-btn menu-toggle" type="button" aria-label="Toggle menu" aria-expanded="false">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow">Open Source · MIT Code License</span>
+          <h1>ZAFM Hymns &amp; Worship</h1>
+          <p class="hero-tagline">ZAFM Global Faith Ministries — Faith Moves Mountains.</p>
+          <p class="lead">
+            A modern native Android worship companion crafted in Kotlin, Jetpack Compose, and Material 3.
+            Explore the Shona digital hymnal with background Media3 audio playback, read bilingual English &amp; Shona
+            scripture datasets separately, follow church programs with reminders, and stay connected offline.
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-gold" href="#screens">Explore All Screens</a>
+            <a class="btn btn-ghost" href="https://github.com/" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+            <a class="btn btn-ghost" href="#getting-started">Build Locally</a>
+          </div>
+          <ul class="pill-list">
+            <li>Kotlin + Jetpack Compose</li>
+            <li>Material 3 (Light &amp; Dark)</li>
+            <li>Room v2 + DataStore</li>
+            <li>Media3 ExoPlayer</li>
+            <li>Optional Supabase Sync</li>
+            <li>35 Passing Unit &amp; Robolectric Tests</li>
+          </ul>
+        </div>
+
+        <div class="hero-visual" aria-label="App screen previews">
+          <div class="phone-stage side" role="button" tabindex="0" data-lightbox-src="screenshots/preview_03_hymns.png" data-lightbox-caption="Hymns Library — UI Design Preview">
+            <img src="screenshots/preview_03_hymns.png" alt="Hymns library UI design preview" />
+          </div>
+          <div class="phone-stage main" role="button" tabindex="0" data-lightbox-src="screenshots/preview_02_home.png" data-lightbox-caption="Home Dashboard — UI Design Preview">
+            <img src="screenshots/preview_02_home.png" alt="Home dashboard UI design preview" />
+          </div>
+          <div class="phone-stage side" role="button" tabindex="0" data-lightbox-src="screenshots/preview_04_hymn_reader.png" data-lightbox-caption="Hymn Reader &amp; Audio Player — UI Design Preview">
+            <img src="screenshots/preview_04_hymn_reader.png" alt="Hymn reader UI design preview" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Features -->
+    <section id="features">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-kicker">Core Modules</p>
+          <h2>Built for Worship, Scripture &amp; Community</h2>
+          <p>Designed around a calm emerald-green and gold visual identity with offline-first persistence, accessibility, and transparent content licensing.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="card">
+            <div class="card-icon">🏠</div>
+            <h3>Home Dashboard</h3>
+            <p>ZAFM greeting, daily scripture card, quick-access tiles for Hymns, Bible, Programs, and Favorites, recently sung hymns, and church program preview with loading, empty, and error states.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon">🎵</div>
+            <h3>Digital Hymnal &amp; Reader</h3>
+            <p>Search by title, hymn number, or lyrics. Filter across Praise, Worship, Thanksgiving, Prayer, Revival, and Audio. Includes adjustable reader typography, chorus highlight, favorites, and recents.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon">🎧</div>
+            <h3>Media3 Background Audio &amp; Offline</h3>
+            <p>Powered by <code class="inline-code">MediaSessionService</code> and ExoPlayer with notification controls, mini-player bar, audio focus handling, bundled offline tracks, and atomic HTTPS downloads.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon">📖</div>
+            <h3>Bilingual Bible (EN &amp; SN)</h3>
+            <p>Separate English (KJV public-domain excerpts) and Shona (Bhaibheri authorized excerpt) datasets across the 66-book OT/NT canon with search, bookmarks, favourites, history, and DataStore typography.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon">📅</div>
+            <h3>Church Programs &amp; Reminders</h3>
+            <p>Upcoming, Ongoing, and Past filters, calendar date strip, ministry categories, Room caching, optional Supabase REST sync, and local <code class="inline-code">AlarmManager</code> reminder notifications.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon">🛡️</div>
+            <h3>Open, Safe &amp; Tested</h3>
+            <p>Zero hardcoded API keys, strict HTTPS checks, honest offline/unbundled states, minimum <code class="inline-code">48.dp</code> touch targets, GitHub Actions CI, and 35 JVM/Robolectric tests.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- All Screens Gallery -->
+    <section id="screens" class="alt">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-kicker">Visual Showcase</p>
+          <h2>All Screens &amp; Design System</h2>
+          <p>Click any screen to open the full-resolution lightbox preview (use arrow keys or Escape to navigate).</p>
+        </div>
+
+        <div class="notice">
+          <strong>Honesty note on screenshots:</strong> The 8 mobile mockups below are the approved <strong>UI Design Previews</strong> guiding the Jetpack Compose screens (not live emulator captures). Below them is a real earlier-version dark-mode Android capture of the Hymns screen.
+        </div>
+
+        <div class="showcase-full">
+          <img
+            src="screenshots/app_showcase_all_screens.png"
+            alt="Full 8-screen ZAFM Hymns & Worship UI design showcase"
+            data-lightbox-src="screenshots/app_showcase_all_screens.png"
+            data-lightbox-caption="ZAFM Hymns &amp; Worship — Complete 8-Screen Approved UI Design Showcase"
+          />
+          <div class="showcase-caption">
+            <span>Complete 8-Screen Approved UI Design Showcase (Splash, Home, Hymns, Reader, Bible, Programs, Media, More)</span>
+            <span>Click image to enlarge</span>
+          </div>
+        </div>
+
+        <div class="screens-grid">
+          <article class="screen-card">
+            <button type="button" data-lightbox-src="screenshots/preview_01_splash.png" data-lightbox-caption="01 · Splash Screen — ZAFM Global Faith Ministries branding (UI Design Preview)">
+              <img src="screenshots/preview_01_splash.png" alt="Splash screen design preview" />
+            </button>
+            <div class="screen-meta">
+              <div>
+                <h3>01 · Splash Screen</h3>
+                <p>ZAFM emblem, tagline, and launch artwork</p>
+              </div>
+              <span class="badge">Design Preview</span>
+            </div>
+          </article>
+
+          <article class="screen-card">
+            <button type="button" data-lightbox-src="screenshots/preview_02_home.png" data-lightbox-caption="02 · Home Dashboard — Greeting, daily verse, quick-access grid (UI Design Preview)">
+              <img src="screenshots/preview_02_home.png" alt="Home dashboard design preview" />
+            </button>
+            <div class="screen-meta">
+              <div>
+                <h3>02 · Home Dashboard</h3>
+                <p>Greeting, verse banner &amp; quick access</p>
+              </div>
+              <span class="badge">Design Preview</span>
+            </div>
+          </article>
+
+          <article class="screen-card">
+            <button type="button" data-lightbox-src="screenshots/preview_03_hymns.png" data-lightbox-caption="03 · Hymns Library — Search, categories, favorites &amp; offline status (UI Design Preview)">
+              <img src="screenshots/preview_03_hymns.png" alt="Hymns library design preview" />
+            </button>
+            <div class="screen-meta">
+              <div>
+                <h3>03 · Hymns Library</h3>
+                <p>Categories, search, numbers &amp; favorites</p>
+              </div>
+              <span class="badge">Design Preview</span>
+            </div>
+          </article>
+
+          <article class="screen-card">
+            <button type="button" data-lightbox-src="screenshots/preview_04_hymn_reader.png" data-lightbox-caption="04 · Hymn Reader — Readable lyrics, Media3 audio player &amp; offline download (UI Design Preview)">
+              <img src="screenshots/preview_04_hymn_reader.png" alt="Hymn reader design preview" />
+            </button>
+            <div class="screen-meta">
+              <div>
+                <h3>04 · Hymn Reader</h3>
+                <p>Lyrics, Media3 player, prev/next &amp; downloads</p>
+              </div>
+              <span class="badge">Design Preview</span>
+            </div>
+          </article>
+
+          <article class="screen-card">
+            <button type="button" data-lightbox-src="screenshots/preview_05_bible.png" data-lightbox-caption="05 · Bilingual Bible — Separate EN KJV &amp; SN Bhaibheri datasets (UI Design Preview)">
+              <img src="screenshots/preview_05_bible.png" alt="Bible module design preview" />
+            </button>
+            <div class="screen-meta">
+              <div>
+                <h3>05 · Bilingual Bible</h3>
+                <p>EN/SN switcher, 66 books, bookmarks &amp; daily verse</p>
+              </div>
+              <span class="badge">Design Preview</span>
+            </div>
+          </article>
+
+          <article class="screen-card">
+            <button type="button" data-lightbox-src="screenshots/preview_06_programs.png" data-lightbox-caption="06 · Programs &amp; Events — Calendar, filters, Supabase sync &amp; reminders (UI Design Preview)">
+              <img src="screenshots/preview_06_programs.png" alt="Church programs design preview" />
+            </button>
+            <div class="screen-meta">
+              <div>
+                <h3>06 · Programs &amp; Events</h3>
+                <p>Upcoming, ongoing, past &amp; local reminders</p>
+              </div>
+              <span class="badge">Design Preview</span>
+            </div>
+          </article>
+
+          <article class="screen-card">
+            <button type="button" data-lightbox-src="screenshots/preview_07_media.png" data-lightbox-caption="07 · Media &amp; Audio — Planned worship recordings and sermons showcase (UI Design Preview)">
+              <img src="screenshots/preview_07_media.png" alt="Media screen design preview" />
+            </button>
+            <div class="screen-meta">
+              <div>
+                <h3>07 · Sermons &amp; Media</h3>
+                <p>Future hub for church sermons &amp; recordings</p>
+              </div>
+              <span class="badge">Design Preview</span>
+            </div>
+          </article>
+
+          <article class="screen-card">
+            <button type="button" data-lightbox-src="screenshots/preview_08_more.png" data-lightbox-caption="08 · More &amp; Settings — Favorites, downloads, notifications &amp; preferences (UI Design Preview)">
+              <img src="screenshots/preview_08_more.png" alt="More and settings design preview" />
+            </button>
+            <div class="screen-meta">
+              <div>
+                <h3>08 · More &amp; Settings</h3>
+                <p>Favourites, offline audio, theme &amp; About ZAFM</p>
+              </div>
+              <span class="badge">Design Preview</span>
+            </div>
+          </article>
+        </div>
+
+        <div class="card capture-row">
+          <img
+            src="screenshots/legacy_dark_hymns_capture.png"
+            alt="Earlier dark mode Android screenshot of the ZAFM Hymns list"
+            data-lightbox-src="screenshots/legacy_dark_hymns_capture.png"
+            data-lightbox-caption="Earlier Android App Capture — Dark Mode Hymns List (before Room v2, Bible &amp; Programs polish)"
+          />
+          <div>
+            <span class="badge live">Actual Earlier App Capture</span>
+            <h3>Dark Theme Hymns List (Prototype Stage)</h3>
+            <p>
+              Captured from an earlier dark-mode iteration showing the ZAFM emblem, Shona hymn numbering, recently sung carousel,
+              and search dock. The current codebase expands on this foundation with Room v2, Media3 background audio,
+              the bilingual Bible module, and Church Programs with optional Supabase sync.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture -->
+    <section id="architecture">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-kicker">Architecture &amp; Stack</p>
+          <h2>Clean MVVM + Offline-First Data Layer</h2>
+          <p>Read the full <a href="architecture.md" class="inline-code">docs/architecture.md</a> for the Room v2 schema, Media3 service flow, and Supabase SQL table setup.</p>
+        </div>
+
+        <div class="split">
+          <div style="overflow-x:auto;">
+            <table class="tech-table">
+              <thead>
+                <tr>
+                  <th>Layer</th>
+                  <th>Technology</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>UI &amp; Design System</td>
+                  <td>Kotlin, Jetpack Compose, Material 3 (Dynamic / Emerald &amp; Gold)</td>
+                </tr>
+                <tr>
+                  <td>State &amp; Concurrency</td>
+                  <td>MVVM, ViewModel, <code class="inline-code">StateFlow</code>, Kotlin Coroutines &amp; Flow</td>
+                </tr>
+                <tr>
+                  <td>Local Persistence</td>
+                  <td>Room 2.7.0 (v2 w/ <code class="inline-code">MIGRATION_1_2</code>) + Jetpack DataStore</td>
+                </tr>
+                <tr>
+                  <td>Audio &amp; Background Play</td>
+                  <td>Media3 1.11.2 (<code class="inline-code">ExoPlayer</code> + <code class="inline-code">MediaSessionService</code>)</td>
+                </tr>
+                <tr>
+                  <td>Optional Cloud Sync</td>
+                  <td>Supabase REST API via HTTPS (<code class="inline-code">BuildConfig</code> env-injected)</td>
+                </tr>
+                <tr>
+                  <td>Notifications</td>
+                  <td><code class="inline-code">AlarmManager</code> + <code class="inline-code">BroadcastReceiver</code> (POST_NOTIFICATIONS)</td>
+                </tr>
+                <tr>
+                  <td>Testing &amp; CI</td>
+                  <td>JUnit 4, Robolectric (SDK 36), Compose UI Test, GitHub Actions</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <h3>Repository Structure</h3>
+            <pre><code>app/src/main/java/com/example/
+├── bible/             # BibleViewModel
+├── data/
+│   ├── local/         # Room v2 DB, Hymns DAO &amp; Repository
+│   ├── bible/         # 66-book canon, EN/SN entities &amp; DAO
+│   ├── programs/      # Programs models, DAO &amp; Supabase source
+│   └── UserPreferencesRepository.kt
+├── media/             # Media3 service, controller &amp; downloader
+├── model/             # Hymn domain models
+├── programs/          # Reminder receiver, scheduler &amp; ViewModel
+└── ui/                # Theme, components &amp; Compose screens
+
+docs/                  # GitHub Pages site, previews &amp; docs
+.github/               # CI workflow, Pages deploy &amp; templates</code></pre>
+            <p style="margin-top: 0.9rem;">
+              <a class="btn btn-emerald" href="architecture.md">Read Architecture Docs</a>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Getting Started -->
+    <section id="getting-started" class="alt">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-kicker">Open-Source Setup</p>
+          <h2>Run, Test &amp; Enable GitHub Pages</h2>
+          <p>The project compiles and passes all tests out of the box with zero API keys required.</p>
+        </div>
+
+        <div class="split">
+          <div class="card">
+            <h3>1. Clone &amp; Run Tests</h3>
+            <pre><code># Clone the repository
+git clone https://github.com/&lt;your-org&gt;/&lt;repo-name&gt;.git
+cd &lt;repo-name&gt;
+
+# Run all unit &amp; Robolectric tests (35 tests)
+./gradlew :app:testDebugUnitTest
+
+# Build Debug APK
+./gradlew :app:assembleDebug</code></pre>
+          </div>
+
+          <div class="card">
+            <h3>2. Optional Supabase Programs Sync</h3>
+            <p style="margin-bottom: 0.75rem;">
+              Never commit secrets or hardcode keys. Copy <code class="inline-code">.env.example</code> to <code class="inline-code">.env</code> (or set them in AI Studio Secrets):
+            </p>
+            <pre><code>SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+SUPABASE_ANON_KEY=YOUR_PUBLIC_ANON_KEY</code></pre>
+            <p style="margin-top: 0.75rem; font-size: 0.9rem; color: var(--text-muted);">
+              Without Supabase configured, the Programs module runs cleanly in offline/local cache mode without errors.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Content Licensing -->
+    <section id="licensing">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-kicker">Transparency &amp; Copyright</p>
+          <h2>Open-Source Code vs. Worship Content</h2>
+          <p>We keep software licensing strictly separate from hymn, audio, scripture, and church schedule rights.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="card">
+            <h3>Source Code — MIT License</h3>
+            <p>All Kotlin, Compose, Room, Media3, docs, and workflow source code is open source under the <a href="https://opensource.org/licenses/MIT" target="_blank" rel="noopener noreferrer" class="inline-code">MIT License</a>.</p>
+          </article>
+          <article class="card">
+            <h3>Hymns &amp; Recordings</h3>
+            <p>Shona hymns and bundled worship MP3s belong to ZAFM Global Faith Ministries or respective rights holders. Do not submit unauthorized copyrighted hymns in pull requests.</p>
+          </article>
+          <article class="card">
+            <h3>Scripture Datasets</h3>
+            <p>English KJV excerpts are public domain. Shona Bhaibheri currently ships only a verified excerpt pending full translation licensing confirmation.</p>
+          </article>
+        </div>
+
+        <div class="cta-row" style="margin-top: 1.75rem; margin-bottom: 0;">
+          <a class="btn btn-emerald" href="content-licensing.md">Read Full Licensing Policy</a>
+          <a class="btn btn-outline" href="https://github.com/" target="_blank" rel="noopener noreferrer">Contributing Guide</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="brand">
+          <img src="assets/zafm_logo_web.png" alt="ZAFM logo" />
+          <div class="brand-text">
+            <span>ZAFM Hymns &amp; Worship</span>
+            <small>ZAFM Global Faith Ministries · Faith Moves Mountains</small>
+          </div>
+        </div>
+
+        <div class="footer-links">
+          <a href="#features">Features</a>
+          <a href="#screens">All Screens</a>
+          <a href="architecture.md">Architecture</a>
+          <a href="content-licensing.md">Licensing</a>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>Open-source Android project (MIT License for source code).</span>
+        <span>Built with Kotlin, Jetpack Compose, Material 3, Room &amp; Media3.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Image preview">
+    <div class="lightbox-inner">
+      <img id="lightbox-img" src="" alt="" />
+      <p id="lightbox-caption" class="lightbox-caption"></p>
+      <div class="lightbox-controls">
+        <button id="lightbox-prev" class="lightbox-btn" type="button">← Previous</button>
+        <button id="lightbox-next" class="lightbox-btn" type="button">Next →</button>
+        <button id="lightbox-close" class="lightbox-btn" type="button">Close (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
