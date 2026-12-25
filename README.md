@@ -27,27 +27,21 @@
 
 ---
 
-## Screen Showcase & Previews
+## Screen Showcase &amp; Previews
 
-> **Transparency note:** The 8 mobile panels below are the approved **UI Design Previews** guiding the Jetpack Compose screens (not live emulator captures). Below the table is an actual earlier-version dark-mode Android app capture.
+> **Note:** These are freshly generated **UI Design Previews** representing the ZAFM Hymns emerald-and-gold Material 3 design system across every core screen.
 
 <p align="center">
-  <img src="docs/screenshots/app_showcase_all_screens.png" alt="ZAFM Hymns 8-Screen Approved UI Design Showcase" width="100%" />
+  <img src="docs/screenshots/zafm_all_screens_showcase.jpg" alt="ZAFM Hymns 8-Screen UI Design Showcase" width="100%" />
 </p>
 
 | 01 · Splash Screen | 02 · Home Dashboard | 03 · Hymns Library | 04 · Hymn Reader &amp; Audio |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/preview_01_splash.png" alt="Splash screen design preview" width="190" /> | <img src="docs/screenshots/preview_02_home.png" alt="Home dashboard design preview" width="190" /> | <img src="docs/screenshots/preview_03_hymns.png" alt="Hymns library design preview" width="190" /> | <img src="docs/screenshots/preview_04_hymn_reader.png" alt="Hymn reader design preview" width="190" /> |
+| <img src="docs/screenshots/01_splash.jpg" alt="Splash screen UI design" width="190" /> | <img src="docs/screenshots/02_home.jpg" alt="Home dashboard UI design" width="190" /> | <img src="docs/screenshots/03_hymns.jpg" alt="Hymns library UI design" width="190" /> | <img src="docs/screenshots/04_hymn_reader.jpg" alt="Hymn reader and audio player UI design" width="190" /> |
 
-| 05 · Bilingual Bible | 06 · Programs &amp; Events | 07 · Sermons &amp; Media | 08 · More &amp; Settings |
+| 05 · Bilingual Bible | 06 · Programs &amp; Events | 07 · Saved &amp; Offline | 08 · More &amp; Settings |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/preview_05_bible.png" alt="Bilingual Bible design preview" width="190" /> | <img src="docs/screenshots/preview_06_programs.png" alt="Programs and events design preview" width="190" /> | <img src="docs/screenshots/preview_07_media.png" alt="Sermons and media design preview" width="190" /> | <img src="docs/screenshots/preview_08_more.png" alt="More and settings design preview" width="190" /> |
-
-### Earlier App Capture (Dark Mode Prototype)
-
-<p align="center">
-  <img src="docs/screenshots/legacy_dark_hymns_capture.png" alt="Earlier dark mode Android capture of the Hymns list" width="240" />
-</p>
+| <img src="docs/screenshots/05_bible.jpg" alt="Bilingual Bible reader UI design" width="190" /> | <img src="docs/screenshots/06_programs.jpg" alt="Church programs and events UI design" width="190" /> | <img src="docs/screenshots/07_favorites_offline.jpg" alt="Favorites and offline downloads UI design" width="190" /> | <img src="docs/screenshots/08_settings_more.jpg" alt="Settings and more UI design" width="190" /> |
 
 ---
 
