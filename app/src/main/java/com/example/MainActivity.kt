@@ -7,45 +7,70 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.adminpreview.theme.ZafmAdminTheme
-import com.example.adminpreview.ui.AdminAppScreen
-import com.example.adminpreview.ui.AdminViewModel
+import com.example.model.ThemeMode
+import com.example.ui.HymnViewModel
+import com.example.ui.MinistryViewModel
+import com.example.ui.ZafmHymnsApp
+import com.example.ui.screens.ZafmSplashScreen
+import com.example.ui.theme.ZafmHymnsTheme
 
-// TEMPORARY ADMIN PREVIEW: Swap back to ZafmHymnsApp and delete com/example/adminpreview/ before publishing :app.
 class MainActivity : ComponentActivity() {
-    private val adminViewModel: AdminViewModel by viewModels()
+    private val hymnViewModel: HymnViewModel by viewModels()
+    private val ministryViewModel: MinistryViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
-        )
+        enableEdgeToEdge()
         setContent {
-            val state by adminViewModel.uiState.collectAsStateWithLifecycle()
-            ZafmAdminTheme {
-                AdminAppScreen(
-                    state = state,
-                    onSignIn = adminViewModel::signIn,
-                    onSignUp = adminViewModel::signUp,
-                    onRefreshRole = adminViewModel::refreshRoleStatus,
-                    onSignOut = adminViewModel::signOut,
-                    onRefreshAdminData = adminViewModel::refreshAdminData,
-                    onTestConnection = adminViewModel::testConnection,
-                    onSaveProgram = adminViewModel::saveProgram,
-                    onDeleteProgram = adminViewModel::deleteProgram,
-                    onSaveAnnouncement = adminViewModel::saveAnnouncement,
-                    onDeleteAnnouncement = adminViewModel::deleteAnnouncement,
-                    onSaveMinistry = adminViewModel::saveMinistry,
-                    onDeleteMinistry = adminViewModel::deleteMinistry,
-                    onSaveAppContent = adminViewModel::saveAppContent,
-                    onUpdateFeedback = adminViewModel::updateFeedback,
-                    onDeleteFeedback = adminViewModel::deleteFeedback,
-                    onUploadBanner = adminViewModel::uploadProgramBanner,
-                    onClearMessages = adminViewModel::clearMessages
+            val uiState by hymnViewModel.uiState.collectAsStateWithLifecycle()
+            val ministryState by ministryViewModel.uiState.collectAsStateWithLifecycle()
+            val systemDark = isSystemInDarkTheme()
+            val darkTheme = when (uiState.preferences.themeMode) {
+                ThemeMode.SYSTEM -> systemDark
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+
+            LaunchedEffect(darkTheme) {
+                val barStyle = if (darkTheme) {
+                    SystemBarStyle.dark(Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(
+                    statusBarStyle = barStyle,
+                    navigationBarStyle = barStyle
                 )
+            }
+
+            ZafmHymnsTheme(darkTheme = darkTheme) {
+                AnimatedContent(
+                    targetState = uiState.isLoading,
+                    transitionSpec = {
+                        fadeIn(animationSpec = tween(260)) togetherWith fadeOut(animationSpec = tween(220))
+                    },
+                    label = "splash_to_home"
+                ) { loading ->
+                    if (loading) {
+                        ZafmSplashScreen()
+                    } else {
+                        ZafmHymnsApp(
+                            uiState = uiState,
+                            viewModel = hymnViewModel,
+                            ministryState = ministryState,
+                            ministryViewModel = ministryViewModel
+                        )
+                    }
+                }
             }
         }
     }

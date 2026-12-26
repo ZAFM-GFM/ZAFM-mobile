@@ -2,6 +2,9 @@ name: Android Release
 
 on:
   push:
+    branches:
+      - "main"
+      - "master"
     tags:
       - "v*.*.*"
       - "admin-v*.*.*"
@@ -9,11 +12,21 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: "Release tag (e.g. v1.0.0, admin-v1.0.0, or worship-v1.0.0)."
+        description: "Optional explicit release tag (e.g. v1.2.0, worship-v1.2.0, admin-v1.2.0). Leave empty to auto-tag."
         required: false
         type: string
+      bump:
+        description: "Version bump when auto-tagging (ignored if tag_name is provided)."
+        required: false
+        type: choice
+        default: auto
+        options:
+          - auto
+          - patch
+          - minor
+          - major
       target:
-        description: "Which apps to build for manual dispatch (tags auto-select)."
+        description: "Which apps to build and release (tags auto-select)."
         required: false
         type: choice
         default: both
@@ -22,14 +35,18 @@ on:
           - worship
           - admin
 
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
 jobs:
   release:
-    name: Build APKs & Publish Release
+    name: Test, Auto-Tag, Build APKs & Publish Releases
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 40
 
     steps:
       - name: Checkout repository
@@ -37,75 +54,261 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Resolve and validate release tag
+      - name: Resolve version, tags & release plan
         id: meta
         env:
-          INPUT_TAG: ${{ github.event.inputs.tag_name }}
-          INPUT_TARGET: ${{ github.event.inputs.target }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ github.event.inputs.tag_name }}
+          INPUT_BUMP: ${{ github.event.inputs.bump }}
+          INPUT_TARGET: ${{ github.event.inputs.target }}
         run: |
-          if [ -n "$INPUT_TAG" ]; then
-            TAG="$INPUT_TAG"
-          else
-            TAG="$REF_NAME"
+          set -euo pipefail
+          git fetch --tags --force
+
+          SKIP="false"
+          AUTO_TAG="false"
+          LAST_REF=""
+          BUILD_WORSHIP="false"
+          BUILD_ADMIN="false"
+          PUBLISH_UNIFIED="false"
+          PUBLISH_WORSHIP="false"
+          PUBLISH_ADMIN="false"
+          WORSHIP_LATEST="false"
+          ADMIN_LATEST="false"
+          VERSION=""
+          PRIMARY_TAG=""
+          UNIFIED_TAG=""
+          WORSHIP_TAG=""
+          ADMIN_TAG=""
+
+          # Determine if this run should compute the next semantic version automatically
+          if [ "$EVENT_NAME" = "push" ] && [ "$REF_TYPE" = "branch" ]; then
+            HEAD_MSG="$(git log -1 --pretty=%B)"
+            if printf '%s\n' "$HEAD_MSG" | grep -qiE '\[(skip release|release skip|skip ci|ci skip)\]'; then
+              echo "::notice::Commit message contains a skip marker; skipping automatic release."
+              SKIP="true"
+            else
+              EXISTING_HEAD_TAGS="$(git tag --points-at HEAD | grep -E '^(v|worship-v|admin-v)[0-9]+\.[0-9]+\.[0-9]+' || true)"
+              if [ -n "$EXISTING_HEAD_TAGS" ]; then
+                echo "::notice::HEAD already has release tag(s): $(echo "$EXISTING_HEAD_TAGS" | tr '\n' ' '); skipping duplicate auto-release."
+                SKIP="true"
+              else
+                AUTO_TAG="true"
+                BUILD_WORSHIP="true"
+                BUILD_ADMIN="true"
+              fi
+            fi
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -z "$INPUT_TAG" ]; then
+            AUTO_TAG="true"
+            case "${INPUT_TARGET:-both}" in
+              worship)
+                BUILD_WORSHIP="true"
+                ;;
+              admin)
+                BUILD_ADMIN="true"
+                ;;
+              *)
+                BUILD_WORSHIP="true"
+                BUILD_ADMIN="true"
+                ;;
+            esac
           fi
 
-          if [[ "$TAG" =~ ^admin-v([0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?)$ ]]; then
-            VERSION="${BASH_REMATCH[1]}"
-            BUILD_WORSHIP="false"
-            BUILD_ADMIN="true"
-            RELEASE_TITLE="ZAFM Admin v${VERSION}"
-            FILE_VER="v${VERSION}"
-          elif [[ "$TAG" =~ ^worship-v([0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?)$ ]]; then
-            VERSION="${BASH_REMATCH[1]}"
-            BUILD_WORSHIP="true"
-            BUILD_ADMIN="false"
-            RELEASE_TITLE="ZAFM Worship v${VERSION}"
-            FILE_VER="v${VERSION}"
-          elif [[ "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?)$ ]]; then
-            VERSION="${BASH_REMATCH[1]}"
-            if [ "$INPUT_TARGET" = "admin" ]; then
+          if [ "$SKIP" = "true" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "$AUTO_TAG" = "true" ]; then
+            LATEST_VER="$(git tag -l | sed -nE 's/^(v|worship-v|admin-v)([0-9]+\.[0-9]+\.[0-9]+)$/\2/p' | sort -V | tail -n 1 || true)"
+
+            if [ -n "$LATEST_VER" ]; then
+              for candidate in "v${LATEST_VER}" "worship-v${LATEST_VER}" "admin-v${LATEST_VER}"; do
+                if git rev-parse -q --verify "refs/tags/${candidate}" >/dev/null; then
+                  LAST_REF="$candidate"
+                  break
+                fi
+              done
+              IFS='.' read -r MAJOR MINOR PATCH <<< "$LATEST_VER"
+              BUMP="${INPUT_BUMP:-auto}"
+              if [ "$BUMP" = "auto" ]; then
+                if [ -n "$LAST_REF" ]; then
+                  COMMIT_SUBJECTS="$(git log --no-merges --pretty=format:'%s' "${LAST_REF}..HEAD" || true)"
+                  COMMIT_BODIES="$(git log --no-merges --pretty=format:'%B' "${LAST_REF}..HEAD" || true)"
+                else
+                  COMMIT_SUBJECTS="$(git log -n 1 --no-merges --pretty=format:'%s' || true)"
+                  COMMIT_BODIES="$(git log -n 1 --no-merges --pretty=format:'%B' || true)"
+                fi
+
+                if printf '%s\n' "$COMMIT_BODIES" | grep -qE 'BREAKING[ -]CHANGE' || \
+                   printf '%s\n' "$COMMIT_SUBJECTS" | grep -qE '^[a-zA-Z]+(\([^)]+\))?!:'; then
+                  BUMP="major"
+                elif printf '%s\n' "$COMMIT_SUBJECTS" | grep -qiE '^feat(\([^)]+\))?:'; then
+                  BUMP="minor"
+                else
+                  BUMP="patch"
+                fi
+              fi
+
+              case "$BUMP" in
+                major)
+                  MAJOR=$((MAJOR + 1))
+                  MINOR=0
+                  PATCH=0
+                  ;;
+                minor)
+                  MINOR=$((MINOR + 1))
+                  PATCH=0
+                  ;;
+                *)
+                  PATCH=$((PATCH + 1))
+                  ;;
+              esac
+              VERSION="${MAJOR}.${MINOR}.${PATCH}"
+              echo "Previous version: ${LATEST_VER} (ref: ${LAST_REF:-none}) -> bump: ${BUMP} -> next: ${VERSION}"
+            else
+              MAJOR=1
+              MINOR=0
+              PATCH=0
+              VERSION="1.0.0"
+              echo "No existing SemVer release tags found -> seeding initial version ${VERSION}"
+            fi
+
+            # Guarantee unique tags across unified, worship, and admin prefixes
+            while git rev-parse -q --verify "refs/tags/v${VERSION}" >/dev/null || \
+                  git rev-parse -q --verify "refs/tags/worship-v${VERSION}" >/dev/null || \
+                  git rev-parse -q --verify "refs/tags/admin-v${VERSION}" >/dev/null; do
+              PATCH=$((PATCH + 1))
+              VERSION="${MAJOR}.${MINOR}.${PATCH}"
+            done
+
+            if [ "$BUILD_WORSHIP" = "true" ] && [ "$BUILD_ADMIN" = "true" ]; then
+              UNIFIED_TAG="v${VERSION}"
+              WORSHIP_TAG="worship-v${VERSION}"
+              ADMIN_TAG="admin-v${VERSION}"
+              PRIMARY_TAG="$UNIFIED_TAG"
+              PUBLISH_UNIFIED="true"
+              PUBLISH_WORSHIP="true"
+              PUBLISH_ADMIN="true"
+              WORSHIP_LATEST="false"
+              ADMIN_LATEST="false"
+            elif [ "$BUILD_WORSHIP" = "true" ]; then
+              WORSHIP_TAG="worship-v${VERSION}"
+              PRIMARY_TAG="$WORSHIP_TAG"
+              PUBLISH_WORSHIP="true"
+              WORSHIP_LATEST="true"
+            else
+              ADMIN_TAG="admin-v${VERSION}"
+              PRIMARY_TAG="$ADMIN_TAG"
+              PUBLISH_ADMIN="true"
+              ADMIN_LATEST="true"
+            fi
+          else
+            # Explicit tag via push: tags or workflow_dispatch tag_name
+            if [ -n "$INPUT_TAG" ]; then
+              TAG="$INPUT_TAG"
+            else
+              TAG="$REF_NAME"
+            fi
+
+            if [[ "$TAG" =~ ^admin-v([0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?)$ ]]; then
+              VERSION="${BASH_REMATCH[1]}"
               BUILD_WORSHIP="false"
               BUILD_ADMIN="true"
-              RELEASE_TITLE="ZAFM Admin v${VERSION}"
-            elif [ "$INPUT_TARGET" = "worship" ]; then
+              ADMIN_TAG="$TAG"
+              PRIMARY_TAG="$TAG"
+              PUBLISH_ADMIN="true"
+              ADMIN_LATEST="true"
+            elif [[ "$TAG" =~ ^worship-v([0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?)$ ]]; then
+              VERSION="${BASH_REMATCH[1]}"
               BUILD_WORSHIP="true"
               BUILD_ADMIN="false"
-              RELEASE_TITLE="ZAFM Worship v${VERSION}"
+              WORSHIP_TAG="$TAG"
+              PRIMARY_TAG="$TAG"
+              PUBLISH_WORSHIP="true"
+              WORSHIP_LATEST="true"
+            elif [[ "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?)$ ]]; then
+              VERSION="${BASH_REMATCH[1]}"
+              case "${INPUT_TARGET:-both}" in
+                admin)
+                  BUILD_WORSHIP="false"
+                  BUILD_ADMIN="true"
+                  ADMIN_TAG="$TAG"
+                  PRIMARY_TAG="$TAG"
+                  PUBLISH_ADMIN="true"
+                  ADMIN_LATEST="true"
+                  ;;
+                worship)
+                  BUILD_WORSHIP="true"
+                  BUILD_ADMIN="false"
+                  WORSHIP_TAG="$TAG"
+                  PRIMARY_TAG="$TAG"
+                  PUBLISH_WORSHIP="true"
+                  WORSHIP_LATEST="true"
+                  ;;
+                *)
+                  BUILD_WORSHIP="true"
+                  BUILD_ADMIN="true"
+                  UNIFIED_TAG="$TAG"
+                  PRIMARY_TAG="$TAG"
+                  PUBLISH_UNIFIED="true"
+                  ;;
+              esac
             else
-              BUILD_WORSHIP="true"
-              BUILD_ADMIN="true"
-              RELEASE_TITLE="ZAFM Worship & Admin v${VERSION}"
+              echo "Invalid release tag format: $TAG (expected e.g. v1.0.0, admin-v1.0.0, or worship-v1.0.0)" >&2
+              exit 1
             fi
-            FILE_VER="v${VERSION}"
-          else
-            echo "Invalid release tag format: $TAG (expected e.g. v1.0.0, admin-v1.0.0, or worship-v1.0.0)" >&2
-            exit 1
+
+            # If a manual workflow_dispatch tag does not exist yet, create it as an annotated tag after build
+            if ! git rev-parse -q --verify "refs/tags/${PRIMARY_TAG}" >/dev/null; then
+              AUTO_TAG="true"
+            fi
           fi
 
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "file_ver=$FILE_VER" >> "$GITHUB_OUTPUT"
-          echo "title=$RELEASE_TITLE" >> "$GITHUB_OUTPUT"
-          echo "build_worship=$BUILD_WORSHIP" >> "$GITHUB_OUTPUT"
-          echo "build_admin=$BUILD_ADMIN" >> "$GITHUB_OUTPUT"
+          FILE_VER="v${VERSION}"
+          {
+            echo "skip=false"
+            echo "auto_tag=$AUTO_TAG"
+            echo "last_ref=$LAST_REF"
+            echo "version=$VERSION"
+            echo "file_ver=$FILE_VER"
+            echo "primary_tag=$PRIMARY_TAG"
+            echo "unified_tag=$UNIFIED_TAG"
+            echo "worship_tag=$WORSHIP_TAG"
+            echo "admin_tag=$ADMIN_TAG"
+            echo "build_worship=$BUILD_WORSHIP"
+            echo "build_admin=$BUILD_ADMIN"
+            echo "publish_unified=$PUBLISH_UNIFIED"
+            echo "publish_worship=$PUBLISH_WORSHIP"
+            echo "publish_admin=$PUBLISH_ADMIN"
+            echo "worship_latest=$WORSHIP_LATEST"
+            echo "admin_latest=$ADMIN_LATEST"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Release plan: version=${VERSION}, primary=${PRIMARY_TAG}, unified=${UNIFIED_TAG:-none}, worship=${WORSHIP_TAG:-none}, admin=${ADMIN_TAG:-none}, auto_tag=${AUTO_TAG}"
 
       - name: Set up JDK 21
+        if: steps.meta.outputs.skip != 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
 
       - name: Accept Android SDK licenses
+        if: steps.meta.outputs.skip != 'true'
         run: |
           if [ -n "${ANDROID_HOME:-}" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
           fi
 
       - name: Set up Gradle
+        if: steps.meta.outputs.skip != 'true'
         uses: gradle/actions/setup-gradle@v4
 
       - name: Prepare debug keystore
+        if: steps.meta.outputs.skip != 'true'
         env:
           DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
@@ -132,6 +335,7 @@ jobs:
           test -s debug.keystore
 
       - name: Configure Supabase environment (optional)
+        if: steps.meta.outputs.skip != 'true'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
@@ -144,9 +348,11 @@ jobs:
           fi
 
       - name: Ensure gradlew is executable
+        if: steps.meta.outputs.skip != 'true'
         run: chmod +x gradlew
 
       - name: Run unit tests & build debug APKs
+        if: steps.meta.outputs.skip != 'true'
         env:
           BUILD_WORSHIP: ${{ steps.meta.outputs.build_worship }}
           BUILD_ADMIN: ${{ steps.meta.outputs.build_admin }}
@@ -160,8 +366,20 @@ jobs:
           fi
           ./gradlew $TASKS --stacktrace
 
+      - name: Upload unit test reports
+        if: always() && steps.meta.outputs.skip != 'true' && steps.meta.outputs.build_worship == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testDebugUnitTest/
+          retention-days: 14
+          if-no-files-found: ignore
+
       - name: Check signing secrets
         id: signing
+        if: steps.meta.outputs.skip != 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
@@ -175,7 +393,7 @@ jobs:
           fi
 
       - name: Decode upload keystore & build signed release APKs/AABs
-        if: steps.signing.outputs.enabled == 'true'
+        if: steps.meta.outputs.skip != 'true' && steps.signing.outputs.enabled == 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
@@ -195,87 +413,204 @@ jobs:
           fi
           ./gradlew $RELEASE_TASKS --stacktrace
 
-      - name: Prepare release artifacts
+      - name: Prepare release artifacts for both apps
+        if: steps.meta.outputs.skip != 'true'
         env:
           FILE_VER: ${{ steps.meta.outputs.file_ver }}
           SIGNED: ${{ steps.signing.outputs.enabled }}
           BUILD_WORSHIP: ${{ steps.meta.outputs.build_worship }}
           BUILD_ADMIN: ${{ steps.meta.outputs.build_admin }}
         run: |
-          mkdir -p release-artifacts
+          set -euo pipefail
+          rm -rf release-artifacts-all release-artifacts-worship release-artifacts-admin
+          mkdir -p release-artifacts-all release-artifacts-worship release-artifacts-admin
+
           if [ "$BUILD_WORSHIP" = "true" ]; then
-            cp app/build/outputs/apk/debug/app-debug.apk "release-artifacts/ZAFM-Worship-${FILE_VER}-debug.apk"
+            cp app/build/outputs/apk/debug/app-debug.apk "release-artifacts-worship/ZAFM-Worship-${FILE_VER}-debug.apk"
             if [ "$SIGNED" = "true" ] && [ -f app/build/outputs/apk/release/app-release.apk ]; then
-              cp app/build/outputs/apk/release/app-release.apk "release-artifacts/ZAFM-Worship-${FILE_VER}-release.apk"
+              cp app/build/outputs/apk/release/app-release.apk "release-artifacts-worship/ZAFM-Worship-${FILE_VER}-release.apk"
             fi
             if [ "$SIGNED" = "true" ] && [ -f app/build/outputs/bundle/release/app-release.aab ]; then
-              cp app/build/outputs/bundle/release/app-release.aab "release-artifacts/ZAFM-Worship-${FILE_VER}-release.aab"
+              cp app/build/outputs/bundle/release/app-release.aab "release-artifacts-worship/ZAFM-Worship-${FILE_VER}-release.aab"
             fi
+            cp release-artifacts-worship/* release-artifacts-all/
+            (cd release-artifacts-worship && rm -f SHA256SUMS.txt && sha256sum * > SHA256SUMS.txt)
           fi
+
           if [ "$BUILD_ADMIN" = "true" ]; then
-            cp admin/build/outputs/apk/debug/admin-debug.apk "release-artifacts/ZAFM-Admin-${FILE_VER}-debug.apk"
+            cp admin/build/outputs/apk/debug/admin-debug.apk "release-artifacts-admin/ZAFM-Admin-${FILE_VER}-debug.apk"
             if [ "$SIGNED" = "true" ] && [ -f admin/build/outputs/apk/release/admin-release.apk ]; then
-              cp admin/build/outputs/apk/release/admin-release.apk "release-artifacts/ZAFM-Admin-${FILE_VER}-release.apk"
+              cp admin/build/outputs/apk/release/admin-release.apk "release-artifacts-admin/ZAFM-Admin-${FILE_VER}-release.apk"
             fi
             if [ "$SIGNED" = "true" ] && [ -f admin/build/outputs/bundle/release/admin-release.aab ]; then
-              cp admin/build/outputs/bundle/release/admin-release.aab "release-artifacts/ZAFM-Admin-${FILE_VER}-release.aab"
+              cp admin/build/outputs/bundle/release/admin-release.aab "release-artifacts-admin/ZAFM-Admin-${FILE_VER}-release.aab"
             fi
+            cp release-artifacts-admin/* release-artifacts-all/
+            (cd release-artifacts-admin && rm -f SHA256SUMS.txt && sha256sum * > SHA256SUMS.txt)
           fi
-          (cd release-artifacts && sha256sum * > SHA256SUMS.txt)
-          ls -lh release-artifacts
 
-      - name: Upload workflow APK artifacts
+          (cd release-artifacts-all && rm -f SHA256SUMS.txt && sha256sum * > SHA256SUMS.txt)
+          echo "=== Combined artifacts ==="
+          ls -lh release-artifacts-all
+
+      - name: Upload ZAFM Worship debug APK artifact
+        if: steps.meta.outputs.skip != 'true' && steps.meta.outputs.build_worship == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: zafm-release-artifacts-${{ steps.meta.outputs.tag }}
-          path: release-artifacts/*
+          name: zafm-worship-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
           if-no-files-found: error
 
-      - name: Extract release notes from CHANGELOG.md
+      - name: Upload ZAFM Admin debug APK artifact
+        if: steps.meta.outputs.skip != 'true' && steps.meta.outputs.build_admin == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: zafm-admin-debug-apk
+          path: admin/build/outputs/apk/debug/admin-debug.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload combined release artifacts bundle
+        if: steps.meta.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: zafm-release-artifacts-${{ steps.meta.outputs.primary_tag }}
+          path: release-artifacts-all/*
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Generate release notes
+        if: steps.meta.outputs.skip != 'true'
         env:
           VERSION: ${{ steps.meta.outputs.version }}
+          LAST_REF: ${{ steps.meta.outputs.last_ref }}
           SIGNED: ${{ steps.signing.outputs.enabled }}
           BUILD_WORSHIP: ${{ steps.meta.outputs.build_worship }}
           BUILD_ADMIN: ${{ steps.meta.outputs.build_admin }}
         run: |
-          NOTES_FILE="release-notes.md"
-          : > "$NOTES_FILE"
+          set -euo pipefail
+
+          BASE_NOTES="release-notes-base.md"
+          : > "$BASE_NOTES"
           if [ -f CHANGELOG.md ]; then
             awk -v ver="$VERSION" '
               $0 ~ "^## \\[" ver "\\]" { found=1; next }
               found && $0 ~ "^## \\[" { exit }
               found { print }
-            ' CHANGELOG.md > "$NOTES_FILE"
-          fi
-          if [ ! -s "$NOTES_FILE" ]; then
-            echo "Automated release for ZAFM v${VERSION}." > "$NOTES_FILE"
-          fi
-          {
-            echo ""
-            echo "### Included APKs"
-            if [ "$BUILD_WORSHIP" = "true" ]; then
-              echo "- **ZAFM Worship** (\`com.zafm.worship\`) — Read-only worshipper app"
-            fi
-            if [ "$BUILD_ADMIN" = "true" ]; then
-              echo "- **ZAFM Admin** (\`com.zafm.admin\`) — Standalone administrator console"
-            fi
-          } >> "$NOTES_FILE"
-          if [ "$SIGNED" != "true" ]; then
-            {
-              echo ""
-              echo "> **Note:** Signed release keystore secrets are not yet configured in this repository, so this release attaches the installable debug APK(s). See \`docs/RELEASE.md\` for signing setup."
-            } >> "$NOTES_FILE"
+            ' CHANGELOG.md > "$BASE_NOTES"
           fi
 
-      - name: Publish GitHub Release
+          if [ ! -s "$BASE_NOTES" ]; then
+            echo "### Changes" > "$BASE_NOTES"
+            if [ -n "$LAST_REF" ]; then
+              git log --no-merges --pretty=format:"- %s (%h)" "${LAST_REF}..HEAD" >> "$BASE_NOTES" || true
+            else
+              git log -n 15 --no-merges --pretty=format:"- %s (%h)" >> "$BASE_NOTES" || true
+            fi
+            echo "" >> "$BASE_NOTES"
+          fi
+
+          write_notes() {
+            local out="$1"
+            local include_w="$2"
+            local include_a="$3"
+            local heading="$4"
+            {
+              echo "$heading"
+              echo ""
+              cat "$BASE_NOTES"
+              echo ""
+              echo "### Included APKs"
+              if [ "$include_w" = "true" ]; then
+                echo "- **ZAFM Worship** (\`com.zafm.worship\`) — Client worshipper app (Hymnal, Dual-Language Bible, Programs, Feedback)"
+              fi
+              if [ "$include_a" = "true" ]; then
+                echo "- **ZAFM Admin** (\`com.zafm.admin\`) — Standalone administrator console"
+              fi
+              if [ "$SIGNED" != "true" ]; then
+                echo ""
+                echo "> **Note:** Signed release keystore secrets are not yet configured in this repository, so this release attaches the installable debug APK(s). Add \`KEYSTORE_BASE64\`, \`STORE_PASSWORD\`, and \`KEY_PASSWORD\` (see \`docs/RELEASE.md\`) to attach signed release APKs and AABs automatically."
+              fi
+            } > "$out"
+          }
+
+          write_notes "release-notes-all.md" "$BUILD_WORSHIP" "$BUILD_ADMIN" "Automated release for **ZAFM v${VERSION}**."
+          write_notes "release-notes-worship.md" "true" "false" "Automated client app release for **ZAFM Worship v${VERSION}**."
+          write_notes "release-notes-admin.md" "false" "true" "Automated admin app release for **ZAFM Admin v${VERSION}**."
+
+      - name: Create and push release tags
+        if: steps.meta.outputs.skip != 'true' && steps.meta.outputs.auto_tag == 'true'
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          UNIFIED_TAG: ${{ steps.meta.outputs.unified_tag }}
+          WORSHIP_TAG: ${{ steps.meta.outputs.worship_tag }}
+          ADMIN_TAG: ${{ steps.meta.outputs.admin_tag }}
+          PUBLISH_UNIFIED: ${{ steps.meta.outputs.publish_unified }}
+          PUBLISH_WORSHIP: ${{ steps.meta.outputs.publish_worship }}
+          PUBLISH_ADMIN: ${{ steps.meta.outputs.publish_admin }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          TAGS_TO_PUSH=()
+          if [ "$PUBLISH_UNIFIED" = "true" ] && [ -n "$UNIFIED_TAG" ]; then
+            if ! git rev-parse -q --verify "refs/tags/${UNIFIED_TAG}" >/dev/null; then
+              git tag -a "$UNIFIED_TAG" -m "ZAFM Worship & Admin v${VERSION}"
+              TAGS_TO_PUSH+=("$UNIFIED_TAG")
+            fi
+          fi
+          if [ "$PUBLISH_WORSHIP" = "true" ] && [ -n "$WORSHIP_TAG" ]; then
+            if ! git rev-parse -q --verify "refs/tags/${WORSHIP_TAG}" >/dev/null; then
+              git tag -a "$WORSHIP_TAG" -m "ZAFM Worship v${VERSION}"
+              TAGS_TO_PUSH+=("$WORSHIP_TAG")
+            fi
+          fi
+          if [ "$PUBLISH_ADMIN" = "true" ] && [ -n "$ADMIN_TAG" ]; then
+            if ! git rev-parse -q --verify "refs/tags/${ADMIN_TAG}" >/dev/null; then
+              git tag -a "$ADMIN_TAG" -m "ZAFM Admin v${VERSION}"
+              TAGS_TO_PUSH+=("$ADMIN_TAG")
+            fi
+          fi
+
+          if [ "${#TAGS_TO_PUSH[@]}" -gt 0 ]; then
+            echo "Pushing tags: ${TAGS_TO_PUSH[*]}"
+            if ! git push origin "${TAGS_TO_PUSH[@]}"; then
+              echo "::error::Failed to push git tags. Verify Settings -> Actions -> General -> Workflow permissions is set to 'Read and write permissions'."
+              exit 1
+            fi
+          fi
+
+      - name: Publish ZAFM Worship (Client) GitHub Release
+        if: steps.meta.outputs.skip != 'true' && steps.meta.outputs.publish_worship == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.meta.outputs.tag }}
-          name: ${{ steps.meta.outputs.title }}
-          body_path: release-notes.md
-          generate_release_notes: true
-          files: release-artifacts/*
+          tag_name: ${{ steps.meta.outputs.worship_tag }}
+          name: ZAFM Worship v${{ steps.meta.outputs.version }}
+          body_path: release-notes-worship.md
+          make_latest: ${{ steps.meta.outputs.worship_latest }}
+          files: release-artifacts-worship/*
+
+      - name: Publish ZAFM Admin GitHub Release
+        if: steps.meta.outputs.skip != 'true' && steps.meta.outputs.publish_admin == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.admin_tag }}
+          name: ZAFM Admin v${{ steps.meta.outputs.version }}
+          body_path: release-notes-admin.md
+          make_latest: ${{ steps.meta.outputs.admin_latest }}
+          files: release-artifacts-admin/*
+
+      - name: Publish combined ZAFM Worship & Admin GitHub Release
+        if: steps.meta.outputs.skip != 'true' && steps.meta.outputs.publish_unified == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.unified_tag }}
+          name: ZAFM Worship & Admin v${{ steps.meta.outputs.version }}
+          body_path: release-notes-all.md
+          make_latest: 'true'
+          files: release-artifacts-all/*
 
       - name: Clean up temporary secrets
         if: always()

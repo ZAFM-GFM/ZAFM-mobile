@@ -30,17 +30,17 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.EventNote
+import androidx.compose.material.icons.automirrored.outlined.EventNote
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.DashboardCustomize
-import androidx.compose.material.icons.filled.EventNote
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.DashboardCustomize
-import androidx.compose.material.icons.outlined.EventNote
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Settings
@@ -79,7 +79,7 @@ enum class AdminTab(
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 ) {
-    PROGRAMS("Programs", Icons.Filled.EventNote, Icons.Outlined.EventNote),
+    PROGRAMS("Programs", Icons.AutoMirrored.Filled.EventNote, Icons.AutoMirrored.Outlined.EventNote),
     NOTICES("Notices", Icons.Filled.Campaign, Icons.Outlined.Campaign),
     MINISTRIES("Ministries", Icons.Filled.Groups, Icons.Outlined.Groups),
     FEEDBACK("Inbox", Icons.Filled.Forum, Icons.Outlined.Forum),
@@ -96,7 +96,7 @@ private data class CompactNavItem(
 )
 
 private val COMPACT_NAV_ITEMS = listOf(
-    CompactNavItem(AdminTab.PROGRAMS, "Programs", Icons.Filled.EventNote, Icons.Outlined.EventNote) { it == AdminTab.PROGRAMS },
+    CompactNavItem(AdminTab.PROGRAMS, "Programs", Icons.AutoMirrored.Filled.EventNote, Icons.AutoMirrored.Outlined.EventNote) { it == AdminTab.PROGRAMS },
     CompactNavItem(AdminTab.NOTICES, "Notices", Icons.Filled.Campaign, Icons.Outlined.Campaign) { it == AdminTab.NOTICES },
     CompactNavItem(AdminTab.MINISTRIES, "Ministries", Icons.Filled.Groups, Icons.Outlined.Groups) { it == AdminTab.MINISTRIES },
     CompactNavItem(AdminTab.FEEDBACK, "Inbox", Icons.Filled.Forum, Icons.Outlined.Forum) { it == AdminTab.FEEDBACK },

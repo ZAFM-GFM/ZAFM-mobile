@@ -45,14 +45,21 @@ Never commit `.jks`, `.keystore`, or `.env` files to Git.
 
 | Workflow | Trigger | Outputs |
 |---|---|---|
-| `.github/workflows/android-ci.yml` | Push / PR to `main` or `master`, manual dispatch | Runs `:app:testDebugUnitTest`, builds `:app:assembleDebug` & `:admin:assembleDebug`, uploads `zafm-worship-debug-apk`, `zafm-admin-debug-apk`, & test reports |
-| `.github/workflows/android-release.yml` | Tags `v*.*.*`, `admin-v*.*.*`, `worship-v*.*.*`, or manual dispatch | Builds debug APKs (and signed release APKs/AABs when signing secrets exist), uploads Actions artifacts, creates `SHA256SUMS.txt`, and publishes a GitHub Release with notes from `CHANGELOG.md` |
+| `.github/workflows/android-ci.yml` | Pull requests to `main`/`master`, manual dispatch | Runs `:app:testDebugUnitTest`, builds `:app:assembleDebug` & `:admin:assembleDebug`, uploads `zafm-worship-debug-apk`, `zafm-admin-debug-apk`, & test reports |
+| `.github/workflows/android-release.yml` | **Every push to `main`/`master`**, manual tags (`v*.*.*`, `worship-v*.*.*`, `admin-v*.*.*`), or manual dispatch | Runs tests, automatically computes the next SemVer version, builds APKs for **both** apps (plus signed release APKs/AABs when signing secrets exist), pushes git tags (`vX.Y.Z`, `worship-vX.Y.Z`, `admin-vX.Y.Z`), generates `SHA256SUMS.txt`, uploads Actions artifacts, and publishes GitHub Releases for **ZAFM Worship**, **ZAFM Admin**, and the combined release |
 
-## 3. Configure GitHub Secrets
+## 3. Configure GitHub Permissions & Secrets
+
+### Workflow Permissions (Required for Automatic Tagging & Releases)
+
+In your GitHub repository go to **Settings → Actions → General → Workflow permissions** and select:
+- **Read and write permissions**
+
+### Secrets
 
 In your GitHub repository go to **Settings → Secrets and variables → Actions → New repository secret**:
 
-### Required for Signed Release APKs / AABs (optional — debug APKs still publish without them)
+#### Optional: Signed Release APKs / AABs (debug APKs still publish automatically without them)
 
 | Secret | Value |
 |---|---|
@@ -60,35 +67,52 @@ In your GitHub repository go to **Settings → Secrets and variables → Actions
 | `STORE_PASSWORD` | Keystore password |
 | `KEY_PASSWORD` | Upload key password (key alias must be `upload` to match both `build.gradle.kts` files) |
 
-### Optional for Live Supabase Configuration in CI/Release Builds
+#### Optional: Live Supabase Configuration in CI/Release Builds
 
 | Secret | Value |
 |---|---|
 | `SUPABASE_URL` | Your Supabase project URL (`https://<project-ref>.supabase.co`) |
 | `SUPABASE_ANON_KEY` | Your Supabase public anon/publishable key (never use `service_role`) |
 
-## 4. Tagging & Cutting a Release
+#### Optional: Custom Debug Keystore
 
-1. Update `versionCode` (increment integer) and `versionName` (e.g. `"1.1.0"`) in `app/build.gradle.kts` and/or `admin/build.gradle.kts`.
-2. Move items from `## [Unreleased]` to a new `## [1.1.0] - YYYY-MM-DD` section in `CHANGELOG.md`.
-3. Commit and push your changes to `main`:
-   ```bash
-   git add app/build.gradle.kts admin/build.gradle.kts CHANGELOG.md
-   git commit -m "chore(release): v1.1.0"
-   git push origin main
-   ```
-4. Push an annotated SemVer tag:
-   ```bash
-   # Release BOTH ZAFM Worship & ZAFM Admin APKs/AABs
-   git tag -a v1.1.0 -m "ZAFM Worship & Admin v1.1.0"
-   git push origin v1.1.0
+| Secret | Value |
+|---|---|
+| `DEBUG_KEYSTORE_BASE64` | Only needed if `debug.keystore.base64` is removed from the repo; otherwise the workflow decodes `debug.keystore.base64` automatically (or falls back to a temporary debug keystore) |
 
-   # Or release only ZAFM Admin
-   git tag -a admin-v1.1.0 -m "ZAFM Admin v1.1.0"
-   git push origin admin-v1.1.0
+## 4. Automatic Releases, Tags & Manual Overrides
 
-   # Or release only ZAFM Worship
-   git tag -a worship-v1.1.0 -m "ZAFM Worship v1.1.0"
-   git push origin worship-v1.1.0
-   ```
-5. GitHub Actions automatically builds the selected APK(s), generates `SHA256SUMS.txt`, pulls the matching section from `CHANGELOG.md`, uploads workflow artifacts, and publishes the GitHub Release.
+### Automatic (Default — Zero Manual Steps)
+
+Every push to `main` or `master` automatically:
+1. Runs unit & Robolectric tests (`:app:testDebugUnitTest`).
+2. Computes the next SemVer version (starts at `1.0.0` if no release tags exist yet):
+   - Commit contains `BREAKING CHANGE` or `feat!:`/`fix!:` → **major** bump
+   - Commit starts with `feat:` or `feat(...):` → **minor** bump
+   - All other commits → **patch** bump
+3. Builds both **ZAFM Worship** (`:app`) and **ZAFM Admin** (`:admin`) APKs (plus signed release APKs & AABs once signing secrets are added).
+4. Creates and pushes three annotated tags (only after tests & builds succeed):
+   - `vX.Y.Z` — Combined release (**Latest**) with both APKs + `SHA256SUMS.txt`
+   - `worship-vX.Y.Z` — **ZAFM Worship** client app release + `SHA256SUMS.txt`
+   - `admin-vX.Y.Z` — **ZAFM Admin** console release + `SHA256SUMS.txt`
+5. Publishes all three GitHub Releases with notes from `CHANGELOG.md` (or recent commit messages automatically).
+
+To skip an automatic release for a specific commit, include `[skip release]` (or `[skip ci]`) in the commit message. Already-tagged commits are automatically skipped to avoid duplicate releases.
+
+### Manual Dispatch & Explicit Tags (Optional Override)
+
+- Run **Actions → Android Release → Run workflow** to choose a specific `bump` (`auto`, `patch`, `minor`, `major`), `target` (`both`, `worship`, `admin`), or an explicit `tag_name`.
+- Or push a manual SemVer tag directly:
+  ```bash
+  # Combined release (both apps)
+  git tag -a v1.1.0 -m "ZAFM Worship & Admin v1.1.0"
+  git push origin v1.1.0
+
+  # Client app only
+  git tag -a worship-v1.1.0 -m "ZAFM Worship v1.1.0"
+  git push origin worship-v1.1.0
+
+  # Admin app only
+  git tag -a admin-v1.1.0 -m "ZAFM Admin v1.1.0"
+  git push origin admin-v1.1.0
+  ```

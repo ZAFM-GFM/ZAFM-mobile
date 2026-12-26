@@ -25,8 +25,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.EventNote
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Campaign
@@ -36,7 +38,6 @@ import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EventAvailable
-import androidx.compose.material.icons.filled.EventNote
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.LocationOn
@@ -46,7 +47,6 @@ import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Star
@@ -309,7 +309,7 @@ fun ProgramsTab(
         if (shown.isEmpty()) {
             item {
                 AdminEmptyState(
-                    icon = Icons.Filled.EventNote,
+                    icon = Icons.AutoMirrored.Filled.EventNote,
                     title = if (query.isBlank()) "No programs scheduled" else "No matching programs",
                     body = if (query.isBlank()) {
                         "Publish your first service, conference, or youth fellowship to appear in ZAFM Worship."
@@ -985,7 +985,7 @@ fun DailyWordTab(
                 Spacer(modifier = Modifier.height(2.dp))
                 AdminGradientButton(
                     text = "Publish to Worship App",
-                    icon = Icons.Filled.Send,
+                    icon = Icons.AutoMirrored.Filled.Send,
                     isLoading = isBusy,
                     enabled = !isBusy,
                     onClick = {
