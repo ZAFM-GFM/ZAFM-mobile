@@ -359,6 +359,11 @@ fun ZafmHymnsApp(
                                 viewModel = viewModel,
                                 ministryState = ministryState,
                                 onRefreshMinistry = { ministryViewModel?.refreshPublic() },
+                                onSubmitFeedback = { cat, name, contact, subj, msg, rating, ok, err ->
+                                    val vm = ministryViewModel
+                                    if (vm == null) err("Live feedback is unavailable right now.")
+                                    else vm.submitFeedback(cat, name, contact, subj, msg, rating, ok, err)
+                                },
                                 homeListState = homeListState,
                                 hymnsListState = hymnsListState,
                                 bibleListState = bibleListState,
@@ -386,6 +391,11 @@ fun ZafmHymnsApp(
                             viewModel = viewModel,
                             ministryState = ministryState,
                             onRefreshMinistry = { ministryViewModel?.refreshPublic() },
+                            onSubmitFeedback = { cat, name, contact, subj, msg, rating, ok, err ->
+                                val vm = ministryViewModel
+                                if (vm == null) err("Live feedback is unavailable right now.")
+                                else vm.submitFeedback(cat, name, contact, subj, msg, rating, ok, err)
+                            },
                             homeListState = homeListState,
                             hymnsListState = hymnsListState,
                             bibleListState = bibleListState,
@@ -436,6 +446,7 @@ private fun TabContentHost(
     viewModel: HymnViewModel,
     ministryState: MinistryUiState,
     onRefreshMinistry: () -> Unit,
+    onSubmitFeedback: (String, String, String, String, String, Int?, () -> Unit, (String) -> Unit) -> Unit,
     homeListState: LazyListState,
     hymnsListState: LazyListState,
     bibleListState: LazyListState,
@@ -559,7 +570,9 @@ private fun TabContentHost(
                 onSetBibleParagraphMode = viewModel::setBibleParagraphMode,
                 onSetBibleAutoAdvanceChapter = viewModel::setBibleAutoAdvanceChapter,
                 onClearRecents = viewModel::clearRecents,
-                onRestoreRecents = viewModel::restoreRecents
+                onRestoreRecents = viewModel::restoreRecents,
+                isSubmittingFeedback = ministryState.isSubmittingFeedback,
+                onSubmitFeedback = onSubmitFeedback
             )
         }
     }

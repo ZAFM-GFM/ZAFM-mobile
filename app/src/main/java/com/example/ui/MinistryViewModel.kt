@@ -24,6 +24,7 @@ data class MinistryUiState(
     val appContent: AppRemoteContent? = null,
     val syncStatus: SyncStatus = if (SupabaseConfig.isConfigured) SyncStatus.OFFLINE else SyncStatus.UNCONFIGURED,
     val isRefreshing: Boolean = false,
+    val isSubmittingFeedback: Boolean = false,
     val lastSyncedAtMs: Long? = null,
     val publicError: String? = null
 ) {
@@ -74,6 +75,35 @@ class MinistryViewModel(application: Application) : AndroidViewModel(application
                     isRefreshing = false,
                     publicError = fresh.errorMessage
                 )
+            }
+        }
+    }
+
+    fun submitFeedback(
+        category: String,
+        senderName: String,
+        contactInfo: String,
+        subject: String,
+        message: String,
+        rating: Int?,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmittingFeedback = true) }
+            repository.submitFeedback(
+                category = category,
+                senderName = senderName,
+                contactInfo = contactInfo,
+                subject = subject,
+                message = message,
+                rating = rating
+            ).onSuccess {
+                _uiState.update { it.copy(isSubmittingFeedback = false) }
+                onSuccess()
+            }.onFailure { err ->
+                _uiState.update { it.copy(isSubmittingFeedback = false) }
+                onError(err.message ?: "Could not send your message. Please try again.")
             }
         }
     }

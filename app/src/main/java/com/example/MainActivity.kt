@@ -41,6 +41,9 @@ class MainActivity : ComponentActivity() {
                     onSaveMinistry = adminViewModel::saveMinistry,
                     onDeleteMinistry = adminViewModel::deleteMinistry,
                     onSaveAppContent = adminViewModel::saveAppContent,
+                    onUpdateFeedback = adminViewModel::updateFeedback,
+                    onDeleteFeedback = adminViewModel::deleteFeedback,
+                    onUploadBanner = adminViewModel::uploadProgramBanner,
                     onClearMessages = adminViewModel::clearMessages
                 )
             }

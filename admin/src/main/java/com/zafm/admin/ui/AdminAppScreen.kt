@@ -2,6 +2,7 @@ package com.zafm.admin.ui
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.net.Uri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -63,6 +64,8 @@ import com.zafm.admin.model.AppRemoteContent
 import com.zafm.admin.model.ChurchAnnouncement
 import com.zafm.admin.model.ChurchMinistry
 import com.zafm.admin.model.ChurchProgram
+import com.zafm.admin.model.FeedbackItem
+import com.zafm.admin.model.FeedbackStatus
 import com.zafm.admin.model.ProgramStatus
 import com.zafm.admin.theme.AdminBrandColors
 import com.zafm.admin.ui.components.AdminCrestMark
@@ -72,7 +75,7 @@ import com.zafm.admin.ui.components.AdminSideNavRail
 import com.zafm.admin.ui.components.AdminTab
 import kotlinx.coroutines.launch
 
-private enum class DeleteTargetType { PROGRAM, ANNOUNCEMENT, MINISTRY }
+private enum class DeleteTargetType { PROGRAM, ANNOUNCEMENT, MINISTRY, FEEDBACK }
 
 private data class DeleteTarget(val type: DeleteTargetType, val id: String, val label: String)
 
@@ -94,6 +97,9 @@ fun AdminAppScreen(
     onSaveMinistry: (ChurchMinistry, () -> Unit) -> Unit,
     onDeleteMinistry: (String) -> Unit,
     onSaveAppContent: (AppRemoteContent) -> Unit,
+    onUpdateFeedback: (String, FeedbackStatus, String, () -> Unit) -> Unit = { _, _, _, _ -> },
+    onDeleteFeedback: (String) -> Unit = {},
+    onUploadBanner: (Uri, (String) -> Unit, (String) -> Unit) -> Unit = { _, _, _ -> },
     onClearMessages: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -108,6 +114,7 @@ fun AdminAppScreen(
     var showAnnouncementEditor by remember { mutableStateOf(false) }
     var editingMinistry by remember { mutableStateOf<ChurchMinistry?>(null) }
     var showMinistryEditor by remember { mutableStateOf(false) }
+    var selectedFeedback by remember { mutableStateOf<FeedbackItem?>(null) }
     var pendingDelete by remember { mutableStateOf<DeleteTarget?>(null) }
 
     LaunchedEffect(state.noticeMessage, state.errorMessage) {
@@ -172,6 +179,7 @@ fun AdminAppScreen(
                     if (useSideRail) {
                         AdminSideNavRail(
                             activeTab = activeTab,
+                            newFeedbackCount = state.newFeedbackCount,
                             onSelectTab = { activeTab = it }
                         )
                     }
@@ -281,6 +289,8 @@ fun AdminAppScreen(
                                             programs = state.programs,
                                             totalNotices = state.announcements.size,
                                             totalMinistries = state.ministries.size,
+                                            newFeedbackCount = state.newFeedbackCount,
+                                            onOpenFeedback = { activeTab = AdminTab.FEEDBACK },
                                             onAdd = {
                                                 editingProgram = null
                                                 showProgramEditor = true
@@ -345,24 +355,58 @@ fun AdminAppScreen(
                                             }
                                         )
 
-                                        AdminTab.DAILY_WORD -> DailyWordTab(
-                                            current = state.appContent,
-                                            isBusy = state.isBusy,
-                                            onSave = onSaveAppContent
+                                        AdminTab.FEEDBACK -> FeedbackTab(
+                                            items = state.feedback,
+                                            onSelect = { selectedFeedback = it },
+                                            onQuickMark = { item, nextStatus ->
+                                                onUpdateFeedback(item.id, nextStatus, item.adminNote) {}
+                                            },
+                                            onDelete = { item ->
+                                                pendingDelete = DeleteTarget(DeleteTargetType.FEEDBACK, item.id, item.displayTitle)
+                                            }
                                         )
 
-                                        AdminTab.STATUS -> StatusTab(
-                                            email = state.session?.email.orEmpty(),
-                                            role = state.profile?.role ?: "admin",
-                                            lastSyncedAtMs = state.lastSyncedAtMs,
-                                            connectionStatus = state.connectionStatus,
-                                            programCount = state.programs.size,
-                                            noticeCount = state.announcements.size,
-                                            ministryCount = state.ministries.size,
-                                            onTestConnection = onTestConnection,
-                                            onRefreshAll = onRefreshAdminData,
-                                            onSignOut = onSignOut
-                                        )
+                                        AdminTab.DAILY_WORD -> Column(modifier = Modifier.fillMaxSize()) {
+                                            if (!useSideRail) {
+                                                StudioSectionSwitch(
+                                                    isSystemSelected = false,
+                                                    onSelectDailyWord = { activeTab = AdminTab.DAILY_WORD },
+                                                    onSelectSystem = { activeTab = AdminTab.STATUS }
+                                                )
+                                            }
+                                            Box(modifier = Modifier.weight(1f)) {
+                                                DailyWordTab(
+                                                    current = state.appContent,
+                                                    isBusy = state.isBusy,
+                                                    onSave = onSaveAppContent
+                                                )
+                                            }
+                                        }
+
+                                        AdminTab.STATUS -> Column(modifier = Modifier.fillMaxSize()) {
+                                            if (!useSideRail) {
+                                                StudioSectionSwitch(
+                                                    isSystemSelected = true,
+                                                    onSelectDailyWord = { activeTab = AdminTab.DAILY_WORD },
+                                                    onSelectSystem = { activeTab = AdminTab.STATUS }
+                                                )
+                                            }
+                                            Box(modifier = Modifier.weight(1f)) {
+                                                StatusTab(
+                                                    email = state.session?.email.orEmpty(),
+                                                    role = state.profile?.role ?: "admin",
+                                                    lastSyncedAtMs = state.lastSyncedAtMs,
+                                                    connectionStatus = state.connectionStatus,
+                                                    programCount = state.programs.size,
+                                                    noticeCount = state.announcements.size,
+                                                    ministryCount = state.ministries.size,
+                                                    feedbackCount = state.feedback.size,
+                                                    onTestConnection = onTestConnection,
+                                                    onRefreshAll = onRefreshAdminData,
+                                                    onSignOut = onSignOut
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -436,6 +480,7 @@ fun AdminAppScreen(
                         if (!useSideRail) {
                             AdminFloatingBottomNav(
                                 activeTab = activeTab,
+                                newFeedbackCount = state.newFeedbackCount,
                                 onSelectTab = { activeTab = it },
                                 modifier = Modifier.align(Alignment.BottomCenter)
                             )
@@ -450,6 +495,9 @@ fun AdminAppScreen(
         ProgramEditorSheet(
             initial = editingProgram,
             isBusy = state.isBusy,
+            isUploadingBanner = state.isUploadingBanner,
+            onUploadBanner = onUploadBanner,
+            onCopyPrompt = { prompt -> copyText("ChatGPT Banner Prompt", prompt) },
             onSave = { p -> onSaveProgram(p) { showProgramEditor = false } },
             onDismiss = { showProgramEditor = false }
         )
@@ -473,15 +521,32 @@ fun AdminAppScreen(
         )
     }
 
+    selectedFeedback?.let { item ->
+        FeedbackDetailSheet(
+            item = item,
+            isBusy = state.isBusy,
+            onSave = { status, note ->
+                onUpdateFeedback(item.id, status, note) { selectedFeedback = null }
+            },
+            onCopy = copyText,
+            onDelete = {
+                selectedFeedback = null
+                pendingDelete = DeleteTarget(DeleteTargetType.FEEDBACK, item.id, item.displayTitle)
+            },
+            onDismiss = { selectedFeedback = null }
+        )
+    }
+
     pendingDelete?.let { target ->
         AdminDeleteConfirmSheet(
             title = "Delete \"${target.label}\"?",
-            message = "This permanently removes the record from Supabase for all ZAFM Worship users.",
+            message = "This permanently removes the record from Supabase.",
             onConfirm = {
                 when (target.type) {
                     DeleteTargetType.PROGRAM -> onDeleteProgram(target.id)
                     DeleteTargetType.ANNOUNCEMENT -> onDeleteAnnouncement(target.id)
                     DeleteTargetType.MINISTRY -> onDeleteMinistry(target.id)
+                    DeleteTargetType.FEEDBACK -> onDeleteFeedback(target.id)
                 }
                 pendingDelete = null
             },

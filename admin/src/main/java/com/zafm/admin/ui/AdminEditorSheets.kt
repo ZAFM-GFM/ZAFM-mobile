@@ -2,6 +2,11 @@ package com.zafm.admin.ui
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +16,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -25,9 +32,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
@@ -35,8 +49,10 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -56,6 +72,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -63,12 +80,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.zafm.admin.model.AnnouncementPriority
 import com.zafm.admin.model.ChurchAnnouncement
 import com.zafm.admin.model.ChurchMinistry
 import com.zafm.admin.model.ChurchProgram
 import com.zafm.admin.model.DateFormatters
 import com.zafm.admin.model.ProgramStatus
+import com.zafm.admin.model.buildProgramBannerPrompt
 import com.zafm.admin.model.sanitizeHttpUrl
 import com.zafm.admin.theme.AdminBrandColors
 import com.zafm.admin.ui.components.AdminGradientButton
@@ -138,10 +157,14 @@ private fun ValidationBanner(message: String) {
 fun ProgramEditorSheet(
     initial: ChurchProgram?,
     isBusy: Boolean,
+    isUploadingBanner: Boolean = false,
+    onUploadBanner: (Uri, (String) -> Unit, (String) -> Unit) -> Unit = { _, _, _ -> },
+    onCopyPrompt: (String) -> Unit = {},
     onSave: (ChurchProgram) -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val isDark = isSystemInDarkTheme()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val defaultStart = remember(initial) {
@@ -168,6 +191,37 @@ fun ProgramEditorSheet(
     var isFeatured by remember(initial) { mutableStateOf(initial?.isFeatured ?: false) }
     var isPublished by remember(initial) { mutableStateOf(initial?.status == ProgramStatus.PUBLISHED) }
     var validationError by remember { mutableStateOf<String?>(null) }
+    var uploadError by remember { mutableStateOf<String?>(null) }
+    var showPromptBuilder by remember { mutableStateOf(false) }
+    var promptCopied by remember { mutableStateOf(false) }
+
+    val aiPrompt = remember(title, category, startDate, startTime, endDate, endTime, location, speaker, contactInfo, description) {
+        buildProgramBannerPrompt(
+            title = title,
+            category = category,
+            startDate = startDate,
+            startTime = startTime,
+            endDate = endDate,
+            endTime = endTime,
+            location = location,
+            speaker = speaker,
+            contactInfo = contactInfo,
+            description = description
+        )
+    }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            uploadError = null
+            onUploadBanner(
+                uri,
+                { uploadedUrl -> bannerUrl = uploadedUrl; validationError = null },
+                { err -> uploadError = err }
+            )
+        }
+    }
 
     val openDatePicker: (String, (String) -> Unit) -> Unit = { current, onPicked ->
         val cal = Calendar.getInstance()
@@ -346,15 +400,234 @@ fun ProgramEditorSheet(
                 colors = adminTextFieldColors(),
                 modifier = Modifier.fillMaxWidth()
             )
-            OutlinedTextField(
-                value = bannerUrl,
-                onValueChange = { bannerUrl = it; validationError = null },
-                label = { Text("Banner Image URL (optional https://)") },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = adminTextFieldColors(),
-                modifier = Modifier.fillMaxWidth()
-            )
+            FormSectionLabel("Event Banner & AI Design")
+
+            // Banner Preview + Supabase Storage Upload Card
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = if (isDark) AdminBrandColors.DarkSurfaceVar else Color(0xFFFAF9F5),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(0.8.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // 16:9 Live Preview
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(160.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(
+                                if (isDark) AdminBrandColors.DarkSurface
+                                else Color(0xFFEDEBE3)
+                            )
+                            .border(
+                                0.8.dp,
+                                if (bannerUrl.isNotBlank()) AdminBrandColors.Gold.copy(alpha = 0.55f)
+                                else MaterialTheme.colorScheme.outlineVariant,
+                                RoundedCornerShape(14.dp)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (bannerUrl.isNotBlank()) {
+                            AsyncImage(
+                                model = bannerUrl,
+                                contentDescription = "Program banner preview",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            IconButton(
+                                onClick = { bannerUrl = ""; uploadError = null },
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(6.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.Black.copy(alpha = 0.6f))
+                                    .testTag("admin_remove_banner_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = "Remove banner image",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        } else {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.padding(16.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Image,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+                                    modifier = Modifier.size(30.dp)
+                                )
+                                Text(
+                                    text = "16:9 Program Banner",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "Upload from gallery or create in ChatGPT using your prompt below",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                        if (isUploadingBanner) {
+                            Box(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .background(Color.Black.copy(alpha = 0.55f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    CircularProgressIndicator(
+                                        color = AdminBrandColors.GoldSoft,
+                                        strokeWidth = 2.5.dp,
+                                        modifier = Modifier.size(28.dp)
+                                    )
+                                    Text(
+                                        text = "Uploading to Supabase…",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = Color.White
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Action Row: Upload + Toggle AI Prompt Builder
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AdminGradientButton(
+                            text = if (bannerUrl.isBlank()) "Upload Banner" else "Replace Image",
+                            icon = Icons.Filled.CloudUpload,
+                            isLoading = isUploadingBanner,
+                            enabled = !isUploadingBanner && !isBusy,
+                            onClick = {
+                                photoPickerLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            },
+                            modifier = Modifier
+                                .weight(1.1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("admin_upload_banner_button")
+                        )
+                        OutlinedButton(
+                            onClick = { showPromptBuilder = !showPromptBuilder; promptCopied = false },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("admin_toggle_ai_prompt_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.AutoAwesome,
+                                contentDescription = null,
+                                tint = AdminBrandColors.Gold,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "AI Prompt",
+                                maxLines = 1,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Icon(
+                                imageVector = if (showPromptBuilder) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+
+                    uploadError?.let { ValidationBanner(it) }
+
+                    // Collapsible Smart ChatGPT Prompt Builder
+                    AnimatedVisibility(visible = showPromptBuilder) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (isDark) AdminBrandColors.CanopyDark.copy(alpha = 0.7f) else Color(0xFFF0F5F1),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .border(0.8.dp, AdminBrandColors.Gold.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = AdminBrandColors.Gold,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = "ChatGPT Banner Prompt",
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                                Text(
+                                    text = "Auto-filled with your title, date, venue, speaker, and description above. Copy and paste into ChatGPT to generate your banner, then tap Upload Banner.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .border(0.6.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
+                                ) {
+                                    Text(
+                                        text = aiPrompt,
+                                        style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.padding(10.dp)
+                                    )
+                                }
+                                AdminGradientButton(
+                                    text = if (promptCopied) "Prompt Copied!" else "Copy Prompt for ChatGPT",
+                                    icon = if (promptCopied) Icons.Filled.Check else Icons.Filled.ContentCopy,
+                                    onClick = {
+                                        onCopyPrompt(aiPrompt)
+                                        promptCopied = true
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .testTag("admin_copy_ai_prompt_button")
+                                )
+                            }
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = bannerUrl,
+                        onValueChange = { bannerUrl = it; validationError = null; uploadError = null },
+                        label = { Text("Or paste Banner Image URL (https://)") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = adminTextFieldColors(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
 
             FormSectionLabel("Visibility")
 

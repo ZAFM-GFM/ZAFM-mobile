@@ -32,12 +32,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.DashboardCustomize
 import androidx.compose.material.icons.filled.EventNote
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.DashboardCustomize
 import androidx.compose.material.icons.outlined.EventNote
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CircularProgressIndicator
@@ -78,9 +82,28 @@ enum class AdminTab(
     PROGRAMS("Programs", Icons.Filled.EventNote, Icons.Outlined.EventNote),
     NOTICES("Notices", Icons.Filled.Campaign, Icons.Outlined.Campaign),
     MINISTRIES("Ministries", Icons.Filled.Groups, Icons.Outlined.Groups),
+    FEEDBACK("Inbox", Icons.Filled.Forum, Icons.Outlined.Forum),
     DAILY_WORD("Word", Icons.Filled.AutoStories, Icons.Outlined.AutoStories),
     STATUS("System", Icons.Filled.Settings, Icons.Outlined.Settings)
 }
+
+private data class CompactNavItem(
+    val tab: AdminTab,
+    val label: String,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector,
+    val isSelected: (AdminTab) -> Boolean
+)
+
+private val COMPACT_NAV_ITEMS = listOf(
+    CompactNavItem(AdminTab.PROGRAMS, "Programs", Icons.Filled.EventNote, Icons.Outlined.EventNote) { it == AdminTab.PROGRAMS },
+    CompactNavItem(AdminTab.NOTICES, "Notices", Icons.Filled.Campaign, Icons.Outlined.Campaign) { it == AdminTab.NOTICES },
+    CompactNavItem(AdminTab.MINISTRIES, "Ministries", Icons.Filled.Groups, Icons.Outlined.Groups) { it == AdminTab.MINISTRIES },
+    CompactNavItem(AdminTab.FEEDBACK, "Inbox", Icons.Filled.Forum, Icons.Outlined.Forum) { it == AdminTab.FEEDBACK },
+    CompactNavItem(AdminTab.DAILY_WORD, "Studio", Icons.Filled.DashboardCustomize, Icons.Outlined.DashboardCustomize) {
+        it == AdminTab.DAILY_WORD || it == AdminTab.STATUS
+    }
+)
 
 @Composable
 fun AdminDrawableImage(
@@ -525,6 +548,7 @@ fun AdminEmptyState(
 @Composable
 fun AdminFloatingBottomNav(
     activeTab: AdminTab,
+    newFeedbackCount: Int = 0,
     onSelectTab: (AdminTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -534,7 +558,7 @@ fun AdminFloatingBottomNav(
         modifier = modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
@@ -558,8 +582,8 @@ fun AdminFloatingBottomNav(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                AdminTab.entries.forEach { tab ->
-                    val selected = activeTab == tab
+                COMPACT_NAV_ITEMS.forEach { item ->
+                    val selected = item.isSelected(activeTab)
                     val pillColor by animateColorAsState(
                         targetValue = if (selected) AdminBrandColors.BrandStart else Color.Transparent,
                         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
@@ -573,27 +597,52 @@ fun AdminFloatingBottomNav(
                         targetValue = if (selected) 7.dp else 6.dp,
                         label = "nav_pill_pad"
                     )
+                    val badgeCount = if (item.tab == AdminTab.FEEDBACK) newFeedbackCount else 0
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 52.dp)
                             .clip(RoundedCornerShape(20.dp))
                             .background(pillColor)
-                            .clickable { onSelectTab(tab) }
+                            .clickable { onSelectTab(item.tab) }
                             .padding(vertical = verticalPad, horizontal = 2.dp)
-                            .testTag("admin_tab_${tab.name.lowercase()}"),
+                            .testTag("admin_tab_${item.tab.name.lowercase()}"),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        Icon(
-                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                            contentDescription = tab.label,
-                            tint = if (selected) AdminBrandColors.GoldSoft else contentColor,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Box(contentAlignment = Alignment.TopEnd) {
+                            Icon(
+                                imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                contentDescription = item.label,
+                                tint = if (selected) AdminBrandColors.GoldSoft else contentColor,
+                                modifier = Modifier
+                                    .padding(horizontal = 6.dp)
+                                    .size(20.dp)
+                            )
+                            if (badgeCount > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(16.dp)
+                                        .clip(CircleShape)
+                                        .background(AdminBrandColors.Gold)
+                                        .border(1.dp, if (selected) AdminBrandColors.BrandStart else barBg, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = if (badgeCount > 9) "9+" else badgeCount.toString(),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 8.5.sp,
+                                            fontWeight = FontWeight.ExtraBold
+                                        ),
+                                        color = AdminBrandColors.CanopyAbyss,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = tab.label,
+                            text = item.label,
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                 fontSize = 10.sp,
@@ -613,6 +662,7 @@ fun AdminFloatingBottomNav(
 @Composable
 fun AdminSideNavRail(
     activeTab: AdminTab,
+    newFeedbackCount: Int = 0,
     onSelectTab: (AdminTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -627,16 +677,17 @@ fun AdminSideNavRail(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(vertical = 16.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         AdminCrestMark(size = 46.dp)
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(6.dp))
         AdminTab.entries.forEach { tab ->
             val selected = activeTab == tab
+            val badgeCount = if (tab == AdminTab.FEEDBACK) newFeedbackCount else 0
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 56.dp)
+                    .heightIn(min = 54.dp)
                     .clip(RoundedCornerShape(16.dp))
                     .background(if (selected) AdminBrandColors.BrandStart else Color.Transparent)
                     .clickable { onSelectTab(tab) }
@@ -645,12 +696,35 @@ fun AdminSideNavRail(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Icon(
-                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                    contentDescription = tab.label,
-                    tint = if (selected) AdminBrandColors.GoldSoft else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(21.dp)
-                )
+                Box(contentAlignment = Alignment.TopEnd) {
+                    Icon(
+                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                        contentDescription = tab.label,
+                        tint = if (selected) AdminBrandColors.GoldSoft else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .padding(horizontal = 6.dp)
+                            .size(21.dp)
+                    )
+                    if (badgeCount > 0) {
+                        Box(
+                            modifier = Modifier
+                                .size(16.dp)
+                                .clip(CircleShape)
+                                .background(AdminBrandColors.Gold),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (badgeCount > 9) "9+" else badgeCount.toString(),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 8.5.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                ),
+                                color = AdminBrandColors.CanopyAbyss,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = tab.label,

@@ -360,7 +360,119 @@ values (
 on conflict (id) do nothing;
 
 -- ----------------------------------------------------------------------------
--- 6. Shared updated_at trigger & sequence grants
+-- 6. Member Feedback & Prayer Requests (Write-Only Public / Admin-Only Inbox)
+-- ----------------------------------------------------------------------------
+create table if not exists public.feedback (
+    id uuid primary key default gen_random_uuid(),
+    category text not null default 'General'
+        check (category in ('Suggestion', 'Prayer Request', 'Bug Report', 'Worship / Hymn', 'General')),
+    sender_name text not null default ''
+        check (char_length(sender_name) <= 100),
+    contact_info text not null default ''
+        check (char_length(contact_info) <= 140),
+    subject text not null default ''
+        check (char_length(subject) <= 140),
+    message text not null
+        check (char_length(trim(message)) between 3 and 2000),
+    rating smallint
+        check (rating is null or (rating between 1 and 5)),
+    status text not null default 'new'
+        check (status in ('new', 'reviewed', 'resolved')),
+    admin_note text not null default ''
+        check (char_length(admin_note) <= 1000),
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_feedback_status_created
+    on public.feedback (status, created_at desc);
+
+alter table public.feedback enable row level security;
+
+-- Public users may ONLY submit feedback columns (never status/admin_note).
+-- Reading, updating, and deleting feedback are strictly admin-only.
+revoke all on table public.feedback from public, anon, authenticated;
+grant insert (category, sender_name, contact_info, subject, message, rating)
+    on table public.feedback to anon, authenticated;
+grant select, update, delete on table public.feedback to authenticated;
+grant all on table public.feedback to service_role;
+
+drop policy if exists "feedback_insert_public" on public.feedback;
+create policy "feedback_insert_public"
+    on public.feedback
+    for insert
+    to anon, authenticated
+    with check (status = 'new' and admin_note = '');
+
+drop policy if exists "feedback_select_admin" on public.feedback;
+create policy "feedback_select_admin"
+    on public.feedback
+    for select
+    to authenticated
+    using (public.is_admin());
+
+drop policy if exists "feedback_update_admin" on public.feedback;
+create policy "feedback_update_admin"
+    on public.feedback
+    for update
+    to authenticated
+    using (public.is_admin())
+    with check (public.is_admin());
+
+drop policy if exists "feedback_delete_admin" on public.feedback;
+create policy "feedback_delete_admin"
+    on public.feedback
+    for delete
+    to authenticated
+    using (public.is_admin());
+
+-- ----------------------------------------------------------------------------
+-- 7. Supabase Storage Bucket for Program Banners (5 MB, images only)
+-- ----------------------------------------------------------------------------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+    'banners',
+    'banners',
+    true,
+    5242880,
+    array['image/jpeg', 'image/png', 'image/webp']
+)
+on conflict (id) do update
+set public = true,
+    file_size_limit = 5242880,
+    allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp'];
+
+drop policy if exists "banners_public_read" on storage.objects;
+create policy "banners_public_read"
+    on storage.objects
+    for select
+    to anon, authenticated
+    using (bucket_id = 'banners');
+
+drop policy if exists "banners_admin_insert" on storage.objects;
+create policy "banners_admin_insert"
+    on storage.objects
+    for insert
+    to authenticated
+    with check (bucket_id = 'banners' and public.is_admin());
+
+drop policy if exists "banners_admin_update" on storage.objects;
+create policy "banners_admin_update"
+    on storage.objects
+    for update
+    to authenticated
+    using (bucket_id = 'banners' and public.is_admin())
+    with check (bucket_id = 'banners' and public.is_admin());
+
+drop policy if exists "banners_admin_delete" on storage.objects;
+create policy "banners_admin_delete"
+    on storage.objects
+    for delete
+    to authenticated
+    using (bucket_id = 'banners' and public.is_admin());
+
+-- ----------------------------------------------------------------------------
+-- 8. Shared updated_at trigger & sequence grants
 -- ----------------------------------------------------------------------------
 create or replace function public.touch_updated_at()
 returns trigger
@@ -393,6 +505,10 @@ create trigger trg_ministries_updated before update on public.ministries
 
 drop trigger if exists trg_app_content_updated on public.app_content;
 create trigger trg_app_content_updated before update on public.app_content
+    for each row execute function public.touch_updated_at();
+
+drop trigger if exists trg_feedback_updated on public.feedback;
+create trigger trg_feedback_updated before update on public.feedback
     for each row execute function public.touch_updated_at();
 
 grant usage, select on all sequences in schema public to authenticated;

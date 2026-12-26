@@ -32,6 +32,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.VolunteerActivism
@@ -112,6 +113,17 @@ fun SettingsScreen(
     onSetBibleAutoAdvanceChapter: (Boolean) -> Unit,
     onClearRecents: () -> Unit,
     onRestoreRecents: (List<Int>) -> Unit,
+    isSubmittingFeedback: Boolean = false,
+    onSubmitFeedback: (
+        category: String,
+        senderName: String,
+        contactInfo: String,
+        subject: String,
+        message: String,
+        rating: Int?,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) -> Unit = { _, _, _, _, _, _, _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -131,6 +143,7 @@ fun SettingsScreen(
     var showAboutSheet by remember { mutableStateOf(false) }
     var showLordsPrayerSheet by remember { mutableStateOf(false) }
     var showWorshipNotesSheet by remember { mutableStateOf(false) }
+    var showFeedbackSheet by remember { mutableStateOf(false) }
 
     BackHandler(onBack = onBackToHome)
 
@@ -411,6 +424,22 @@ fun SettingsScreen(
                                 showWorshipNotesSheet = true
                             },
                             testTag = "more_worship_notes_row"
+                        )
+                        HorizontalDivider(
+                            thickness = 0.6.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f),
+                            modifier = Modifier.padding(vertical = 3.dp)
+                        )
+                        SanctuaryMenuRow(
+                            icon = Icons.Filled.Forum,
+                            iconTint = iconEmerald,
+                            title = "Send Feedback & Prayer",
+                            subtitle = "Suggestions, prayer requests, or app support",
+                            onClick = {
+                                haptics.lightTap()
+                                showFeedbackSheet = true
+                            },
+                            testTag = "more_feedback_row"
                         )
                         HorizontalDivider(
                             thickness = 0.6.dp,
@@ -827,5 +856,19 @@ fun SettingsScreen(
 
     if (showWorshipNotesSheet) {
         WorshipNotesLibrarySheet(onDismiss = { showWorshipNotesSheet = false })
+    }
+
+    if (showFeedbackSheet) {
+        FeedbackSubmitSheet(
+            isSubmitting = isSubmittingFeedback,
+            onSubmit = onSubmitFeedback,
+            onSent = {
+                showFeedbackSheet = false
+                scope.launch {
+                    snackbarHostState.showSnackbar("Thank you! Your message was sent privately to ZAFM leaders.")
+                }
+            },
+            onDismiss = { showFeedbackSheet = false }
+        )
     }
 }

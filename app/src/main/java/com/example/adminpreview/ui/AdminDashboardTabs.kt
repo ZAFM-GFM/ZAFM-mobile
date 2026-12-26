@@ -1,4 +1,3 @@
-// TEMPORARY ADMIN PREVIEW COPY of :admin — delete app/src/main/java/com/example/adminpreview/ when switching preview back to ZAFM Worship.
 package com.example.adminpreview.ui
 
 import androidx.compose.foundation.background
@@ -26,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.AutoStories
@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.EventNote
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.PendingActions
@@ -46,6 +47,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
@@ -70,6 +72,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -77,7 +80,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.example.R
+import com.example.data.SupabaseConfig
 import com.example.adminpreview.model.AnnouncementPriority
 import com.example.adminpreview.model.AppRemoteContent
 import com.example.adminpreview.model.ChurchAnnouncement
@@ -95,7 +100,6 @@ import com.example.adminpreview.ui.components.AdminSectionHeader
 import com.example.adminpreview.ui.components.AdminStatusPill
 import com.example.adminpreview.ui.components.AdminUrgentPill
 import com.example.adminpreview.ui.components.adminTextFieldColors
-import com.example.data.SupabaseConfig
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -107,6 +111,8 @@ fun ProgramsTab(
     programs: List<ChurchProgram>,
     totalNotices: Int,
     totalMinistries: Int,
+    newFeedbackCount: Int = 0,
+    onOpenFeedback: () -> Unit = {},
     onAdd: () -> Unit,
     onEdit: (ChurchProgram) -> Unit,
     onDuplicate: (ChurchProgram) -> Unit,
@@ -145,6 +151,7 @@ fun ProgramsTab(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = TabContentBottomPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // Bento KPI 2x2 overview
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -182,6 +189,65 @@ fun ProgramsTab(
             }
         }
 
+        if (newFeedbackCount > 0) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = if (isDark) Color(0xFF28210E) else Color(0xFFFFF7E2),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(
+                            0.9.dp,
+                            AdminBrandColors.Gold.copy(alpha = 0.65f),
+                            RoundedCornerShape(18.dp)
+                        )
+                        .clip(RoundedCornerShape(18.dp))
+                        .clickable(onClick = onOpenFeedback)
+                        .testTag("admin_new_feedback_banner")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(AdminBrandColors.Gold.copy(alpha = 0.22f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Forum,
+                                contentDescription = null,
+                                tint = if (isDark) AdminBrandColors.GoldSoft else AdminBrandColors.GoldInkLight,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "$newFeedbackCount new member message${if (newFeedbackCount == 1) "" else "s"}",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Tap to review feedback & prayer requests",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = "Open feedback inbox",
+                            tint = if (isDark) AdminBrandColors.GoldSoft else AdminBrandColors.GoldInkLight
+                        )
+                    }
+                }
+            }
+        }
+
         item {
             Spacer(modifier = Modifier.height(2.dp))
             AdminSectionHeader(
@@ -191,6 +257,7 @@ fun ProgramsTab(
             )
         }
 
+        // Sleek Pill Search Field
         item {
             OutlinedTextField(
                 value = query,
@@ -219,6 +286,7 @@ fun ProgramsTab(
             )
         }
 
+        // Filter chips with live counts
         item {
             val chips = listOf(
                 "All" to programs.size,
@@ -295,7 +363,35 @@ private fun ProgramEditorialCard(
             )
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (program.bannerUrl.isNotBlank()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(132.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    AsyncImage(
+                        model = program.bannerUrl,
+                        contentDescription = "${program.title} banner",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    if (program.isFeatured) {
+                        AdminPillBadge(
+                            text = "Featured",
+                            containerColor = AdminBrandColors.CanopyAbyss.copy(alpha = 0.82f),
+                            contentColor = AdminBrandColors.GoldSoft,
+                            dotColor = AdminBrandColors.Gold,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(8.dp)
+                        )
+                    }
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+                // Editorial Calendar Date Tear-Off Tile
                 Column(
                     modifier = Modifier
                         .width(56.dp)
@@ -750,6 +846,7 @@ fun DailyWordTab(
             subtitle = "Live scripture banner synced to every ZAFM Worship home screen"
         )
 
+        // LIVE Editorial Scripture Preview Card
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -840,6 +937,7 @@ fun DailyWordTab(
             }
         }
 
+        // Composer Form Card
         Surface(
             shape = RoundedCornerShape(22.dp),
             color = MaterialTheme.colorScheme.surface,
@@ -918,6 +1016,7 @@ fun StatusTab(
     programCount: Int,
     noticeCount: Int,
     ministryCount: Int,
+    feedbackCount: Int = 0,
     onTestConnection: () -> Unit,
     onRefreshAll: () -> Unit,
     onSignOut: () -> Unit
@@ -937,6 +1036,7 @@ fun StatusTab(
             subtitle = "Infrastructure health and administrator identity"
         )
 
+        // Executive Identity Hero Card
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -990,6 +1090,7 @@ fun StatusTab(
             }
         }
 
+        // Supabase Telemetry Card
         Surface(
             shape = RoundedCornerShape(22.dp),
             color = MaterialTheme.colorScheme.surface,
@@ -1010,7 +1111,7 @@ fun StatusTab(
                 TelemetryRow(
                     Icons.Filled.CloudDone,
                     "Cached Records",
-                    "$programCount programs · $noticeCount notices · $ministryCount ministries"
+                    "$programCount programs · $noticeCount notices · $ministryCount ministries · $feedbackCount feedback"
                 )
                 connectionStatus?.let {
                     HorizontalDivider(thickness = 0.6.dp, color = MaterialTheme.colorScheme.outlineVariant)
@@ -1141,6 +1242,86 @@ private fun MetaIconLine(icon: ImageVector, text: String) {
             text = text,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+fun StudioSectionSwitch(
+    isSystemSelected: Boolean,
+    onSelectDailyWord: () -> Unit,
+    onSelectSystem: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isDark = isSystemInDarkTheme()
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = if (isDark) AdminBrandColors.DarkSurface else Color(0xFFECEAE2),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .border(0.7.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            StudioSegmentButton(
+                label = "Daily Word",
+                icon = Icons.Filled.AutoStories,
+                selected = !isSystemSelected,
+                onClick = onSelectDailyWord,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("admin_studio_daily_word_tab")
+            )
+            StudioSegmentButton(
+                label = "System & Account",
+                icon = Icons.Filled.Settings,
+                selected = isSystemSelected,
+                onClick = onSelectSystem,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("admin_studio_system_tab")
+            )
+        }
+    }
+}
+
+@Composable
+private fun StudioSegmentButton(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) AdminBrandColors.BrandStart else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (selected) AdminBrandColors.GoldSoft else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(16.dp)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+            ),
+            color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

@@ -106,6 +106,24 @@ class MinistryRepository(
         }
     }
 
+    suspend fun submitFeedback(
+        category: String,
+        senderName: String,
+        contactInfo: String,
+        subject: String,
+        message: String,
+        rating: Int?
+    ): Result<Unit> = runCatching {
+        client.submitFeedback(
+            category = category,
+            senderName = senderName,
+            contactInfo = contactInfo,
+            subject = subject,
+            message = message,
+            rating = rating
+        )
+    }
+
     suspend fun savePublicCache(snapshot: PublicMinistrySnapshot) = withContext(Dispatchers.IO) {
         runCatching {
             val root = JSONObject()

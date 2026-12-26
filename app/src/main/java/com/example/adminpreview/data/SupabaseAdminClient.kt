@@ -1,4 +1,3 @@
-// TEMPORARY ADMIN PREVIEW COPY of :admin — delete app/src/main/java/com/example/adminpreview/ when switching preview back to ZAFM Worship.
 package com.example.adminpreview.data
 
 import com.example.adminpreview.model.AdminProfile
@@ -8,6 +7,8 @@ import com.example.adminpreview.model.ChurchAnnouncement
 import com.example.adminpreview.model.ChurchMinistry
 import com.example.adminpreview.model.ChurchProgram
 import com.example.adminpreview.model.DateFormatters
+import com.example.adminpreview.model.FeedbackItem
+import com.example.adminpreview.model.FeedbackStatus
 import com.example.adminpreview.model.ProgramStatus
 import com.example.adminpreview.model.SupabaseSession
 import com.example.data.SupabaseConfig
@@ -20,6 +21,7 @@ import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.util.UUID
 
 class AdminSupabaseException(val statusCode: Int, override val message: String) : Exception(message)
 
@@ -105,6 +107,7 @@ class SupabaseAdminClient {
         true
     }
 
+    // Programs
     suspend fun fetchAllPrograms(accessToken: String): List<ChurchProgram> = withContext(Dispatchers.IO) {
         requireConfigured()
         val arr = JSONArray(request("GET", "/rest/v1/programs?select=*&order=start_at.desc", null, accessToken))
@@ -130,6 +133,7 @@ class SupabaseAdminClient {
         request("DELETE", "/rest/v1/programs?id=eq.${encode(id)}", null, accessToken)
     }
 
+    // Announcements
     suspend fun fetchAllAnnouncements(accessToken: String): List<ChurchAnnouncement> = withContext(Dispatchers.IO) {
         requireConfigured()
         val arr = JSONArray(request("GET", "/rest/v1/announcements?select=*&order=created_at.desc", null, accessToken))
@@ -155,6 +159,7 @@ class SupabaseAdminClient {
         request("DELETE", "/rest/v1/announcements?id=eq.${encode(id)}", null, accessToken)
     }
 
+    // Ministries
     suspend fun fetchAllMinistries(accessToken: String): List<ChurchMinistry> = withContext(Dispatchers.IO) {
         requireConfigured()
         val arr = JSONArray(request("GET", "/rest/v1/ministries?select=*&order=sort_order.asc,name.asc", null, accessToken))
@@ -180,6 +185,7 @@ class SupabaseAdminClient {
         request("DELETE", "/rest/v1/ministries?id=eq.${encode(id)}", null, accessToken)
     }
 
+    // App Content (Home Daily Word & Motto)
     suspend fun fetchAppContent(): AppRemoteContent? = withContext(Dispatchers.IO) {
         requireConfigured()
         val arr = JSONArray(request("GET", "/rest/v1/app_content?select=*&id=eq.default&limit=1", null, null))
@@ -207,6 +213,107 @@ class SupabaseAdminClient {
             )
             if (arr.length() == 0) content else parseAppContent(arr.getJSONObject(0))
         }
+
+    // Member Feedback Inbox
+    suspend fun fetchAllFeedback(accessToken: String): List<FeedbackItem> = withContext(Dispatchers.IO) {
+        requireConfigured()
+        val arr = JSONArray(
+            request(
+                "GET",
+                "/rest/v1/feedback?select=*&order=created_at.desc&limit=200",
+                null,
+                accessToken
+            )
+        )
+        buildList(arr.length()) {
+            for (i in 0 until arr.length()) add(parseFeedback(arr.getJSONObject(i)))
+        }
+    }
+
+    suspend fun updateFeedback(
+        id: String,
+        status: FeedbackStatus,
+        adminNote: String,
+        accessToken: String
+    ): FeedbackItem = withContext(Dispatchers.IO) {
+        requireConfigured()
+        val payload = JSONObject()
+            .put("status", status.wireValue)
+            .put("admin_note", adminNote.trim().take(1000))
+        val arr = JSONArray(
+            request(
+                "PATCH",
+                "/rest/v1/feedback?id=eq.${encode(id)}",
+                payload.toString(),
+                accessToken,
+                "return=representation"
+            )
+        )
+        if (arr.length() == 0) throw AdminSupabaseException(403, "Verify your admin role in Supabase.")
+        parseFeedback(arr.getJSONObject(0))
+    }
+
+    suspend fun deleteFeedback(id: String, accessToken: String) = withContext(Dispatchers.IO) {
+        requireConfigured()
+        request("DELETE", "/rest/v1/feedback?id=eq.${encode(id)}", null, accessToken)
+    }
+
+    // Supabase Storage: Program Banner Upload (banners bucket, <= 5 MB, images only)
+    suspend fun uploadBannerImage(
+        bytes: ByteArray,
+        mimeType: String,
+        extension: String,
+        accessToken: String
+    ): String = withContext(Dispatchers.IO) {
+        requireConfigured()
+        val allowedMimes = setOf("image/jpeg", "image/png", "image/webp")
+        val normalizedMime = mimeType.lowercase().takeIf { it in allowedMimes }
+            ?: throw AdminSupabaseException(400, "Only JPG, PNG, or WebP images are supported.")
+        if (bytes.isEmpty()) {
+            throw AdminSupabaseException(400, "Selected image is empty.")
+        }
+        if (bytes.size > MAX_BANNER_BYTES) {
+            throw AdminSupabaseException(413, "Banner image must be 5 MB or smaller.")
+        }
+        val safeExt = when (normalizedMime) {
+            "image/png" -> "png"
+            "image/webp" -> "webp"
+            else -> extension.lowercase().takeIf { it == "jpg" || it == "jpeg" } ?: "jpg"
+        }
+        val objectPath = "programs/${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(8)}.$safeExt"
+        val conn = (URL("${SupabaseConfig.baseUrl}/storage/v1/object/$BANNERS_BUCKET/$objectPath")
+            .openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 20_000
+            readTimeout = 30_000
+            useCaches = false
+            doOutput = true
+            setRequestProperty("apikey", SupabaseConfig.anonKey)
+            setRequestProperty("Authorization", "Bearer $accessToken")
+            setRequestProperty("Content-Type", normalizedMime)
+            setRequestProperty("x-upsert", "false")
+            setRequestProperty("cache-control", "3600")
+            setFixedLengthStreamingMode(bytes.size)
+        }
+        try {
+            conn.outputStream.use { it.write(bytes) }
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val text = stream?.let { BufferedReader(InputStreamReader(it, Charsets.UTF_8)).use { r -> r.readText() } }.orEmpty()
+            if (code !in 200..299) {
+                if (text.contains("bucket", ignoreCase = true) && text.contains("not found", ignoreCase = true)) {
+                    throw AdminSupabaseException(
+                        code,
+                        "Storage bucket 'banners' not found. Run supabase/fix_permissions.sql in Supabase SQL Editor."
+                    )
+                }
+                throw AdminSupabaseException(code, extractError(code, text))
+            }
+            "${SupabaseConfig.baseUrl}/storage/v1/object/public/$BANNERS_BUCKET/$objectPath"
+        } finally {
+            conn.disconnect()
+        }
+    }
 
     private fun request(
         method: String,
@@ -365,4 +472,28 @@ class SupabaseAdminClient {
         dailyVerseRef = o.optString("daily_verse_ref"),
         churchMotto = o.optString("church_motto", "Faith Moves Mountains")
     )
+
+    private fun parseFeedback(o: JSONObject): FeedbackItem {
+        val created = DateFormatters.parseIsoUtc(o.optString("created_at")) ?: System.currentTimeMillis()
+        val updated = DateFormatters.parseIsoUtc(o.optString("updated_at")) ?: created
+        val rating = if (o.has("rating") && !o.isNull("rating")) o.optInt("rating").takeIf { it in 1..5 } else null
+        return FeedbackItem(
+            id = o.optString("id"),
+            category = o.optString("category", "General").ifBlank { "General" },
+            senderName = o.optString("sender_name"),
+            contactInfo = o.optString("contact_info"),
+            subject = o.optString("subject"),
+            message = o.optString("message"),
+            rating = rating,
+            status = FeedbackStatus.fromWire(o.optString("status")),
+            adminNote = o.optString("admin_note"),
+            createdAtMs = created,
+            updatedAtMs = updated
+        )
+    }
+
+    companion object {
+        const val BANNERS_BUCKET = "banners"
+        const val MAX_BANNER_BYTES = 5 * 1024 * 1024
+    }
 }

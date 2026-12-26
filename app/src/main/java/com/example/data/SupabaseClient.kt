@@ -77,6 +77,64 @@ class SupabaseClient {
         parseAppContent(arr.getJSONObject(0))
     }
 
+    /**
+     * Public write-only submission for member feedback & prayer requests.
+     * Matches column-level INSERT grants on public.feedback (never reads or sets status/admin_note).
+     */
+    suspend fun submitFeedback(
+        category: String,
+        senderName: String,
+        contactInfo: String,
+        subject: String,
+        message: String,
+        rating: Int?
+    ) = withContext(Dispatchers.IO) {
+        requireConfigured()
+        val cleanMessage = message.trim()
+        if (cleanMessage.length < 3) {
+            throw SupabaseException(400, "Please enter a message of at least 3 characters.")
+        }
+        val payload = JSONObject()
+            .put("category", category.trim().ifBlank { "General" })
+            .put("sender_name", senderName.trim().take(100))
+            .put("contact_info", contactInfo.trim().take(140))
+            .put("subject", subject.trim().take(140))
+            .put("message", cleanMessage.take(2000))
+        if (rating != null && rating in 1..5) {
+            payload.put("rating", rating)
+        }
+        postJson("/rest/v1/feedback", payload.toString())
+    }
+
+    private fun postJson(path: String, jsonBody: String): String {
+        val conn = (URL("${SupabaseConfig.baseUrl}$path").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = CONNECT_TIMEOUT_MS
+            readTimeout = READ_TIMEOUT_MS
+            useCaches = false
+            doOutput = true
+            setRequestProperty("apikey", SupabaseConfig.anonKey)
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            setRequestProperty("Authorization", "Bearer ${SupabaseConfig.anonKey}")
+            setRequestProperty("Prefer", "return=minimal")
+        }
+        return try {
+            conn.outputStream.use { it.write(jsonBody.toByteArray(Charsets.UTF_8)) }
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val text = stream?.let {
+                BufferedReader(InputStreamReader(it, Charsets.UTF_8)).use { reader -> reader.readText() }
+            }.orEmpty()
+            if (code !in 200..299) {
+                throw SupabaseException(code, extractErrorMessage(code, text))
+            }
+            text
+        } finally {
+            conn.disconnect()
+        }
+    }
+
     private fun get(path: String): String {
         val conn = (URL("${SupabaseConfig.baseUrl}$path").openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"

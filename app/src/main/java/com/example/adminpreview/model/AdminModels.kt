@@ -1,4 +1,3 @@
-// TEMPORARY ADMIN PREVIEW COPY of :admin — delete app/src/main/java/com/example/adminpreview/ when switching preview back to ZAFM Worship.
 package com.example.adminpreview.model
 
 import java.net.URI
@@ -111,6 +110,98 @@ data class AdminProfile(
     val role: String
 ) {
     val isAdmin: Boolean get() = role.equals("admin", ignoreCase = true)
+}
+
+enum class FeedbackStatus(val wireValue: String, val label: String) {
+    NEW("new", "New"),
+    REVIEWED("reviewed", "Reviewed"),
+    RESOLVED("resolved", "Resolved");
+
+    companion object {
+        fun fromWire(value: String?): FeedbackStatus =
+            entries.firstOrNull { it.wireValue.equals(value?.trim(), ignoreCase = true) } ?: NEW
+    }
+}
+
+data class FeedbackItem(
+    val id: String,
+    val category: String = "General",
+    val senderName: String = "",
+    val contactInfo: String = "",
+    val subject: String = "",
+    val message: String,
+    val rating: Int? = null,
+    val status: FeedbackStatus = FeedbackStatus.NEW,
+    val adminNote: String = "",
+    val createdAtMs: Long = System.currentTimeMillis(),
+    val updatedAtMs: Long = createdAtMs
+) {
+    val displaySender: String get() = senderName.trim().ifBlank { "Anonymous Member" }
+    val displayTitle: String get() = subject.trim().ifBlank { category }
+
+    companion object {
+        val CATEGORIES = listOf("Suggestion", "Prayer Request", "Bug Report", "Worship / Hymn", "General")
+    }
+}
+
+fun buildProgramBannerPrompt(
+    title: String,
+    category: String,
+    startDate: String,
+    startTime: String,
+    endDate: String,
+    endTime: String,
+    location: String,
+    speaker: String,
+    contactInfo: String,
+    description: String
+): String {
+    val cleanTitle = title.trim().ifBlank { "Sunday Worship Service" }
+    val cleanCategory = category.trim().ifBlank { "Worship" }
+    val scheduleLine = buildString {
+        if (startDate.isNotBlank()) append(startDate.trim())
+        if (startTime.isNotBlank()) {
+            if (isNotEmpty()) append(" at ")
+            append(startTime.trim())
+        }
+        val cleanEndDate = endDate.trim()
+        val cleanEndTime = endTime.trim()
+        if (cleanEndDate.isNotBlank() || cleanEndTime.isNotBlank()) {
+            append(" – ")
+            if (cleanEndDate.isNotBlank() && cleanEndDate != startDate.trim()) {
+                append("$cleanEndDate ")
+            }
+            if (cleanEndTime.isNotBlank()) append(cleanEndTime)
+        }
+    }.trim()
+
+    val lines = mutableListOf(
+        "Design a stunning, modern 16:9 widescreen church event banner image for ZAFM Global Faith Ministries (motto: \"Faith Moves Mountains\").",
+        "",
+        "Event Details to Feature Clearly:",
+        "- Title: \"$cleanTitle\"",
+        "- Category: $cleanCategory"
+    )
+    if (scheduleLine.isNotBlank()) lines.add("- Date & Time: $scheduleLine")
+    if (location.isNotBlank()) lines.add("- Venue: ${location.trim()}")
+    if (speaker.isNotBlank()) lines.add("- Speaker / Host: ${speaker.trim()}")
+    if (contactInfo.isNotBlank()) lines.add("- Info / RSVP: ${contactInfo.trim()}")
+    if (description.isNotBlank()) {
+        val snippet = description.trim().replace("\n", " ").take(220)
+        lines.add("- Theme / Highlight: \"$snippet\"")
+    }
+    lines.addAll(
+        listOf(
+            "",
+            "Visual Direction:",
+            "- Aspect ratio: 16:9 landscape (high-resolution digital poster suitable for mobile hero cards).",
+            "- Color palette: Deep sanctuary emerald green (#063016 and #0B4F24), burnished metallic gold (#D4A62A), and crisp warm ivory text (#FAF7EE).",
+            "- Mood: Uplifting, reverent, editorial, and welcoming—soft golden light rays, subtle abstract geometric or dove-and-cross accent, clean bokeh background, NO clutter.",
+            "- Typography: Bold luxury serif headline for the title paired with clean modern sans-serif sub-details. Keep generous safe margins around all edges and ensure every word is spelled accurately and easy to read on a phone screen.",
+            "- Do not include any watermarks, fake logos, or extra placeholder text."
+        )
+    )
+    return lines.joinToString("\n")
 }
 
 object DateFormatters {

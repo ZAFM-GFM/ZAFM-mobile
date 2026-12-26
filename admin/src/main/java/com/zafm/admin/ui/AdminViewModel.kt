@@ -1,6 +1,9 @@
 package com.zafm.admin.ui
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.zafm.admin.data.SecureSessionStore
@@ -13,7 +16,10 @@ import com.zafm.admin.model.AppRemoteContent
 import com.zafm.admin.model.ChurchAnnouncement
 import com.zafm.admin.model.ChurchMinistry
 import com.zafm.admin.model.ChurchProgram
+import com.zafm.admin.model.FeedbackItem
+import com.zafm.admin.model.FeedbackStatus
 import com.zafm.admin.model.SupabaseSession
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +27,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 
 data class AdminUiState(
     val isConfigured: Boolean = SupabaseConfig.isConfigured,
@@ -29,9 +37,11 @@ data class AdminUiState(
     val isRestoringSession: Boolean = false,
     val isAuthLoading: Boolean = false,
     val isBusy: Boolean = false,
+    val isUploadingBanner: Boolean = false,
     val programs: List<ChurchProgram> = emptyList(),
     val announcements: List<ChurchAnnouncement> = emptyList(),
     val ministries: List<ChurchMinistry> = emptyList(),
+    val feedback: List<FeedbackItem> = emptyList(),
     val appContent: AppRemoteContent? = null,
     val lastSyncedAtMs: Long? = null,
     val connectionStatus: String? = null,
@@ -40,6 +50,7 @@ data class AdminUiState(
 ) {
     val isSignedIn: Boolean get() = session != null
     val isVerifiedAdmin: Boolean get() = session != null && profile?.isAdmin == true
+    val newFeedbackCount: Int get() = feedback.count { it.status == FeedbackStatus.NEW }
 }
 
 class AdminViewModel(application: Application) : AndroidViewModel(application) {
@@ -213,6 +224,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
                             programs = snap.programs,
                             announcements = snap.announcements,
                             ministries = snap.ministries,
+                            feedback = snap.feedback,
                             appContent = snap.appContent,
                             lastSyncedAtMs = System.currentTimeMillis(),
                             isBusy = false
@@ -322,6 +334,137 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun updateFeedback(
+        id: String,
+        status: FeedbackStatus,
+        adminNote: String,
+        onSuccess: () -> Unit = {}
+    ) {
+        runAuthedAction(
+            successMessage = "Feedback marked ${status.label.lowercase()}.",
+            onSuccess = onSuccess
+        ) { session ->
+            val saved = client.updateFeedback(id, status, adminNote, session.accessToken)
+            _uiState.update { st ->
+                st.copy(
+                    feedback = st.feedback.map { if (it.id == saved.id) saved else it },
+                    lastSyncedAtMs = System.currentTimeMillis()
+                )
+            }
+        }
+    }
+
+    fun deleteFeedback(id: String) {
+        runAuthedAction(successMessage = "Feedback removed.") { session ->
+            client.deleteFeedback(id, session.accessToken)
+            _uiState.update { st ->
+                st.copy(
+                    feedback = st.feedback.filterNot { it.id == id },
+                    lastSyncedAtMs = System.currentTimeMillis()
+                )
+            }
+        }
+    }
+
+    fun uploadProgramBanner(
+        uri: Uri,
+        onUploaded: (String) -> Unit,
+        onError: (String) -> Unit = {}
+    ) {
+        val current = _uiState.value.session ?: run {
+            onError("Sign in as an administrator to upload banners.")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isUploadingBanner = true, errorMessage = null, noticeMessage = null) }
+            val fresh = ensureFreshSession(current)
+            if (fresh == null) {
+                forceSignOut("Session expired. Please sign in again.")
+                return@launch
+            }
+            _uiState.update { it.copy(session = fresh) }
+            runCatching {
+                val prepared = prepareImageBytes(uri)
+                client.uploadBannerImage(
+                    bytes = prepared.bytes,
+                    mimeType = prepared.mimeType,
+                    extension = prepared.extension,
+                    accessToken = fresh.accessToken
+                )
+            }.onSuccess { publicUrl ->
+                _uiState.update {
+                    it.copy(
+                        isUploadingBanner = false,
+                        noticeMessage = "Banner uploaded to Supabase Storage."
+                    )
+                }
+                onUploaded(publicUrl)
+            }.onFailure { err ->
+                val msg = err.message ?: "Banner upload failed."
+                _uiState.update { it.copy(isUploadingBanner = false, errorMessage = msg) }
+                onError(msg)
+            }
+        }
+    }
+
+    private suspend fun prepareImageBytes(uri: Uri): PreparedImage = withContext(Dispatchers.IO) {
+        val resolver = getApplication<Application>().contentResolver
+        val detectedMime = resolver.getType(uri)?.lowercase().orEmpty()
+        val rawBytes = resolver.openInputStream(uri)?.use { it.readBytes() }
+            ?: throw SupabaseException(400, "Could not open the selected image.")
+        if (rawBytes.isEmpty()) throw SupabaseException(400, "Selected image is empty.")
+
+        // Fast path: keep small valid PNG/WebP/JPEG intact
+        val isSupportedOriginal = detectedMime in setOf("image/jpeg", "image/png", "image/webp")
+        if (isSupportedOriginal && rawBytes.size <= 1_800_000) {
+            val ext = when (detectedMime) {
+                "image/png" -> "png"
+                "image/webp" -> "webp"
+                else -> "jpg"
+            }
+            return@withContext PreparedImage(rawBytes, detectedMime, ext)
+        }
+
+        // Safely downscale & compress large images to crisp <= 1600px JPEG
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            throw SupabaseException(400, "Selected file is not a valid image.")
+        }
+        var sampleSize = 1
+        while (bounds.outWidth / sampleSize > 1600 || bounds.outHeight / sampleSize > 1600) {
+            sampleSize *= 2
+        }
+        val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+        val bitmap = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size, decodeOpts)
+            ?: throw SupabaseException(400, "Unable to decode the selected image.")
+        val scaled = if (bitmap.width > 1600 || bitmap.height > 1600) {
+            val ratio = minOf(1600f / bitmap.width, 1600f / bitmap.height)
+            Bitmap.createScaledBitmap(
+                bitmap,
+                (bitmap.width * ratio).toInt().coerceAtLeast(1),
+                (bitmap.height * ratio).toInt().coerceAtLeast(1),
+                true
+            ).also { if (it !== bitmap) bitmap.recycle() }
+        } else {
+            bitmap
+        }
+        val out = ByteArrayOutputStream()
+        var quality = 86
+        scaled.compress(Bitmap.CompressFormat.JPEG, quality, out)
+        while (out.size() > SupabaseAdminClient.MAX_BANNER_BYTES && quality > 55) {
+            out.reset()
+            quality -= 10
+            scaled.compress(Bitmap.CompressFormat.JPEG, quality, out)
+        }
+        scaled.recycle()
+        val finalBytes = out.toByteArray()
+        if (finalBytes.size > SupabaseAdminClient.MAX_BANNER_BYTES) {
+            throw SupabaseException(413, "Banner image is still over 5 MB. Please choose a smaller image.")
+        }
+        PreparedImage(finalBytes, "image/jpeg", "jpg")
+    }
+
     fun clearMessages() {
         _uiState.update { it.copy(errorMessage = null, noticeMessage = null) }
     }
@@ -370,6 +513,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
                     programs = snap?.programs ?: it.programs,
                     announcements = snap?.announcements ?: it.announcements,
                     ministries = snap?.ministries ?: it.ministries,
+                    feedback = snap?.feedback ?: it.feedback,
                     appContent = snap?.appContent ?: it.appContent,
                     lastSyncedAtMs = if (snap != null) System.currentTimeMillis() else it.lastSyncedAtMs
                 )
@@ -394,11 +538,13 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
         val programsDef = async { client.fetchAllPrograms(accessToken) }
         val noticesDef = async { client.fetchAllAnnouncements(accessToken) }
         val ministriesDef = async { client.fetchAllMinistries(accessToken) }
+        val feedbackDef = async { runCatching { client.fetchAllFeedback(accessToken) }.getOrElse { emptyList() } }
         val contentDef = async { runCatching { client.fetchAppContent() }.getOrNull() }
         AdminSnapshot(
             programs = programsDef.await(),
             announcements = noticesDef.await(),
             ministries = ministriesDef.await(),
+            feedback = feedbackDef.await(),
             appContent = contentDef.await()
         )
     }
@@ -436,10 +582,17 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private data class PreparedImage(
+        val bytes: ByteArray,
+        val mimeType: String,
+        val extension: String
+    )
+
     private data class AdminSnapshot(
         val programs: List<ChurchProgram>,
         val announcements: List<ChurchAnnouncement>,
         val ministries: List<ChurchMinistry>,
+        val feedback: List<FeedbackItem>,
         val appContent: AppRemoteContent?
     )
 }
