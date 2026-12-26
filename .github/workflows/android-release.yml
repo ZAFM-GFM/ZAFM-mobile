@@ -4,12 +4,23 @@ on:
   push:
     tags:
       - "v*.*.*"
+      - "admin-v*.*.*"
+      - "worship-v*.*.*"
   workflow_dispatch:
     inputs:
       tag_name:
-        description: "Release tag (e.g. v1.0.0). Must match vX.Y.Z format."
+        description: "Release tag (e.g. v1.0.0, admin-v1.0.0, or worship-v1.0.0)."
         required: false
         type: string
+      target:
+        description: "Which apps to build for manual dispatch (tags auto-select)."
+        required: false
+        type: choice
+        default: both
+        options:
+          - both
+          - worship
+          - admin
 
 permissions:
   contents: write
@@ -18,7 +29,7 @@ jobs:
   release:
     name: Build APKs & Publish Release
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
 
     steps:
       - name: Checkout repository
@@ -30,6 +41,7 @@ jobs:
         id: meta
         env:
           INPUT_TAG: ${{ github.event.inputs.tag_name }}
+          INPUT_TARGET: ${{ github.event.inputs.target }}
           REF_NAME: ${{ github.ref_name }}
         run: |
           if [ -n "$INPUT_TAG" ]; then
@@ -37,13 +49,46 @@ jobs:
           else
             TAG="$REF_NAME"
           fi
-          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
-            echo "Invalid release tag format: $TAG (expected e.g. v1.0.0)" >&2
+
+          if [[ "$TAG" =~ ^admin-v([0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?)$ ]]; then
+            VERSION="${BASH_REMATCH[1]}"
+            BUILD_WORSHIP="false"
+            BUILD_ADMIN="true"
+            RELEASE_TITLE="ZAFM Admin v${VERSION}"
+            FILE_VER="v${VERSION}"
+          elif [[ "$TAG" =~ ^worship-v([0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?)$ ]]; then
+            VERSION="${BASH_REMATCH[1]}"
+            BUILD_WORSHIP="true"
+            BUILD_ADMIN="false"
+            RELEASE_TITLE="ZAFM Worship v${VERSION}"
+            FILE_VER="v${VERSION}"
+          elif [[ "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?)$ ]]; then
+            VERSION="${BASH_REMATCH[1]}"
+            if [ "$INPUT_TARGET" = "admin" ]; then
+              BUILD_WORSHIP="false"
+              BUILD_ADMIN="true"
+              RELEASE_TITLE="ZAFM Admin v${VERSION}"
+            elif [ "$INPUT_TARGET" = "worship" ]; then
+              BUILD_WORSHIP="true"
+              BUILD_ADMIN="false"
+              RELEASE_TITLE="ZAFM Worship v${VERSION}"
+            else
+              BUILD_WORSHIP="true"
+              BUILD_ADMIN="true"
+              RELEASE_TITLE="ZAFM Worship & Admin v${VERSION}"
+            fi
+            FILE_VER="v${VERSION}"
+          else
+            echo "Invalid release tag format: $TAG (expected e.g. v1.0.0, admin-v1.0.0, or worship-v1.0.0)" >&2
             exit 1
           fi
-          VERSION="${TAG#v}"
+
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "file_ver=$FILE_VER" >> "$GITHUB_OUTPUT"
+          echo "title=$RELEASE_TITLE" >> "$GITHUB_OUTPUT"
+          echo "build_worship=$BUILD_WORSHIP" >> "$GITHUB_OUTPUT"
+          echo "build_admin=$BUILD_ADMIN" >> "$GITHUB_OUTPUT"
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -66,11 +111,34 @@ jobs:
             tr -d '\r\n ' < debug.keystore.base64 | base64 --decode > debug.keystore
           fi
 
+      - name: Configure Supabase environment (optional)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
+            printf 'SUPABASE_URL=%s\nSUPABASE_ANON_KEY=%s\n' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > .env
+            echo "Wrote .env from GitHub Actions secrets"
+          else
+            echo "::notice::SUPABASE_URL / SUPABASE_ANON_KEY secrets not set in GitHub; falling back to .env.example."
+          fi
+
       - name: Ensure gradlew is executable
         run: chmod +x gradlew
 
-      - name: Run unit tests & build debug APK
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --stacktrace
+      - name: Run unit tests & build debug APKs
+        env:
+          BUILD_WORSHIP: ${{ steps.meta.outputs.build_worship }}
+          BUILD_ADMIN: ${{ steps.meta.outputs.build_admin }}
+        run: |
+          TASKS=""
+          if [ "$BUILD_WORSHIP" = "true" ]; then
+            TASKS="$TASKS :app:testDebugUnitTest :app:assembleDebug"
+          fi
+          if [ "$BUILD_ADMIN" = "true" ]; then
+            TASKS="$TASKS :admin:assembleDebug"
+          fi
+          ./gradlew $TASKS --stacktrace
 
       - name: Check signing secrets
         id: signing
@@ -83,41 +151,73 @@ jobs:
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Signing secrets not configured; publishing debug APK only. See docs/RELEASE.md to enable signed release APKs and AABs."
+            echo "::notice::Signing secrets not configured; publishing debug APK(s) only. See docs/RELEASE.md to enable signed release APKs and AABs."
           fi
 
-      - name: Decode upload keystore & build signed release APK/AAB
+      - name: Decode upload keystore & build signed release APKs/AABs
         if: steps.signing.outputs.enabled == 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          BUILD_WORSHIP: ${{ steps.meta.outputs.build_worship }}
+          BUILD_ADMIN: ${{ steps.meta.outputs.build_admin }}
         run: |
           KEYSTORE_PATH="${GITHUB_WORKSPACE}/my-upload-key.jks"
           export KEYSTORE_PATH
           printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$KEYSTORE_PATH"
-          ./gradlew :app:assembleRelease :app:bundleRelease --stacktrace
+          RELEASE_TASKS=""
+          if [ "$BUILD_WORSHIP" = "true" ]; then
+            RELEASE_TASKS="$RELEASE_TASKS :app:assembleRelease :app:bundleRelease"
+          fi
+          if [ "$BUILD_ADMIN" = "true" ]; then
+            RELEASE_TASKS="$RELEASE_TASKS :admin:assembleRelease :admin:bundleRelease"
+          fi
+          ./gradlew $RELEASE_TASKS --stacktrace
 
       - name: Prepare release artifacts
         env:
-          TAG: ${{ steps.meta.outputs.tag }}
+          FILE_VER: ${{ steps.meta.outputs.file_ver }}
           SIGNED: ${{ steps.signing.outputs.enabled }}
+          BUILD_WORSHIP: ${{ steps.meta.outputs.build_worship }}
+          BUILD_ADMIN: ${{ steps.meta.outputs.build_admin }}
         run: |
           mkdir -p release-artifacts
-          cp app/build/outputs/apk/debug/app-debug.apk "release-artifacts/ZAFM-Worship-${TAG}-debug.apk"
-          if [ "$SIGNED" = "true" ] && [ -f app/build/outputs/apk/release/app-release.apk ]; then
-            cp app/build/outputs/apk/release/app-release.apk "release-artifacts/ZAFM-Worship-${TAG}-release.apk"
+          if [ "$BUILD_WORSHIP" = "true" ]; then
+            cp app/build/outputs/apk/debug/app-debug.apk "release-artifacts/ZAFM-Worship-${FILE_VER}-debug.apk"
+            if [ "$SIGNED" = "true" ] && [ -f app/build/outputs/apk/release/app-release.apk ]; then
+              cp app/build/outputs/apk/release/app-release.apk "release-artifacts/ZAFM-Worship-${FILE_VER}-release.apk"
+            fi
+            if [ "$SIGNED" = "true" ] && [ -f app/build/outputs/bundle/release/app-release.aab ]; then
+              cp app/build/outputs/bundle/release/app-release.aab "release-artifacts/ZAFM-Worship-${FILE_VER}-release.aab"
+            fi
           fi
-          if [ "$SIGNED" = "true" ] && [ -f app/build/outputs/bundle/release/app-release.aab ]; then
-            cp app/build/outputs/bundle/release/app-release.aab "release-artifacts/ZAFM-Worship-${TAG}-release.aab"
+          if [ "$BUILD_ADMIN" = "true" ]; then
+            cp admin/build/outputs/apk/debug/admin-debug.apk "release-artifacts/ZAFM-Admin-${FILE_VER}-debug.apk"
+            if [ "$SIGNED" = "true" ] && [ -f admin/build/outputs/apk/release/admin-release.apk ]; then
+              cp admin/build/outputs/apk/release/admin-release.apk "release-artifacts/ZAFM-Admin-${FILE_VER}-release.apk"
+            fi
+            if [ "$SIGNED" = "true" ] && [ -f admin/build/outputs/bundle/release/admin-release.aab ]; then
+              cp admin/build/outputs/bundle/release/admin-release.aab "release-artifacts/ZAFM-Admin-${FILE_VER}-release.aab"
+            fi
           fi
           (cd release-artifacts && sha256sum * > SHA256SUMS.txt)
           ls -lh release-artifacts
+
+      - name: Upload workflow APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: zafm-release-artifacts-${{ steps.meta.outputs.tag }}
+          path: release-artifacts/*
+          retention-days: 30
+          if-no-files-found: error
 
       - name: Extract release notes from CHANGELOG.md
         env:
           VERSION: ${{ steps.meta.outputs.version }}
           SIGNED: ${{ steps.signing.outputs.enabled }}
+          BUILD_WORSHIP: ${{ steps.meta.outputs.build_worship }}
+          BUILD_ADMIN: ${{ steps.meta.outputs.build_admin }}
         run: |
           NOTES_FILE="release-notes.md"
           : > "$NOTES_FILE"
@@ -129,12 +229,22 @@ jobs:
             ' CHANGELOG.md > "$NOTES_FILE"
           fi
           if [ ! -s "$NOTES_FILE" ]; then
-            echo "Automated release for ZAFM Worship v${VERSION}." > "$NOTES_FILE"
+            echo "Automated release for ZAFM v${VERSION}." > "$NOTES_FILE"
           fi
+          {
+            echo ""
+            echo "### Included APKs"
+            if [ "$BUILD_WORSHIP" = "true" ]; then
+              echo "- **ZAFM Worship** (\`com.zafm.worship\`) — Read-only worshipper app"
+            fi
+            if [ "$BUILD_ADMIN" = "true" ]; then
+              echo "- **ZAFM Admin** (\`com.zafm.admin\`) — Standalone administrator console"
+            fi
+          } >> "$NOTES_FILE"
           if [ "$SIGNED" != "true" ]; then
             {
               echo ""
-              echo "> **Note:** Signed release keystore secrets are not yet configured in this repository, so this release attaches the installable debug APK. See \`docs/RELEASE.md\` for signing setup."
+              echo "> **Note:** Signed release keystore secrets are not yet configured in this repository, so this release attaches the installable debug APK(s). See \`docs/RELEASE.md\` for signing setup."
             } >> "$NOTES_FILE"
           fi
 
@@ -142,11 +252,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: "ZAFM Worship ${{ steps.meta.outputs.tag }}"
+          name: ${{ steps.meta.outputs.title }}
           body_path: release-notes.md
           generate_release_notes: true
           files: release-artifacts/*
 
-      - name: Clean up temporary keystore
+      - name: Clean up temporary secrets
         if: always()
-        run: rm -f "${GITHUB_WORKSPACE}/my-upload-key.jks"
+        run: rm -f "${GITHUB_WORKSPACE}/my-upload-key.jks" "${GITHUB_WORKSPACE}/.env"

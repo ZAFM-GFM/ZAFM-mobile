@@ -16,9 +16,9 @@ permissions:
 
 jobs:
   build-and-test:
-    name: Test & Build Debug APK
+    name: Test & Build Worship + Admin APKs
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
@@ -46,17 +46,37 @@ jobs:
             echo "Decoded debug.keystore from debug.keystore.base64"
           fi
 
+      - name: Configure Supabase environment (optional)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
+            printf 'SUPABASE_URL=%s\nSUPABASE_ANON_KEY=%s\n' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > .env
+            echo "Wrote .env from GitHub Actions secrets"
+          else
+            echo "::notice::SUPABASE_URL / SUPABASE_ANON_KEY secrets not set in GitHub; falling back to .env.example."
+          fi
+
       - name: Ensure gradlew is executable
         run: chmod +x gradlew
 
-      - name: Run unit & Robolectric tests and build debug APK
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --stacktrace
+      - name: Run unit & Robolectric tests and build both debug APKs
+        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :admin:assembleDebug --stacktrace
 
-      - name: Upload debug APK artifact
+      - name: Upload ZAFM Worship debug APK
         uses: actions/upload-artifact@v4
         with:
           name: zafm-worship-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload ZAFM Admin debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: zafm-admin-debug-apk
+          path: admin/build/outputs/apk/debug/admin-debug.apk
           retention-days: 14
           if-no-files-found: error
 
@@ -70,3 +90,7 @@ jobs:
             app/build/test-results/testDebugUnitTest/
           retention-days: 14
           if-no-files-found: ignore
+
+      - name: Clean up temporary secrets
+        if: always()
+        run: rm -f "${GITHUB_WORKSPACE}/.env"

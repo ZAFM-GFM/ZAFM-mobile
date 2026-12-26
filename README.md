@@ -42,6 +42,6 @@ chmod +x gradlew
 
 ## Releases & CI/CD
 
-- **CI**: `.github/workflows/android-ci.yml` tests and builds the debug APK on pushes and pull requests.
-- **Releases**: Pushing a SemVer tag (`git tag -a v1.0.0 -m "ZAFM Worship v1.0.0" && git push origin v1.0.0`) triggers `.github/workflows/android-release.yml` to build APKs (plus signed release APK/AAB when secrets are configured), compute SHA-256 checksums, and publish a GitHub Release using `CHANGELOG.md`.
-- See [docs/RELEASE.md](docs/RELEASE.md) for signing secrets and full release instructions.
+- **CI**: `.github/workflows/android-ci.yml` tests and builds both debug APKs (`zafm-worship-debug-apk` and `zafm-admin-debug-apk`) on pushes and pull requests.
+- **Releases**: Pushing a SemVer tag (`v1.0.0` for both apps, `admin-v1.0.0` for **ZAFM Admin**, or `worship-v1.0.0` for **ZAFM Worship**) triggers `.github/workflows/android-release.yml` to build debug APKs (plus signed release APKs/AABs when signing secrets are configured), compute `SHA256SUMS.txt`, upload workflow artifacts, and publish a GitHub Release using `CHANGELOG.md`.
+- See [docs/RELEASE.md](docs/RELEASE.md) for signing secrets, Supabase CI secrets, and full release instructions.
