@@ -334,18 +334,22 @@ jobs:
           fi
           test -s debug.keystore
 
-      - name: Configure Supabase environment (optional)
+      - name: Configure Supabase & update repository environment
         if: steps.meta.outputs.skip != 'true'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          GITHUB_REPO: ${{ github.repository }}
         run: |
+          : > .env
           if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
-            printf 'SUPABASE_URL=%s\nSUPABASE_ANON_KEY=%s\n' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > .env
-            echo "Wrote .env from GitHub Actions secrets"
+            printf 'SUPABASE_URL=%s\nSUPABASE_ANON_KEY=%s\n' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" >> .env
+            echo "Wrote Supabase credentials to .env from GitHub Actions secrets"
           else
             echo "::notice::SUPABASE_URL / SUPABASE_ANON_KEY secrets not set in GitHub; falling back to .env.example."
           fi
+          printf 'UPDATE_GITHUB_REPO=%s\n' "$GITHUB_REPO" >> .env
+          echo "Configured in-app update source: ${GITHUB_REPO}"
 
       - name: Ensure gradlew is executable
         if: steps.meta.outputs.skip != 'true'
@@ -356,7 +360,11 @@ jobs:
         env:
           BUILD_WORSHIP: ${{ steps.meta.outputs.build_worship }}
           BUILD_ADMIN: ${{ steps.meta.outputs.build_admin }}
+          APP_VERSION_NAME: ${{ steps.meta.outputs.version }}
         run: |
+          APP_VERSION_CODE="$(git rev-list --count HEAD)"
+          export APP_VERSION_CODE
+          echo "Building debug APK(s) with versionName=${APP_VERSION_NAME}, versionCode=${APP_VERSION_CODE}"
           TASKS=""
           if [ "$BUILD_WORSHIP" = "true" ]; then
             TASKS="$TASKS :app:testDebugUnitTest :app:assembleDebug"
@@ -400,7 +408,10 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           BUILD_WORSHIP: ${{ steps.meta.outputs.build_worship }}
           BUILD_ADMIN: ${{ steps.meta.outputs.build_admin }}
+          APP_VERSION_NAME: ${{ steps.meta.outputs.version }}
         run: |
+          APP_VERSION_CODE="$(git rev-list --count HEAD)"
+          export APP_VERSION_CODE
           KEYSTORE_PATH="${GITHUB_WORKSPACE}/my-upload-key.jks"
           export KEYSTORE_PATH
           printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$KEYSTORE_PATH"

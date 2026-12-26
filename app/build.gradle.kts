@@ -13,11 +13,14 @@ android {
   compileSdk { version = release(37) { minorApiLevel = 0 } }
 
   defaultConfig {
+    val ciVersionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull()
+    val ciVersionName = System.getenv("APP_VERSION_NAME")?.takeIf { it.isNotBlank() }
+
     applicationId = "com.zafm.worship"
     minSdk = 24
     targetSdk = 37
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = ciVersionCode ?: 1
+    versionName = ciVersionName ?: "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

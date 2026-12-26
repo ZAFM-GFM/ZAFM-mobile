@@ -60,6 +60,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.zafm.admin.data.AdminReleaseInfo
 import com.zafm.admin.model.AppRemoteContent
 import com.zafm.admin.model.ChurchAnnouncement
 import com.zafm.admin.model.ChurchMinistry
@@ -73,6 +74,7 @@ import com.zafm.admin.ui.components.AdminFloatingBottomNav
 import com.zafm.admin.ui.components.AdminHeroBackdrop
 import com.zafm.admin.ui.components.AdminSideNavRail
 import com.zafm.admin.ui.components.AdminTab
+import com.zafm.admin.ui.components.AdminUpdatePromptDialog
 import kotlinx.coroutines.launch
 
 private enum class DeleteTargetType { PROGRAM, ANNOUNCEMENT, MINISTRY, FEEDBACK }
@@ -84,6 +86,7 @@ private const val ADMIN_BADGE_LABEL = "STANDALONE CONSOLE"
 @Composable
 fun AdminAppScreen(
     state: AdminUiState,
+    updateState: AdminUpdateUiState = AdminUpdateUiState(),
     onSignIn: (email: String, password: String) -> Unit,
     onSignUp: (fullName: String, email: String, password: String) -> Unit,
     onRefreshRole: () -> Unit,
@@ -100,6 +103,13 @@ fun AdminAppScreen(
     onUpdateFeedback: (String, FeedbackStatus, String, () -> Unit) -> Unit = { _, _, _, _ -> },
     onDeleteFeedback: (String) -> Unit = {},
     onUploadBanner: (Uri, (String) -> Unit, (String) -> Unit) -> Unit = { _, _, _ -> },
+    onCheckForUpdates: () -> Unit = {},
+    onOpenUpdateDialog: () -> Unit = {},
+    onDownloadUpdate: (AdminReleaseInfo) -> Unit = {},
+    onCancelUpdateDownload: () -> Unit = {},
+    onInstallUpdate: () -> Unit = {},
+    onOpenUpdateInBrowser: (AdminReleaseInfo) -> Unit = {},
+    onDismissUpdateDialog: () -> Unit = {},
     onClearMessages: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -401,6 +411,11 @@ fun AdminAppScreen(
                                                     noticeCount = state.announcements.size,
                                                     ministryCount = state.ministries.size,
                                                     feedbackCount = state.feedback.size,
+                                                    updateState = updateState,
+                                                    onCheckForUpdates = onCheckForUpdates,
+                                                    onOpenUpdateDialog = onOpenUpdateDialog,
+                                                    onDownloadUpdate = onDownloadUpdate,
+                                                    onInstallUpdate = onInstallUpdate,
                                                     onTestConnection = onTestConnection,
                                                     onRefreshAll = onRefreshAdminData,
                                                     onSignOut = onSignOut
@@ -553,4 +568,14 @@ fun AdminAppScreen(
             onDismiss = { pendingDelete = null }
         )
     }
+
+    AdminUpdatePromptDialog(
+        state = updateState,
+        onDownload = onDownloadUpdate,
+        onCancelDownload = onCancelUpdateDownload,
+        onInstallOrPermission = onInstallUpdate,
+        onRetryCheck = onCheckForUpdates,
+        onOpenInBrowser = onOpenUpdateInBrowser,
+        onDismiss = onDismissUpdateDialog
+    )
 }

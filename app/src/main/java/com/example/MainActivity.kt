@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.ThemeMode
+import com.example.ui.AppUpdateViewModel
 import com.example.ui.HymnViewModel
 import com.example.ui.MinistryViewModel
 import com.example.ui.ZafmHymnsApp
@@ -26,6 +27,7 @@ import com.example.ui.theme.ZafmHymnsTheme
 class MainActivity : ComponentActivity() {
     private val hymnViewModel: HymnViewModel by viewModels()
     private val ministryViewModel: MinistryViewModel by viewModels()
+    private val updateViewModel: AppUpdateViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,6 +35,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val uiState by hymnViewModel.uiState.collectAsStateWithLifecycle()
             val ministryState by ministryViewModel.uiState.collectAsStateWithLifecycle()
+            val updateState by updateViewModel.uiState.collectAsStateWithLifecycle()
             val systemDark = isSystemInDarkTheme()
             val darkTheme = when (uiState.preferences.themeMode) {
                 ThemeMode.SYSTEM -> systemDark
@@ -52,6 +55,12 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
+            LaunchedEffect(uiState.isLoading) {
+                if (!uiState.isLoading) {
+                    updateViewModel.autoCheckOnLaunch()
+                }
+            }
+
             ZafmHymnsTheme(darkTheme = darkTheme) {
                 AnimatedContent(
                     targetState = uiState.isLoading,
@@ -67,11 +76,18 @@ class MainActivity : ComponentActivity() {
                             uiState = uiState,
                             viewModel = hymnViewModel,
                             ministryState = ministryState,
-                            ministryViewModel = ministryViewModel
+                            ministryViewModel = ministryViewModel,
+                            updateState = updateState,
+                            updateViewModel = updateViewModel
                         )
                     }
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateViewModel.refreshInstallPermissionState()
     }
 }

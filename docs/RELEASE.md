@@ -116,3 +116,17 @@ To skip an automatic release for a specific commit, include `[skip release]` (or
   git tag -a admin-v1.1.0 -m "ZAFM Admin v1.1.0"
   git push origin admin-v1.1.0
   ```
+
+## 5. In-App Automatic Updates (Worship & Admin)
+
+Both **ZAFM Worship** (`:app`) and **ZAFM Admin** (`:admin`) check GitHub Releases automatically on launch and include manual update controls:
+- **ZAFM Worship**: **Settings → App Updates**
+- **ZAFM Admin**: **Studio → System & Account → App Updates**
+
+During GitHub Actions builds, the workflows automatically inject:
+- `UPDATE_GITHUB_REPO` (`owner/repo` from `github.repository`)
+- `APP_VERSION_NAME` (the release SemVer, e.g. `1.0.1`)
+- `APP_VERSION_CODE` (monotonically increasing commit count)
+
+When a newer release exists, users are prompted with release notes, APK size, a live download progress bar, automatic SHA-256 verification against `SHA256SUMS.txt`, and a one-tap **Install Now** prompt (guiding them to enable *Install unknown apps* if Android requires it first).
+

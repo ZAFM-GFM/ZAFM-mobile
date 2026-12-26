@@ -241,4 +241,20 @@
     <string name="settings_clear_none">No recent history saved yet</string>
     <string name="settings_clear_count_format">%1$d recently sung hymn(s) saved</string>
     <string name="settings_colophon_attribution">Offline KJV &amp; Biblica® Open Shona Contemporary Bible™ (CC BY-SA 4.0) · Live downloadable translations</string>
+    <string name="update_menu_title">App Updates</string>
+    <string name="update_dialog_title">Update Available</string>
+    <string name="update_ready_title">Ready to Install</string>
+    <string name="update_not_configured_title">Updates Not Linked Yet</string>
+    <string name="update_not_configured_body">This build is not yet connected to a GitHub Releases feed. Builds created by GitHub Actions connect automatically.</string>
+    <string name="update_available_prompt">A newer version of ZAFM Worship is ready to download and install.</string>
+    <string name="update_downloading_label">Downloading update…</string>
+    <string name="update_verifying_label">Verifying integrity (SHA-256)…</string>
+    <string name="update_verified_ready">File verified and ready to install.</string>
+    <string name="update_downloaded_ready">Download complete. Tap below to install.</string>
+    <string name="update_permission_explanation">Allow ZAFM Worship to install unknown apps in Android Settings, then return and tap Install Now.</string>
+    <string name="update_action_download_install">Download &amp; Install</string>
+    <string name="update_action_install_now">Install Now</string>
+    <string name="update_action_allow_install">Allow App Installs</string>
+    <string name="update_action_github">GitHub</string>
+    <string name="update_action_later">Later</string>
 </resources>

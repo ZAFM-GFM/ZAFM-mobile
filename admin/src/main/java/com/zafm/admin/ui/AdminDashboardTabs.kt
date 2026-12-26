@@ -1,5 +1,7 @@
 package com.zafm.admin.ui
 
+import com.zafm.admin.data.AdminReleaseInfo
+import com.zafm.admin.ui.components.AdminUpdateCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -1017,6 +1019,11 @@ fun StatusTab(
     noticeCount: Int,
     ministryCount: Int,
     feedbackCount: Int = 0,
+    updateState: AdminUpdateUiState = AdminUpdateUiState(),
+    onCheckForUpdates: () -> Unit = {},
+    onOpenUpdateDialog: () -> Unit = {},
+    onDownloadUpdate: (AdminReleaseInfo) -> Unit = {},
+    onInstallUpdate: () -> Unit = {},
     onTestConnection: () -> Unit,
     onRefreshAll: () -> Unit,
     onSignOut: () -> Unit
@@ -1123,6 +1130,14 @@ fun StatusTab(
                 }
             }
         }
+
+        AdminUpdateCard(
+            updateState = updateState,
+            onCheckForUpdates = onCheckForUpdates,
+            onOpenPrompt = onOpenUpdateDialog,
+            onDownload = onDownloadUpdate,
+            onInstallOrPermission = onInstallUpdate
+        )
 
         AdminGradientButton(
             text = "Test Supabase Connection",

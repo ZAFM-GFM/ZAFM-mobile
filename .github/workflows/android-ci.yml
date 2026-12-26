@@ -63,17 +63,21 @@ jobs:
           fi
           test -s debug.keystore
 
-      - name: Configure Supabase environment (optional)
+      - name: Configure Supabase & update repository environment
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          GITHUB_REPO: ${{ github.repository }}
         run: |
+          : > .env
           if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
-            printf 'SUPABASE_URL=%s\nSUPABASE_ANON_KEY=%s\n' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > .env
-            echo "Wrote .env from GitHub Actions secrets"
+            printf 'SUPABASE_URL=%s\nSUPABASE_ANON_KEY=%s\n' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" >> .env
+            echo "Wrote Supabase credentials to .env from GitHub Actions secrets"
           else
             echo "::notice::SUPABASE_URL / SUPABASE_ANON_KEY secrets not set in GitHub; falling back to .env.example."
           fi
+          printf 'UPDATE_GITHUB_REPO=%s\n' "$GITHUB_REPO" >> .env
+          echo "Configured in-app update source: ${GITHUB_REPO}"
 
       - name: Ensure gradlew is executable
         run: chmod +x gradlew

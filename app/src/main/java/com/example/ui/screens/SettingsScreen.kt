@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -78,6 +79,8 @@ import com.example.R
 import com.example.data.UserPreferences
 import com.example.model.Hymn
 import com.example.model.ThemeMode
+import com.example.ui.AppUpdateStatus
+import com.example.ui.AppUpdateUiState
 import com.example.ui.components.FontSizeStepperSlider
 import com.example.ui.components.NeuSheetGrabber
 import com.example.ui.components.ZafmLogoBadge
@@ -124,6 +127,9 @@ fun SettingsScreen(
         onSuccess: () -> Unit,
         onError: (String) -> Unit
     ) -> Unit = { _, _, _, _, _, _, _, _ -> },
+    updateState: AppUpdateUiState = AppUpdateUiState(),
+    onCheckForUpdates: () -> Unit = {},
+    onOpenUpdateDialog: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -440,6 +446,44 @@ fun SettingsScreen(
                                 showFeedbackSheet = true
                             },
                             testTag = "more_feedback_row"
+                        )
+                        HorizontalDivider(
+                            thickness = 0.6.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f),
+                            modifier = Modifier.padding(vertical = 3.dp)
+                        )
+                        val updateSubtitle = when (val st = updateState.status) {
+                            AppUpdateStatus.Idle -> "Version ${updateState.currentVersion} · Tap to check"
+                            AppUpdateStatus.NotConfigured -> "Version ${updateState.currentVersion} · Auto-updates on GitHub builds"
+                            AppUpdateStatus.Checking -> "Checking GitHub Releases…"
+                            is AppUpdateStatus.UpToDate -> "Up to date (v${st.version})"
+                            is AppUpdateStatus.Available -> "New version v${st.release.version} ready to download"
+                            is AppUpdateStatus.Downloading -> "Downloading v${st.release.version}…"
+                            is AppUpdateStatus.Verifying -> "Verifying update integrity…"
+                            is AppUpdateStatus.ReadyToInstall -> "Ready to install v${st.release.version}"
+                            is AppUpdateStatus.Error -> st.message
+                        }
+                        val updateBadge = when (val st = updateState.status) {
+                            is AppUpdateStatus.Available -> "v${st.release.version}"
+                            is AppUpdateStatus.ReadyToInstall -> "Install"
+                            is AppUpdateStatus.Downloading -> st.progress.percent?.let { "$it%" } ?: "…"
+                            else -> null
+                        }
+                        SanctuaryMenuRow(
+                            icon = Icons.Filled.SystemUpdate,
+                            iconTint = if (updateState.hasUpdateBadge) iconGold else iconEmerald,
+                            title = stringResource(R.string.update_menu_title),
+                            subtitle = updateSubtitle,
+                            badgeText = updateBadge,
+                            onClick = {
+                                haptics.lightTap()
+                                if (updateState.hasUpdateBadge || updateState.status is AppUpdateStatus.NotConfigured) {
+                                    onOpenUpdateDialog()
+                                } else {
+                                    onCheckForUpdates()
+                                }
+                            },
+                            testTag = "more_updates_row"
                         )
                         HorizontalDivider(
                             thickness = 0.6.dp,

@@ -57,6 +57,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.model.SortMode
+import com.example.ui.components.AppUpdatePromptDialog
 import com.example.ui.components.JumpToPageDialog
 import com.example.ui.navigation.FloatingNavItem
 import com.example.ui.navigation.FloatingNeuNavBar
@@ -119,6 +120,8 @@ fun ZafmHymnsApp(
     viewModel: HymnViewModel,
     ministryState: MinistryUiState = MinistryUiState(),
     ministryViewModel: MinistryViewModel? = null,
+    updateState: AppUpdateUiState = AppUpdateUiState(),
+    updateViewModel: AppUpdateViewModel? = null,
     modifier: Modifier = Modifier
 ) {
     val activeReaderId = uiState.activeReaderHymnId
@@ -358,6 +361,8 @@ fun ZafmHymnsApp(
                                 uiState = uiState,
                                 viewModel = viewModel,
                                 ministryState = ministryState,
+                                updateState = updateState,
+                                updateViewModel = updateViewModel,
                                 onRefreshMinistry = { ministryViewModel?.refreshPublic() },
                                 onSubmitFeedback = { cat, name, contact, subj, msg, rating, ok, err ->
                                     val vm = ministryViewModel
@@ -390,6 +395,8 @@ fun ZafmHymnsApp(
                             uiState = uiState,
                             viewModel = viewModel,
                             ministryState = ministryState,
+                            updateState = updateState,
+                            updateViewModel = updateViewModel,
                             onRefreshMinistry = { ministryViewModel?.refreshPublic() },
                             onSubmitFeedback = { cat, name, contact, subj, msg, rating, ok, err ->
                                 val vm = ministryViewModel
@@ -438,6 +445,18 @@ fun ZafmHymnsApp(
             onSubmit = viewModel::jumpToPageNumber
         )
     }
+
+    if (updateViewModel != null) {
+        AppUpdatePromptDialog(
+            state = updateState,
+            onDownload = updateViewModel::downloadUpdate,
+            onCancelDownload = updateViewModel::cancelDownload,
+            onInstallOrPermission = updateViewModel::installOrRequestPermission,
+            onRetryCheck = { updateViewModel.checkForUpdates(userInitiated = true) },
+            onOpenInBrowser = updateViewModel::openReleaseInBrowser,
+            onDismiss = updateViewModel::dismissPromptDialog
+        )
+    }
 }
 
 @Composable
@@ -445,6 +464,8 @@ private fun TabContentHost(
     uiState: HymnUiState,
     viewModel: HymnViewModel,
     ministryState: MinistryUiState,
+    updateState: AppUpdateUiState,
+    updateViewModel: AppUpdateViewModel?,
     onRefreshMinistry: () -> Unit,
     onSubmitFeedback: (String, String, String, String, String, Int?, () -> Unit, (String) -> Unit) -> Unit,
     homeListState: LazyListState,
@@ -572,7 +593,10 @@ private fun TabContentHost(
                 onClearRecents = viewModel::clearRecents,
                 onRestoreRecents = viewModel::restoreRecents,
                 isSubmittingFeedback = ministryState.isSubmittingFeedback,
-                onSubmitFeedback = onSubmitFeedback
+                onSubmitFeedback = onSubmitFeedback,
+                updateState = updateState,
+                onCheckForUpdates = { updateViewModel?.checkForUpdates(userInitiated = true) },
+                onOpenUpdateDialog = { updateViewModel?.openPromptDialog() }
             )
         }
     }
