@@ -49,10 +49,14 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.DARK -> true
             }
 
-            LaunchedEffect(useDarkTheme, showSplash) {
+            val isReaderOpen = uiState.activeReaderHymnId != null
+            LaunchedEffect(useDarkTheme, showSplash, isReaderOpen) {
                 enableEdgeToEdge(
-                    // Deep emerald canopy headers sit under the status bar in both themes
-                    statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+                    statusBarStyle = if (useDarkTheme || showSplash || isReaderOpen) {
+                        SystemBarStyle.dark(Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                    },
                     navigationBarStyle = if (useDarkTheme || showSplash) {
                         SystemBarStyle.dark(Color.TRANSPARENT)
                     } else {

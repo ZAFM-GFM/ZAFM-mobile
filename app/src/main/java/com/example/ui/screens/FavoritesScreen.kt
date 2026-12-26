@@ -60,6 +60,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.HymnUiState
+import com.example.ui.components.EditorialBadgePill
+import com.example.ui.components.EditorialSubScreenHeader
 import com.example.ui.components.HymnListRowCard
 import com.example.ui.components.WorshipSticker
 import com.example.ui.navigation.lightTap
@@ -102,77 +104,24 @@ fun FavoritesScreen(
             .background(NeuTheme.colors.surface)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Crisp pinned deep emerald canopy header matching Hymns & More
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color(0xFF0E6A2C),
-                                NeuTheme.colors.brandStart,
-                                NeuTheme.colors.brandEnd
-                            )
-                        )
-                    )
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(top = 6.dp, bottom = 18.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 8.dp, end = 18.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(
-                        onClick = {
-                            haptics.lightTap()
-                            onBackToHome()
-                        },
-                        modifier = Modifier.testTag("favorites_back_home_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.navigate_back),
-                            tint = Color.White
+            // Clean sanctuary editorial header
+            EditorialSubScreenHeader(
+                eyebrow = stringResource(R.string.app_name),
+                title = stringResource(R.string.favorites_title),
+                subtitle = stringResource(R.string.favorites_subtitle),
+                onBack = onBackToHome,
+                backTestTag = "favorites_back_home_button",
+                trailing = if (uiState.favoriteHymns.isNotEmpty()) {
+                    {
+                        EditorialBadgePill(
+                            text = stringResource(R.string.hymn_count_format, uiState.favoriteHymns.size),
+                            modifier = Modifier.padding(end = 10.dp)
                         )
                     }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.favorites_title),
-                            style = MaterialTheme.typography.headlineSmall.copy(
-                                fontFamily = PlayfairDisplayFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 24.sp
-                            ),
-                            color = Color.White
-                        )
-                        Text(
-                            text = stringResource(R.string.favorites_subtitle),
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = LoraFontFamily,
-                                fontStyle = FontStyle.Italic
-                            ),
-                            color = NeuTheme.colors.goldHighlight
-                        )
-                    }
-                    if (uiState.favoriteHymns.isNotEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(NeuTheme.colors.limeAccent)
-                                .padding(horizontal = 12.dp, vertical = 6.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.hymn_count_format, uiState.favoriteHymns.size),
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
-                                color = NeuTheme.colors.limeInk
-                            )
-                        }
-                    }
+                } else {
+                    null
                 }
-            }
+            )
 
             LazyColumn(
                 state = listState,

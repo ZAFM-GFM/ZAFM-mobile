@@ -1,9 +1,12 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,11 +61,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.ui.components.EditorialBadgePill
+import com.example.ui.components.EditorialSegmentedTabs
+import com.example.ui.components.EditorialSubScreenHeader
 import com.example.ui.components.WorshipSticker
 import com.example.ui.navigation.lightTap
 import com.example.ui.theme.LoraFontFamily
 import com.example.ui.theme.NeuTheme
 import com.example.ui.theme.PlayfairDisplayFontFamily
+import com.example.ui.theme.neuPressScale
 import com.example.ui.theme.neumorphicRaised
 import java.util.Calendar
 import java.util.Locale
@@ -137,118 +144,32 @@ fun ProgramsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item(key = "programs_header") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    Color(0xFF0E6A2C),
-                                    NeuTheme.colors.brandStart,
-                                    NeuTheme.colors.brandEnd,
-                                    NeuTheme.colors.canopyDark
-                                )
-                            )
+                EditorialSubScreenHeader(
+                    eyebrow = stringResource(R.string.programs_subtitle),
+                    title = stringResource(R.string.programs_title),
+                    onBack = onBackToHome,
+                    backTestTag = "programs_back_home_button",
+                    trailing = {
+                        EditorialBadgePill(
+                            text = stringResource(R.string.programs_offline_badge),
+                            goldTone = true,
+                            modifier = Modifier.padding(end = 10.dp)
                         )
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .windowInsetsPadding(WindowInsets.statusBars)
-                            .padding(horizontal = 18.dp)
-                            .padding(top = 8.dp, bottom = 22.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            IconButton(
-                                onClick = {
-                                    haptics.lightTap()
-                                    onBackToHome()
-                                },
-                                modifier = Modifier.testTag("programs_back_home_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = stringResource(R.string.navigate_back),
-                                    tint = Color.White
-                                )
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.programs_title),
-                                    style = MaterialTheme.typography.headlineSmall.copy(
-                                        fontFamily = PlayfairDisplayFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 23.sp
-                                    ),
-                                    color = Color.White
-                                )
-                                Text(
-                                    text = stringResource(R.string.programs_subtitle),
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = LoraFontFamily,
-                                        fontStyle = FontStyle.Italic
-                                    ),
-                                    color = gold
-                                )
-                            }
-                            Surface(
-                                shape = RoundedCornerShape(999.dp),
-                                color = Color.White.copy(alpha = 0.14f)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.programs_offline_badge),
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    color = gold,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        // Segmented status tabs
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(Color.Black.copy(alpha = 0.22f))
-                                .padding(4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            ProgramBucket.entries.forEach { bucket ->
-                                val isSelected = selectedBucket == bucket
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp)
-                                        .clip(RoundedCornerShape(13.dp))
-                                        .background(if (isSelected) gold else Color.Transparent)
-                                        .clickable {
-                                            haptics.lightTap()
-                                            selectedBucket = bucket
-                                        }
-                                        .testTag("programs_tab_${bucket.name.lowercase()}"),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = bucket.label,
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        color = if (isSelected) Color(0xFF0A2411) else Color.White,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
+                    },
+                    belowBar = {
+                        EditorialSegmentedTabs(
+                            items = ProgramBucket.entries,
+                            selectedItem = selectedBucket,
+                            labelFor = { it.label },
+                            testTagFor = { "programs_tab_${it.name.lowercase()}" },
+                            onSelect = { bucket ->
+                                haptics.lightTap()
+                                selectedBucket = bucket
+                            },
+                            modifier = Modifier.padding(horizontal = 18.dp)
+                        )
                     }
-                }
+                )
             }
 
             // Interactive weekly calendar strip with Month/Year label
@@ -282,13 +203,21 @@ fun ProgramsScreen(
                     ) {
                     items(weekDays, key = { it.offsetDays }) { day ->
                         val isSelected = selectedDayOffset == day.offsetDays
+                        val dayInteraction = remember { MutableInteractionSource() }
                         Column(
                             modifier = Modifier
                                 .width(52.dp)
                                 .height(72.dp)
+                                .neuPressScale(dayInteraction, pressedScale = 0.93f)
                                 .then(
                                     if (isSelected) {
                                         Modifier
+                                            .neumorphicRaised(
+                                                cornerRadius = 18.dp,
+                                                offset = 3.dp,
+                                                blurRadius = 8.dp,
+                                                surfaceColor = NeuTheme.colors.brandStart
+                                            )
                                             .clip(RoundedCornerShape(18.dp))
                                             .background(
                                                 Brush.verticalGradient(
@@ -309,7 +238,10 @@ fun ProgramsScreen(
                                             .clip(RoundedCornerShape(18.dp))
                                     }
                                 )
-                                .clickable {
+                                .clickable(
+                                    interactionSource = dayInteraction,
+                                    indication = null
+                                ) {
                                     haptics.lightTap()
                                     selectedDayOffset = day.offsetDays
                                 }
@@ -356,22 +288,47 @@ fun ProgramsScreen(
                 ) {
                     items(PROGRAM_CATEGORIES, key = { it }) { cat ->
                         val isSelected = selectedCategory == cat
+                        val chipInteraction = remember { MutableInteractionSource() }
+                        val chipBg by animateColorAsState(
+                            targetValue = if (isSelected) NeuTheme.colors.brandStart else NeuTheme.colors.surface,
+                            animationSpec = tween(180),
+                            label = "prog_chip_bg_$cat"
+                        )
+                        val chipFg by animateColorAsState(
+                            targetValue = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface,
+                            animationSpec = tween(180),
+                            label = "prog_chip_fg_$cat"
+                        )
                         Box(
                             modifier = Modifier
                                 .height(48.dp)
+                                .padding(vertical = 4.dp)
+                                .neuPressScale(chipInteraction, pressedScale = 0.94f)
+                                .neumorphicRaised(
+                                    cornerRadius = 999.dp,
+                                    offset = if (isSelected) 2.5.dp else 2.dp,
+                                    blurRadius = if (isSelected) 6.dp else 5.dp,
+                                    surfaceColor = chipBg
+                                )
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(
-                                    if (isSelected) NeuTheme.colors.brandStart
-                                    else MaterialTheme.colorScheme.surfaceVariant.copy(
-                                        alpha = if (isDark) 0.5f else 0.72f
-                                    )
+                                    if (isSelected) {
+                                        Brush.verticalGradient(
+                                            colors = listOf(Color(0xFF168A39), NeuTheme.colors.brandEnd)
+                                        )
+                                    } else {
+                                        Brush.verticalGradient(listOf(chipBg, chipBg))
+                                    }
                                 )
                                 .border(
-                                    width = if (isSelected) 0.dp else 0.75.dp,
-                                    color = if (isSelected) Color.Transparent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                                    width = if (isSelected) 0.8.dp else 0.dp,
+                                    color = if (isSelected) gold.copy(alpha = 0.50f) else Color.Transparent,
                                     shape = RoundedCornerShape(999.dp)
                                 )
-                                .clickable {
+                                .clickable(
+                                    interactionSource = chipInteraction,
+                                    indication = null
+                                ) {
                                     haptics.lightTap()
                                     selectedCategory = cat
                                 }
@@ -384,7 +341,7 @@ fun ProgramsScreen(
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                 ),
-                                color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface
+                                color = chipFg
                             )
                         }
                     }

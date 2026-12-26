@@ -17,6 +17,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -76,6 +77,8 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.AppTab
 import com.example.ui.theme.NeuTheme
+import com.example.ui.theme.neuPressScale
+import com.example.ui.theme.neumorphicRaised
 
 data class FloatingNavItem(
     val tab: AppTab,
@@ -268,11 +271,11 @@ fun FloatingNeuNavBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 500.dp)
-                    .shadow(
-                        elevation = if (isDark) 18.dp else 16.dp,
-                        shape = RoundedCornerShape(28.dp),
-                        ambientColor = NeuTheme.colors.canopyDark.copy(alpha = 0.25f),
-                        spotColor = NeuTheme.colors.brandStart.copy(alpha = if (isDark) 0.45f else 0.22f)
+                    .neumorphicRaised(
+                        cornerRadius = 28.dp,
+                        offset = if (isDark) 4.dp else 5.dp,
+                        blurRadius = if (isDark) 14.dp else 16.dp,
+                        surfaceColor = pillSurface
                     )
                     .clip(RoundedCornerShape(28.dp))
                     .background(pillSurface)
@@ -340,6 +343,7 @@ fun FloatingNeuNavBar(
                         var menuExpanded by remember { mutableStateOf(false) }
                         var bounceTrigger by remember { mutableIntStateOf(0) }
                         val iconScale = remember { Animatable(1f) }
+                        val tabInteraction = remember { MutableInteractionSource() }
 
                         LaunchedEffect(bounceTrigger) {
                             if (bounceTrigger > 0 && !reduceMotion) {
@@ -375,6 +379,7 @@ fun FloatingNeuNavBar(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(54.dp)
+                                    .neuPressScale(tabInteraction, pressedScale = 0.94f)
                                     .clip(RoundedCornerShape(21.dp))
                                     .semantics {
                                         role = Role.Tab
@@ -394,6 +399,8 @@ fun FloatingNeuNavBar(
                                         }
                                     }
                                     .combinedClickable(
+                                        interactionSource = tabInteraction,
+                                        indication = null,
                                         enabled = isBarVisible,
                                         onClick = {
                                             haptics.lightTap()
@@ -454,16 +461,22 @@ fun FloatingNeuNavBar(
                                         softWrap = false,
                                         overflow = TextOverflow.Ellipsis
                                     )
-                                    if (isSelected) {
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Box(
-                                            modifier = Modifier
-                                                .width(12.dp)
-                                                .height(2.dp)
-                                                .clip(CircleShape)
-                                                .background(gold)
-                                        )
-                                    }
+                                    val underlineWidth by animateDpAsState(
+                                        targetValue = if (isSelected) 12.dp else 0.dp,
+                                        animationSpec = if (reduceMotion) tween(0) else spring(
+                                            dampingRatio = 0.78f,
+                                            stiffness = Spring.StiffnessMediumLow
+                                        ),
+                                        label = "active_underline_width"
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .width(underlineWidth)
+                                            .height(2.dp)
+                                            .clip(CircleShape)
+                                            .background(gold)
+                                    )
                                 }
                             }
 

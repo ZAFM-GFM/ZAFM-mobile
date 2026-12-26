@@ -1,7 +1,15 @@
 package com.example.ui.theme
 
 import android.graphics.Paint as AndroidPaint
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -12,14 +20,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.ui.navigation.rememberReduceMotion
 
 /**
  * Draws a sculpted, soft extruded neumorphic surface with dual light/dark ambient shadows.
- * Works reliably on Android API 24–37+ hardware and software canvases without BlurMaskFilter glitches.
+ * Caches native Paint objects across frames to keep scrolling silky smooth on API 24–37+.
  */
 @Composable
 fun Modifier.neumorphicRaised(
@@ -31,39 +41,38 @@ fun Modifier.neumorphicRaised(
     darkShadowColor: Color = NeuTheme.colors.darkShadow
 ): Modifier {
     val isDark = NeuTheme.colors.isDark
-    val lightAlpha = if (isDark) 0.72f else 0.92f
-    val darkAlpha = if (isDark) 0.85f else 0.78f
+    val lightAlpha = if (isDark) 0.70f else 0.94f
+    val darkAlpha = if (isDark) 0.86f else 0.76f
+    val lightPaint = remember { AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG) }
+    val darkPaint = remember { AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG) }
 
     return this.drawBehind {
         val radiusPx = cornerRadius.toPx()
         val offsetPx = offset.toPx()
         val blurPx = blurRadius.toPx()
+        val surfaceArgb = surfaceColor.toArgb()
 
         drawIntoCanvas { canvas ->
             val nativeCanvas = canvas.nativeCanvas
 
             // Top-left bright highlight shadow
-            val lightPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
-                color = surfaceColor.toArgb()
-                setShadowLayer(
-                    blurPx,
-                    -offsetPx,
-                    -offsetPx,
-                    lightShadowColor.copy(alpha = lightAlpha).toArgb()
-                )
-            }
+            lightPaint.color = surfaceArgb
+            lightPaint.setShadowLayer(
+                blurPx,
+                -offsetPx,
+                -offsetPx,
+                lightShadowColor.copy(alpha = lightAlpha).toArgb()
+            )
             nativeCanvas.drawRoundRect(0f, 0f, size.width, size.height, radiusPx, radiusPx, lightPaint)
 
-            // Bottom-right cool dark shadow
-            val darkPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
-                color = surfaceColor.toArgb()
-                setShadowLayer(
-                    blurPx,
-                    offsetPx,
-                    offsetPx,
-                    darkShadowColor.copy(alpha = darkAlpha).toArgb()
-                )
-            }
+            // Bottom-right cool ambient shadow
+            darkPaint.color = surfaceArgb
+            darkPaint.setShadowLayer(
+                blurPx,
+                offsetPx,
+                offsetPx,
+                darkShadowColor.copy(alpha = darkAlpha).toArgb()
+            )
             nativeCanvas.drawRoundRect(0f, 0f, size.width, size.height, radiusPx, radiusPx, darkPaint)
         }
 
@@ -71,9 +80,9 @@ fun Modifier.neumorphicRaised(
         drawRoundRect(
             brush = Brush.linearGradient(
                 colors = listOf(
-                    lightShadowColor.copy(alpha = if (isDark) 0.14f else 0.42f),
+                    lightShadowColor.copy(alpha = if (isDark) 0.14f else 0.44f),
                     surfaceColor,
-                    darkShadowColor.copy(alpha = if (isDark) 0.16f else 0.10f)
+                    darkShadowColor.copy(alpha = if (isDark) 0.17f else 0.09f)
                 ),
                 start = Offset.Zero,
                 end = Offset(size.width, size.height)
@@ -81,13 +90,13 @@ fun Modifier.neumorphicRaised(
             cornerRadius = CornerRadius(radiusPx, radiusPx)
         )
 
-        // Crisp subtle top-left rim highlight
+        // Crisp subtle top-left rim highlight fading to soft bottom-right edge
         drawRoundRect(
             brush = Brush.linearGradient(
                 colors = listOf(
-                    lightShadowColor.copy(alpha = if (isDark) 0.25f else 0.75f),
+                    lightShadowColor.copy(alpha = if (isDark) 0.28f else 0.80f),
                     Color.Transparent,
-                    darkShadowColor.copy(alpha = if (isDark) 0.25f else 0.14f)
+                    darkShadowColor.copy(alpha = if (isDark) 0.28f else 0.15f)
                 ),
                 start = Offset.Zero,
                 end = Offset(size.width, size.height)
@@ -100,6 +109,7 @@ fun Modifier.neumorphicRaised(
 
 /**
  * Draws a sculpted circular extruded neumorphic medallion (used for logo frames and icon wells).
+ * Caches native Paint objects across frames to eliminate GC churn during scroll and animations.
  */
 @Composable
 fun Modifier.neumorphicCircleRaised(
@@ -110,8 +120,10 @@ fun Modifier.neumorphicCircleRaised(
     darkShadowColor: Color = NeuTheme.colors.darkShadow
 ): Modifier {
     val isDark = NeuTheme.colors.isDark
-    val lightAlpha = if (isDark) 0.75f else 0.95f
-    val darkAlpha = if (isDark) 0.85f else 0.80f
+    val lightAlpha = if (isDark) 0.72f else 0.96f
+    val darkAlpha = if (isDark) 0.86f else 0.78f
+    val lightPaint = remember { AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG) }
+    val darkPaint = remember { AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG) }
 
     return this.drawBehind {
         val cx = size.width / 2f
@@ -119,39 +131,36 @@ fun Modifier.neumorphicCircleRaised(
         val radius = size.minDimension / 2f
         val offsetPx = offset.toPx()
         val blurPx = blurRadius.toPx()
+        val surfaceArgb = surfaceColor.toArgb()
 
         drawIntoCanvas { canvas ->
             val nativeCanvas = canvas.nativeCanvas
 
-            val lightPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
-                color = surfaceColor.toArgb()
-                setShadowLayer(
-                    blurPx,
-                    -offsetPx,
-                    -offsetPx,
-                    lightShadowColor.copy(alpha = lightAlpha).toArgb()
-                )
-            }
+            lightPaint.color = surfaceArgb
+            lightPaint.setShadowLayer(
+                blurPx,
+                -offsetPx,
+                -offsetPx,
+                lightShadowColor.copy(alpha = lightAlpha).toArgb()
+            )
             nativeCanvas.drawCircle(cx, cy, radius, lightPaint)
 
-            val darkPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
-                color = surfaceColor.toArgb()
-                setShadowLayer(
-                    blurPx,
-                    offsetPx,
-                    offsetPx,
-                    darkShadowColor.copy(alpha = darkAlpha).toArgb()
-                )
-            }
+            darkPaint.color = surfaceArgb
+            darkPaint.setShadowLayer(
+                blurPx,
+                offsetPx,
+                offsetPx,
+                darkShadowColor.copy(alpha = darkAlpha).toArgb()
+            )
             nativeCanvas.drawCircle(cx, cy, radius, darkPaint)
         }
 
         drawCircle(
             brush = Brush.linearGradient(
                 colors = listOf(
-                    lightShadowColor.copy(alpha = if (isDark) 0.16f else 0.45f),
+                    lightShadowColor.copy(alpha = if (isDark) 0.16f else 0.46f),
                     surfaceColor,
-                    darkShadowColor.copy(alpha = if (isDark) 0.18f else 0.12f)
+                    darkShadowColor.copy(alpha = if (isDark) 0.18f else 0.11f)
                 ),
                 start = Offset.Zero,
                 end = Offset(size.width, size.height)
@@ -162,9 +171,9 @@ fun Modifier.neumorphicCircleRaised(
         drawCircle(
             brush = Brush.linearGradient(
                 colors = listOf(
-                    lightShadowColor.copy(alpha = if (isDark) 0.28f else 0.78f),
+                    lightShadowColor.copy(alpha = if (isDark) 0.30f else 0.82f),
                     Color.Transparent,
-                    darkShadowColor.copy(alpha = if (isDark) 0.26f else 0.14f)
+                    darkShadowColor.copy(alpha = if (isDark) 0.28f else 0.15f)
                 ),
                 start = Offset.Zero,
                 end = Offset(size.width, size.height)
@@ -176,7 +185,7 @@ fun Modifier.neumorphicCircleRaised(
 }
 
 /**
- * Draws a soft recessed/pressed neumorphic well (for search inputs, number readouts, and inset slots).
+ * Draws a soft recessed/pressed neumorphic well (for search inputs, segmented tracks, and inset slots).
  */
 @Composable
 fun Modifier.neumorphicInset(
@@ -190,13 +199,13 @@ fun Modifier.neumorphicInset(
     return this.drawWithContent {
         val radiusPx = cornerRadius.toPx()
 
-        // Slight recessed base tone
+        // Slight concave base tone
         drawRoundRect(
             brush = Brush.linearGradient(
                 colors = listOf(
-                    darkShadowColor.copy(alpha = if (isDark) 0.44f else 0.22f),
+                    darkShadowColor.copy(alpha = if (isDark) 0.48f else 0.26f),
                     surfaceColor,
-                    lightShadowColor.copy(alpha = if (isDark) 0.08f else 0.46f)
+                    lightShadowColor.copy(alpha = if (isDark) 0.09f else 0.52f)
                 ),
                 start = Offset.Zero,
                 end = Offset(size.width, size.height)
@@ -211,17 +220,50 @@ fun Modifier.neumorphicInset(
         drawRoundRect(
             brush = Brush.linearGradient(
                 colors = listOf(
-                    darkShadowColor.copy(alpha = if (isDark) 0.68f else 0.52f),
+                    darkShadowColor.copy(alpha = if (isDark) 0.72f else 0.54f),
                     Color.Transparent,
-                    lightShadowColor.copy(alpha = if (isDark) 0.22f else 0.85f)
+                    lightShadowColor.copy(alpha = if (isDark) 0.24f else 0.88f)
                 ),
                 start = Offset.Zero,
                 end = Offset(size.width, size.height)
             ),
-            topLeft = Offset(0.5.dp.toPx(), 0.5.dp.toPx()),
-            size = Size(size.width - 1.dp.toPx(), size.height - 1.dp.toPx()),
+            topLeft = Offset(0.6.dp.toPx(), 0.6.dp.toPx()),
+            size = Size(
+                (size.width - 1.2.dp.toPx()).coerceAtLeast(0f),
+                (size.height - 1.2.dp.toPx()).coerceAtLeast(0f)
+            ),
             cornerRadius = CornerRadius(radiusPx, radiusPx),
             style = Stroke(width = 1.25.dp.toPx())
         )
+    }
+}
+
+/**
+ * Adds a silky spring press-scale micro-interaction to sculpted cards, chips, and icon buttons.
+ * Uses graphicsLayer so press feedback never triggers relayouts and automatically honors
+ * system "Remove animations" accessibility settings.
+ */
+@Composable
+fun Modifier.neuPressScale(
+    interactionSource: InteractionSource,
+    pressedScale: Float = 0.968f
+): Modifier {
+    val reduceMotion = rememberReduceMotion()
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed && !reduceMotion) pressedScale else 1f,
+        animationSpec = if (reduceMotion) {
+            tween(0)
+        } else {
+            spring(
+                dampingRatio = 0.72f,
+                stiffness = Spring.StiffnessMediumLow
+            )
+        },
+        label = "neu_press_scale"
+    )
+    return this.graphicsLayer {
+        scaleX = scale
+        scaleY = scale
     }
 }

@@ -85,10 +85,8 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -101,7 +99,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.BibleBook
 import com.example.data.BibleRepository
@@ -188,11 +185,6 @@ internal fun BibleChapterReaderView(
         BibleReaderTone.NIGHT -> gold
     }
 
-    val readerPreview = if (LocalInspectionMode.current) {
-        painterResource(id = R.drawable.img_open_bible)
-    } else {
-        null
-    }
     val totalChapters = book.chapterCountFor(translation)
 
     // UI overlays & reader tools
@@ -415,329 +407,353 @@ internal fun BibleChapterReaderView(
                 enter = fadeIn() + slideInVertically { -it },
                 exit = fadeOut() + slideOutVertically { -it }
             ) {
-                Box(
+                val isReaderDark = tone == BibleReaderTone.NIGHT || (tone == BibleReaderTone.DEFAULT && NeuTheme.colors.isDark)
+                val controlSurface = when (tone) {
+                    BibleReaderTone.SEPIA -> Color(0xFFEDE2CB)
+                    BibleReaderTone.NIGHT -> Color.White.copy(alpha = 0.08f)
+                    BibleReaderTone.DEFAULT -> if (NeuTheme.colors.isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.85f)
+                }
+                val controlBorder = when (tone) {
+                    BibleReaderTone.SEPIA -> Color(0xFFCCBA98)
+                    BibleReaderTone.NIGHT -> Color.White.copy(alpha = 0.14f)
+                    BibleReaderTone.DEFAULT -> if (NeuTheme.colors.isDark) Color.White.copy(alpha = 0.14f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f)
+                }
+                val activeFill = when (tone) {
+                    BibleReaderTone.SEPIA -> Color(0xFF0E6029)
+                    BibleReaderTone.NIGHT -> gold
+                    BibleReaderTone.DEFAULT -> MaterialTheme.colorScheme.primary
+                }
+                val activeFg = when (tone) {
+                    BibleReaderTone.SEPIA -> Color.White
+                    BibleReaderTone.NIGHT -> Color(0xFF0A2411)
+                    BibleReaderTone.DEFAULT -> MaterialTheme.colorScheme.onPrimary
+                }
+
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp))
-                        .background(NeuTheme.colors.canopyDark)
-                        .border(
-                            width = 0.75.dp,
-                            brush = Brush.verticalGradient(
-                                colors = listOf(Color.Transparent, gold.copy(alpha = 0.38f))
-                            ),
-                            shape = RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp)
-                        )
+                        .background(pageBg)
+                        .windowInsetsPadding(WindowInsets.statusBars)
                 ) {
-                    AsyncImage(
-                        model = R.drawable.img_open_bible,
-                        contentDescription = null,
-                        placeholder = readerPreview,
-                        error = readerPreview,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.matchParentSize()
-                    )
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    colors = listOf(Color(0xDC031D0D), Color(0xF0062E14))
-                                )
-                            )
-                    )
-                    Column(
+                    // Top bar: Back | Book & Chapter (Quick Jump) | EN/SN Toggle
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .windowInsetsPadding(WindowInsets.statusBars)
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        // Top bar: Back | Book & Chapter (Quick Jump) | EN/SN Toggle
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        IconButton(
+                            onClick = {
+                                haptics.lightTap()
+                                isAutoScrolling = false
+                                onBack()
+                            },
+                            modifier = Modifier.testTag("bible_reader_back_button")
                         ) {
-                            IconButton(
-                                onClick = {
-                                    haptics.lightTap()
-                                    isAutoScrolling = false
-                                    onBack()
-                                },
-                                modifier = Modifier.testTag("bible_reader_back_button")
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(controlSurface)
+                                    .border(0.85.dp, controlBorder, CircleShape),
+                                contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                     contentDescription = stringResource(R.string.navigate_back),
-                                    tint = Color.White
+                                    tint = inkPrimary,
+                                    modifier = Modifier.size(19.dp)
                                 )
                             }
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable {
-                                        haptics.lightTap()
-                                        jumpSheetInitialTab = 1
-                                        showJumpSheet = true
-                                    }
-                                    .padding(horizontal = 4.dp, vertical = 2.dp)
-                                    .testTag("bible_reader_title_jump"),
-                                verticalArrangement = Arrangement.Center
+                        }
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    haptics.lightTap()
+                                    jumpSheetInitialTab = 1
+                                    showJumpSheet = true
+                                }
+                                .padding(horizontal = 4.dp, vertical = 2.dp)
+                                .testTag("bible_reader_title_jump"),
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                Text(
+                                    text = "${book.nameFor(translation)} $chapter",
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontFamily = PlayfairDisplayFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 20.sp
+                                    ),
+                                    color = inkPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Icon(
+                                    imageVector = Icons.Filled.GridView,
+                                    contentDescription = stringResource(R.string.bible_jump_title),
+                                    tint = accentGold,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                            Text(
+                                text = "${translation.shortLabel} · Ch. $chapter of $totalChapters",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = LoraFontFamily,
+                                    fontStyle = FontStyle.Italic
+                                ),
+                                color = inkMuted
+                            )
+                        }
+
+                        // Compact EN / SN live translation toggle
+                        Row(
+                            modifier = Modifier
+                                .padding(end = 2.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(controlSurface)
+                                .border(0.85.dp, controlBorder, RoundedCornerShape(12.dp))
+                                .padding(3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            BibleTranslation.entries.forEach { tr ->
+                                val active = translation == tr
+                                Box(
+                                    modifier = Modifier
+                                        .heightIn(min = 38.dp)
+                                        .clip(RoundedCornerShape(9.dp))
+                                        .background(if (active) activeFill else Color.Transparent)
+                                        .clickable {
+                                            if (!active) {
+                                                haptics.lightTap()
+                                                onSwitchTranslation(tr)
+                                            }
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                                        .testTag("bible_reader_lang_${tr.code}"),
+                                    contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = "${book.nameFor(translation)} $chapter",
-                                        style = MaterialTheme.typography.titleLarge.copy(
-                                            fontFamily = PlayfairDisplayFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 20.sp
+                                        text = tr.code.uppercase(),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = FontWeight.ExtraBold
                                         ),
-                                        color = Color.White,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        color = if (active) activeFg else inkMuted
                                     )
-                                    Icon(
-                                        imageVector = Icons.Filled.GridView,
-                                        contentDescription = stringResource(R.string.bible_jump_title),
-                                        tint = gold,
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                }
-                                Text(
-                                    text = "${translation.shortLabel} · Ch. $chapter of $totalChapters",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = gold
-                                )
-                            }
-
-                            // Compact EN / SN live translation toggle right in the reader
-                            Row(
-                                modifier = Modifier
-                                    .padding(end = 4.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(Color.Black.copy(alpha = 0.34f))
-                                    .border(0.75.dp, gold.copy(alpha = 0.36f), RoundedCornerShape(12.dp))
-                                    .padding(3.dp),
-                                horizontalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                BibleTranslation.entries.forEach { tr ->
-                                    val active = translation == tr
-                                    Box(
-                                        modifier = Modifier
-                                            .heightIn(min = 36.dp)
-                                            .clip(RoundedCornerShape(9.dp))
-                                            .background(if (active) gold else Color.Transparent)
-                                            .clickable {
-                                                if (!active) {
-                                                    haptics.lightTap()
-                                                    onSwitchTranslation(tr)
-                                                }
-                                            }
-                                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                                            .testTag("bible_reader_lang_${tr.code}"),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = tr.code.uppercase(),
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontWeight = FontWeight.ExtraBold
-                                            ),
-                                            color = if (active) Color(0xFF0A2411) else Color.White
-                                        )
-                                    }
                                 }
                             }
                         }
+                    }
 
-                        // Compact Reader Toolbar: Auto-Scroll | Jump | Find | Fullscreen | Aa
+                    // Clean Reader Toolbar: Auto-Scroll | Find | Fullscreen | Aa
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp)
+                            .padding(bottom = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        ReaderToolbarPill(
+                            icon = if (isAutoScrolling) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            label = stringResource(R.string.bible_auto_scroll),
+                            active = showAutoScrollBar || isAutoScrolling,
+                            activeFill = activeFill,
+                            activeFg = activeFg,
+                            surface = controlSurface,
+                            border = controlBorder,
+                            ink = inkPrimary,
+                            onClick = {
+                                haptics.lightTap()
+                                if (!showAutoScrollBar) {
+                                    showAutoScrollBar = true
+                                    isAutoScrolling = true
+                                } else {
+                                    isAutoScrolling = !isAutoScrolling
+                                }
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("bible_toolbar_autoscroll")
+                        )
+                        ReaderToolbarIcon(
+                            icon = Icons.Filled.Search,
+                            contentDescription = stringResource(R.string.bible_find_in_chapter),
+                            active = showChapterSearch,
+                            activeFill = activeFill,
+                            activeFg = activeFg,
+                            surface = controlSurface,
+                            border = controlBorder,
+                            ink = inkPrimary,
+                            onClick = {
+                                haptics.lightTap()
+                                showChapterSearch = !showChapterSearch
+                                if (!showChapterSearch) chapterQuery = ""
+                            },
+                            testTag = "bible_toolbar_find"
+                        )
+                        ReaderToolbarIcon(
+                            icon = Icons.Filled.OpenInFull,
+                            contentDescription = stringResource(R.string.bible_fullscreen_enter),
+                            active = false,
+                            activeFill = activeFill,
+                            activeFg = activeFg,
+                            surface = controlSurface,
+                            border = controlBorder,
+                            ink = inkPrimary,
+                            onClick = {
+                                haptics.lightTap()
+                                showFullScreenChrome = true
+                                onFullScreenChange(true)
+                            },
+                            testTag = "bible_toolbar_fullscreen"
+                        )
+                        ReaderToolbarIcon(
+                            icon = Icons.Filled.FormatSize,
+                            contentDescription = stringResource(R.string.bible_reading_settings),
+                            active = showSettingsSheet,
+                            activeFill = activeFill,
+                            activeFg = activeFg,
+                            surface = controlSurface,
+                            border = controlBorder,
+                            ink = inkPrimary,
+                            onClick = {
+                                haptics.lightTap()
+                                showSettingsSheet = true
+                            },
+                            testTag = "bible_toolbar_settings"
+                        )
+                    }
+
+                    // Inline Find-in-Chapter Bar
+                    AnimatedVisibility(visible = showChapterSearch) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 12.dp)
-                                .padding(bottom = 10.dp),
+                                .padding(bottom = 10.dp)
+                                .height(48.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(controlSurface)
+                                .border(0.85.dp, controlBorder, RoundedCornerShape(14.dp))
+                                .padding(horizontal = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            ReaderToolbarPill(
-                                icon = if (isAutoScrolling) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                label = stringResource(R.string.bible_auto_scroll),
-                                active = showAutoScrollBar || isAutoScrolling,
-                                gold = gold,
-                                onClick = {
-                                    haptics.lightTap()
-                                    if (!showAutoScrollBar) {
-                                        showAutoScrollBar = true
-                                        isAutoScrolling = true
-                                    } else {
-                                        isAutoScrolling = !isAutoScrolling
-                                    }
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("bible_toolbar_autoscroll")
+                            Icon(
+                                imageVector = Icons.Filled.Search,
+                                contentDescription = null,
+                                tint = accentGold,
+                                modifier = Modifier.size(18.dp)
                             )
-                            ReaderToolbarIcon(
-                                icon = Icons.Filled.Search,
-                                contentDescription = stringResource(R.string.bible_find_in_chapter),
-                                active = showChapterSearch,
-                                gold = gold,
-                                onClick = {
-                                    haptics.lightTap()
-                                    showChapterSearch = !showChapterSearch
-                                    if (!showChapterSearch) chapterQuery = ""
-                                },
-                                testTag = "bible_toolbar_find"
-                            )
-                            ReaderToolbarIcon(
-                                icon = Icons.Filled.OpenInFull,
-                                contentDescription = stringResource(R.string.bible_fullscreen_enter),
-                                active = false,
-                                gold = gold,
-                                onClick = {
-                                    haptics.lightTap()
-                                    showFullScreenChrome = true
-                                    onFullScreenChange(true)
-                                },
-                                testTag = "bible_toolbar_fullscreen"
-                            )
-                            ReaderToolbarIcon(
-                                icon = Icons.Filled.FormatSize,
-                                contentDescription = stringResource(R.string.bible_reading_settings),
-                                active = showSettingsSheet,
-                                gold = gold,
-                                onClick = {
-                                    haptics.lightTap()
-                                    showSettingsSheet = true
-                                },
-                                testTag = "bible_toolbar_settings"
-                            )
-                        }
-
-                        // Inline Find-in-Chapter Bar
-                        AnimatedVisibility(visible = showChapterSearch) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp)
-                                    .padding(bottom = 10.dp)
-                                    .height(48.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(Color.Black.copy(alpha = 0.36f))
-                                    .border(0.75.dp, gold.copy(alpha = 0.38f), RoundedCornerShape(14.dp))
-                                    .padding(horizontal = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Search,
-                                    contentDescription = null,
-                                    tint = gold,
-                                    modifier = Modifier.size(18.dp)
+                            Box(modifier = Modifier.weight(1f)) {
+                                if (chapterQuery.isEmpty()) {
+                                    Text(
+                                        text = stringResource(R.string.bible_find_hint),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = inkMuted.copy(alpha = 0.72f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                BasicTextField(
+                                    value = chapterQuery,
+                                    onValueChange = { chapterQuery = it },
+                                    singleLine = true,
+                                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = inkPrimary),
+                                    cursorBrush = SolidColor(activeFill),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("bible_find_input")
                                 )
-                                Box(modifier = Modifier.weight(1f)) {
-                                    if (chapterQuery.isEmpty()) {
-                                        Text(
-                                            text = stringResource(R.string.bible_find_hint),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = Color.White.copy(alpha = 0.62f),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                            }
+                            if (chapterQuery.trim().length >= 2) {
+                                Text(
+                                    text = if (matchingVerseNumbers.isEmpty()) {
+                                        stringResource(R.string.bible_find_no_matches)
+                                    } else {
+                                        stringResource(
+                                            R.string.bible_find_matches,
+                                            activeMatchCursor + 1,
+                                            matchingVerseNumbers.size
+                                        )
+                                    },
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = accentGold,
+                                    maxLines = 1
+                                )
+                                if (matchingVerseNumbers.isNotEmpty()) {
+                                    IconButton(
+                                        onClick = {
+                                            val prev = (activeMatchCursor - 1 + matchingVerseNumbers.size) % matchingVerseNumbers.size
+                                            activeMatchCursor = prev
+                                            scrollToVerse(matchingVerseNumbers[prev])
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.KeyboardArrowUp,
+                                            contentDescription = "Previous match",
+                                            tint = inkPrimary
                                         )
                                     }
-                                    BasicTextField(
-                                        value = chapterQuery,
-                                        onValueChange = { chapterQuery = it },
-                                        singleLine = true,
-                                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
-                                        cursorBrush = SolidColor(gold),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .testTag("bible_find_input")
-                                    )
-                                }
-                                if (chapterQuery.trim().length >= 2) {
-                                    Text(
-                                        text = if (matchingVerseNumbers.isEmpty()) {
-                                            stringResource(R.string.bible_find_no_matches)
-                                        } else {
-                                            stringResource(
-                                                R.string.bible_find_matches,
-                                                activeMatchCursor + 1,
-                                                matchingVerseNumbers.size
-                                            )
-                                        },
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = gold,
-                                        maxLines = 1
-                                    )
-                                    if (matchingVerseNumbers.isNotEmpty()) {
-                                        IconButton(
-                                            onClick = {
-                                                val prev = (activeMatchCursor - 1 + matchingVerseNumbers.size) % matchingVerseNumbers.size
-                                                activeMatchCursor = prev
-                                                scrollToVerse(matchingVerseNumbers[prev])
-                                            }
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.KeyboardArrowUp,
-                                                contentDescription = "Previous match",
-                                                tint = Color.White
-                                            )
+                                    IconButton(
+                                        onClick = {
+                                            val next = (activeMatchCursor + 1) % matchingVerseNumbers.size
+                                            activeMatchCursor = next
+                                            scrollToVerse(matchingVerseNumbers[next])
                                         }
-                                        IconButton(
-                                            onClick = {
-                                                val next = (activeMatchCursor + 1) % matchingVerseNumbers.size
-                                                activeMatchCursor = next
-                                                scrollToVerse(matchingVerseNumbers[next])
-                                            }
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.KeyboardArrowDown,
-                                                contentDescription = "Next match",
-                                                tint = Color.White
-                                            )
-                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.KeyboardArrowDown,
+                                            contentDescription = "Next match",
+                                            tint = inkPrimary
+                                        )
                                     }
-                                }
-                                IconButton(
-                                    onClick = {
-                                        showChapterSearch = false
-                                        chapterQuery = ""
-                                    }
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Close,
-                                        contentDescription = stringResource(R.string.clear),
-                                        tint = Color.White.copy(alpha = 0.8f),
-                                        modifier = Modifier.size(18.dp)
-                                    )
                                 }
                             }
+                            IconButton(
+                                onClick = {
+                                    showChapterSearch = false
+                                    chapterQuery = ""
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = stringResource(R.string.clear),
+                                    tint = inkMuted,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
+                    }
 
-                        // Chapter Reading Progress Hairline
+                    // Chapter Reading Progress Hairline
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(2.5.dp)
+                            .background(
+                                if (isReaderDark) Color.White.copy(alpha = 0.08f)
+                                else controlBorder.copy(alpha = 0.55f)
+                            )
+                    ) {
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .height(3.dp)
-                                .background(Color.White.copy(alpha = 0.12f))
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(readProgress)
-                                    .height(3.dp)
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            colors = listOf(Color(0xFF28B857), gold)
-                                        )
+                                .fillMaxWidth(readProgress)
+                                .height(2.5.dp)
+                                .background(
+                                    Brush.horizontalGradient(
+                                        colors = listOf(Color(0xFF28B857), gold)
                                     )
-                            )
-                        }
+                                )
+                        )
                     }
                 }
             }
@@ -1344,7 +1360,11 @@ private fun ReaderToolbarPill(
     icon: ImageVector,
     label: String,
     active: Boolean,
-    gold: Color,
+    activeFill: Color,
+    activeFg: Color,
+    surface: Color,
+    border: Color,
+    ink: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -1352,10 +1372,10 @@ private fun ReaderToolbarPill(
         modifier = modifier
             .height(48.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(if (active) gold else Color.White.copy(alpha = 0.14f))
+            .background(if (active) activeFill else surface)
             .border(
-                width = 0.75.dp,
-                color = if (active) gold else Color.White.copy(alpha = 0.24f),
+                width = 0.85.dp,
+                color = if (active) activeFill else border,
                 shape = RoundedCornerShape(14.dp)
             )
             .clickable(onClick = onClick)
@@ -1366,7 +1386,7 @@ private fun ReaderToolbarPill(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (active) Color(0xFF0A2411) else gold,
+            tint = if (active) activeFg else ink,
             modifier = Modifier.size(18.dp)
         )
         Spacer(modifier = Modifier.width(6.dp))
@@ -1376,7 +1396,7 @@ private fun ReaderToolbarPill(
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.5.sp
             ),
-            color = if (active) Color(0xFF0A2411) else Color.White,
+            color = if (active) activeFg else ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -1388,7 +1408,11 @@ private fun ReaderToolbarIcon(
     icon: ImageVector,
     contentDescription: String,
     active: Boolean,
-    gold: Color,
+    activeFill: Color,
+    activeFg: Color,
+    surface: Color,
+    border: Color,
+    ink: Color,
     onClick: () -> Unit,
     testTag: String
 ) {
@@ -1396,10 +1420,10 @@ private fun ReaderToolbarIcon(
         modifier = Modifier
             .size(48.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(if (active) gold else Color.White.copy(alpha = 0.14f))
+            .background(if (active) activeFill else surface)
             .border(
-                width = 0.75.dp,
-                color = if (active) gold else Color.White.copy(alpha = 0.24f),
+                width = 0.85.dp,
+                color = if (active) activeFill else border,
                 shape = RoundedCornerShape(14.dp)
             )
             .clickable(onClick = onClick)
@@ -1409,7 +1433,7 @@ private fun ReaderToolbarIcon(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = if (active) Color(0xFF0A2411) else Color.White,
+            tint = if (active) activeFg else ink,
             modifier = Modifier.size(20.dp)
         )
     }

@@ -67,9 +67,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -77,7 +75,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.BibleBook
 import com.example.data.BibleBookmarkEntry
@@ -86,6 +83,9 @@ import com.example.data.BibleSearchResult
 import com.example.data.BibleTranslation
 import com.example.data.BibleVerse
 import com.example.data.UserPreferences
+import com.example.ui.components.EditorialBadgePill
+import com.example.ui.components.EditorialSegmentedTabs
+import com.example.ui.components.EditorialSubScreenHeader
 import com.example.ui.components.WorshipSticker
 import com.example.ui.navigation.lightTap
 import com.example.ui.theme.LoraFontFamily
@@ -432,177 +432,43 @@ fun BibleScreen(
                         ),
                         verticalArrangement = Arrangement.spacedBy(13.dp)
                     ) {
-                        // Golden Open Bible Hero Banner
+                        // Clean, photo-free sanctuary editorial header
                         item(key = "bible_hero") {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
-                                    .background(NeuTheme.colors.canopyDark)
-                                    .border(
-                                        width = 0.75.dp,
-                                        brush = Brush.verticalGradient(
-                                            colors = listOf(Color.Transparent, gold.copy(alpha = 0.38f))
-                                        ),
-                                        shape = RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp)
-                                    )
-                            ) {
-                                val openBiblePreview = if (LocalInspectionMode.current) {
-                                    painterResource(id = R.drawable.img_open_bible)
-                                } else {
-                                    null
-                                }
-                                AsyncImage(
-                                    model = R.drawable.img_open_bible,
-                                    contentDescription = null,
-                                    placeholder = openBiblePreview,
-                                    error = openBiblePreview,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.matchParentSize()
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .matchParentSize()
-                                        .background(
-                                            Brush.verticalGradient(
-                                                colors = listOf(
-                                                    Color(0xD2031D0D),
-                                                    Color(0x96062E14),
-                                                    Color(0xD8042210),
-                                                    Color(0xF503180B)
-                                                )
-                                            )
-                                        )
-                                )
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .windowInsetsPadding(WindowInsets.statusBars)
-                                        .padding(horizontal = 18.dp)
-                                        .padding(top = 8.dp, bottom = 22.dp)
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        IconButton(
-                                            onClick = {
-                                                haptics.lightTap()
-                                                onBackToHome()
-                                            },
-                                            modifier = Modifier.testTag("bible_back_home_button")
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                                contentDescription = stringResource(R.string.navigate_back),
-                                                tint = Color.White
-                                            )
-                                        }
-                                        Text(
-                                            text = stringResource(R.string.bible_title),
-                                            style = MaterialTheme.typography.headlineSmall.copy(
-                                                fontFamily = PlayfairDisplayFontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 24.sp
-                                            ),
-                                            color = Color.White,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(999.dp))
-                                                .background(Color.Black.copy(alpha = 0.30f))
-                                                .border(
-                                                    width = 0.75.dp,
-                                                    color = gold.copy(alpha = 0.45f),
-                                                    shape = RoundedCornerShape(999.dp)
-                                                )
-                                                .padding(horizontal = 10.dp, vertical = 5.dp)
-                                        ) {
-                                            Text(
-                                                text = "66 BOOKS · OFFLINE",
-                                                style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontSize = 9.5.sp,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    letterSpacing = 0.8.sp
-                                                ),
-                                                color = gold,
-                                                maxLines = 1
-                                            )
-                                        }
+                            EditorialSubScreenHeader(
+                                eyebrow = stringResource(R.string.app_name),
+                                title = stringResource(R.string.bible_title),
+                                subtitle = stringResource(
+                                    if (selectedTranslation == BibleTranslation.ENGLISH) {
+                                        R.string.bible_subtitle_en
+                                    } else {
+                                        R.string.bible_subtitle_sn
                                     }
-
-                                    Spacer(modifier = Modifier.height(8.dp))
-
-                                    Text(
-                                        text = stringResource(R.string.bible_hero_headline),
-                                        style = MaterialTheme.typography.headlineMedium.copy(
-                                            fontFamily = PlayfairDisplayFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 26.sp,
-                                            lineHeight = 31.sp
-                                        ),
-                                        color = Color.White,
-                                        modifier = Modifier.padding(horizontal = 8.dp)
+                                ),
+                                onBack = onBackToHome,
+                                backTestTag = "bible_back_home_button",
+                                trailing = {
+                                    EditorialBadgePill(
+                                        text = "66 Books",
+                                        goldTone = true,
+                                        modifier = Modifier.padding(end = 10.dp)
                                     )
-                                    Text(
-                                        text = stringResource(
-                                            if (selectedTranslation == BibleTranslation.ENGLISH) {
-                                                R.string.bible_subtitle_en
-                                            } else {
-                                                R.string.bible_subtitle_sn
-                                            }
-                                        ),
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontFamily = LoraFontFamily,
-                                            fontStyle = FontStyle.Italic
-                                        ),
-                                        color = gold,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                },
+                                belowBar = {
+                                    EditorialSegmentedTabs(
+                                        items = BibleTranslation.entries,
+                                        selectedItem = selectedTranslation,
+                                        labelFor = { it.shortLabel },
+                                        testTagFor = { "bible_lang_${it.code}" },
+                                        onSelect = { tr ->
+                                            haptics.lightTap()
+                                            selectedTranslation = tr
+                                            pickerBook = null
+                                            readingBook = null
+                                        },
+                                        modifier = Modifier.padding(horizontal = 18.dp)
                                     )
-
-                                    Spacer(modifier = Modifier.height(12.dp))
-
-                                    // Separate translation toggle (strictly separate datasets)
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(16.dp))
-                                            .background(Color.Black.copy(alpha = 0.34f))
-                                            .border(
-                                                width = 0.8.dp,
-                                                color = gold.copy(alpha = 0.32f),
-                                                shape = RoundedCornerShape(16.dp)
-                                            )
-                                            .padding(4.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        BibleTranslation.entries.forEach { tr ->
-                                            val isSelected = selectedTranslation == tr
-                                            Box(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .height(48.dp)
-                                                    .clip(RoundedCornerShape(13.dp))
-                                                    .background(if (isSelected) gold else Color.Transparent)
-                                                    .clickable {
-                                                        haptics.lightTap()
-                                                        selectedTranslation = tr
-                                                        pickerBook = null
-                                                        readingBook = null
-                                                    }
-                                                    .testTag("bible_lang_${tr.code}"),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Text(
-                                                    text = tr.shortLabel,
-                                                    style = MaterialTheme.typography.labelLarge.copy(
-                                                        fontWeight = FontWeight.Bold
-                                                    ),
-                                                    color = if (isSelected) Color(0xFF0A2411) else Color.White
-                                                )
-                                            }
-                                        }
-                                    }
                                 }
-                            }
+                            )
                         }
 
                         // Glowing Verse of the Day lantern sticker card loaded live from the full Bible
@@ -1223,13 +1089,7 @@ private fun BibleChapterPickerView(
     onSelectChapter: (Int) -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
-    val gold = NeuTheme.colors.goldHighlight
     val chapterCount = book.chapterCountFor(translation)
-    val openBiblePreview = if (LocalInspectionMode.current) {
-        painterResource(id = R.drawable.img_open_bible)
-    } else {
-        null
-    }
 
     LazyColumn(
         modifier = Modifier
@@ -1239,85 +1099,20 @@ private fun BibleChapterPickerView(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item(key = "picker_header") {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
-                    .background(NeuTheme.colors.canopyDark)
-                    .border(
-                        width = 0.75.dp,
-                        brush = Brush.verticalGradient(
-                            colors = listOf(Color.Transparent, gold.copy(alpha = 0.38f))
-                        ),
-                        shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
-                    )
-            ) {
-                AsyncImage(
-                    model = R.drawable.img_open_bible,
-                    contentDescription = null,
-                    placeholder = openBiblePreview,
-                    error = openBiblePreview,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.matchParentSize()
-                )
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color(0xD2031D0D),
-                                    Color(0xA6062E14),
-                                    Color(0xE8042210)
-                                )
-                            )
-                        )
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .windowInsetsPadding(WindowInsets.statusBars)
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                        .padding(bottom = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(
-                        onClick = {
-                            haptics.lightTap()
-                            onBack()
-                        },
-                        modifier = Modifier.testTag("bible_picker_back")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.navigate_back),
-                            tint = Color.White
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = book.nameFor(translation),
-                            style = MaterialTheme.typography.headlineSmall.copy(
-                                fontFamily = PlayfairDisplayFontFamily,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "${translation.shortLabel} · $chapterCount ${if (chapterCount == 1) "chapter" else "chapters"}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = gold
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
+            EditorialSubScreenHeader(
+                eyebrow = translation.shortLabel,
+                title = book.nameFor(translation),
+                subtitle = "$chapterCount ${if (chapterCount == 1) "chapter" else "chapters"}",
+                onBack = onBack,
+                backTestTag = "bible_picker_back",
+                trailing = {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = NeuTheme.colors.limeAccent,
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
+                            .padding(end = 10.dp)
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable {
                                 haptics.lightTap()
                                 onSelectChapter(1)
@@ -1330,14 +1125,14 @@ private fun BibleChapterPickerView(
                         ) {
                             Text(
                                 text = stringResource(R.string.bible_start_reading),
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                color = NeuTheme.colors.limeInk,
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onPrimary,
                                 maxLines = 1
                             )
                         }
                     }
                 }
-            }
+            )
         }
 
         item(key = "picker_grid") {

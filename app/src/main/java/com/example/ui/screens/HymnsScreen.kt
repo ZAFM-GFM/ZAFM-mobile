@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
@@ -13,6 +14,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,10 +38,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Dialpad
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.FilterList
@@ -48,17 +48,15 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SortByAlpha
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -75,6 +73,8 @@ import com.example.R
 import com.example.model.HymnBookContent
 import com.example.model.SortMode
 import com.example.ui.HymnUiState
+import com.example.ui.components.EditorialIconButton
+import com.example.ui.components.EditorialSubScreenHeader
 import com.example.ui.components.HymnListRowCard
 import com.example.ui.components.WorshipSticker
 import com.example.ui.navigation.BottomSearchDock
@@ -82,6 +82,7 @@ import com.example.ui.navigation.lightTap
 import com.example.ui.navigation.rememberReduceMotion
 import com.example.ui.theme.NeuTheme
 import com.example.ui.theme.PlayfairDisplayFontFamily
+import com.example.ui.theme.neuPressScale
 import com.example.ui.theme.neumorphicRaised
 
 @Composable
@@ -168,213 +169,139 @@ fun HymnsScreen(
             .background(surfaceColor)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            val gold = NeuTheme.colors.goldHighlight
             val audioTrackCount = uiState.allHymns.count { it.hasAudio }
+            val isDark = NeuTheme.colors.isDark
 
-            // Clean crisp deep emerald canopy header with subtle gold radial glow
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp))
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color(0xFF0E6A2C),
-                                NeuTheme.colors.brandStart,
-                                NeuTheme.colors.brandEnd
-                            )
-                        )
-                    )
-                    .drawBehind {
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    gold.copy(alpha = 0.16f),
-                                    Color.Transparent
-                                ),
-                                center = Offset(size.width * 0.9f, size.height * 0.15f),
-                                radius = size.width * 0.55f
-                            ),
-                            radius = size.width * 0.55f,
-                            center = Offset(size.width * 0.9f, size.height * 0.15f)
-                        )
-                    }
-                    .border(
-                        width = 0.75.dp,
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color.Transparent,
-                                gold.copy(alpha = 0.38f)
-                            )
-                        ),
-                        shape = RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp)
-                    )
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(top = 6.dp, bottom = 14.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(
-                        onClick = {
-                            haptics.lightTap()
-                            onBackToHome()
-                        },
-                        modifier = Modifier.testTag("hymns_back_home_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.navigate_back),
-                            tint = Color.White
-                        )
-                    }
-                    WorshipSticker(
-                        drawableRes = R.drawable.img_sticker_hymnal_dove,
-                        contentDescription = null,
-                        size = 38.dp,
-                        imageScale = 1.24f
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.nav_hymns),
-                            style = MaterialTheme.typography.headlineSmall.copy(
-                                fontFamily = PlayfairDisplayFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 23.sp
-                            ),
-                            color = Color.White,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = if (audioTrackCount > 0) {
-                                "${uiState.allHymns.size} hymns · $audioTrackCount offline audio"
-                            } else {
-                                "${uiState.allHymns.size} Shona hymns"
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = gold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    IconButton(
+            // Clean, sticker-free sanctuary editorial header
+            EditorialSubScreenHeader(
+                eyebrow = stringResource(R.string.church_motto),
+                title = stringResource(R.string.nav_hymns),
+                subtitle = if (audioTrackCount > 0) {
+                    "${uiState.allHymns.size} hymns · $audioTrackCount offline audio"
+                } else {
+                    "${uiState.allHymns.size} Shona hymns"
+                },
+                onBack = onBackToHome,
+                backTestTag = "hymns_back_home_button",
+                trailing = {
+                    EditorialIconButton(
+                        icon = Icons.Filled.Dialpad,
+                        contentDescription = stringResource(R.string.jump_to_number),
                         onClick = {
                             haptics.lightTap()
                             onOpenJumpDialog()
                         },
-                        modifier = Modifier.testTag("hymns_header_jump_button")
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.14f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Dialpad,
-                                contentDescription = stringResource(R.string.jump_to_number),
-                                tint = Color.White,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-                    }
-                    IconButton(
+                        testTag = "hymns_header_jump_button"
+                    )
+                    EditorialIconButton(
+                        icon = Icons.Filled.Search,
+                        contentDescription = stringResource(R.string.search_hymns_desc),
+                        isActive = uiState.isBottomSearchVisible,
                         onClick = {
                             haptics.lightTap()
                             onSetBottomSearchVisible(!uiState.isBottomSearchVisible)
                         },
-                        modifier = Modifier.testTag("hymns_header_search_button")
+                        testTag = "hymns_header_search_button"
+                    )
+                },
+                belowBar = {
+                    // Soft sculpted neumorphic category chips on the editorial canvas
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 2.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (uiState.isBottomSearchVisible) {
-                                        NeuTheme.colors.limeAccent
-                                    } else {
-                                        Color.White.copy(alpha = 0.14f)
-                                    }
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Search,
-                                contentDescription = stringResource(R.string.search_hymns_desc),
-                                tint = if (uiState.isBottomSearchVisible) NeuTheme.colors.limeInk else Color.White,
-                                modifier = Modifier.size(20.dp)
+                        items(HymnBookContent.categories, key = { it }) { category ->
+                            val selected = uiState.selectedCategory == category
+                            val chipInteraction = remember { MutableInteractionSource() }
+                            val chipBg by animateColorAsState(
+                                targetValue = if (selected) MaterialTheme.colorScheme.primary else NeuTheme.colors.surface,
+                                animationSpec = tween(if (reduceMotion) 0 else 180),
+                                label = "hymn_chip_bg_$category"
                             )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                // Category filter chips tucked cleanly inside the emerald header curve
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp)
-                ) {
-                    items(HymnBookContent.categories, key = { it }) { category ->
-                        val selected = uiState.selectedCategory == category
-                        val lime = NeuTheme.colors.limeAccent
-                        val limeInk = NeuTheme.colors.limeInk
-                        Box(
-                            modifier = Modifier
-                                .height(48.dp)
-                                .padding(vertical = 5.dp)
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(
-                                    if (selected) {
-                                        lime
-                                    } else {
-                                        Color.White.copy(alpha = 0.14f)
+                            val chipFg by animateColorAsState(
+                                targetValue = if (selected) {
+                                    MaterialTheme.colorScheme.onPrimary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                                animationSpec = tween(if (reduceMotion) 0 else 180),
+                                label = "hymn_chip_fg_$category"
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .padding(vertical = 5.dp)
+                                    .neuPressScale(chipInteraction, pressedScale = 0.94f)
+                                    .neumorphicRaised(
+                                        cornerRadius = 999.dp,
+                                        offset = if (selected) 2.5.dp else 2.dp,
+                                        blurRadius = if (selected) 6.dp else 5.dp,
+                                        surfaceColor = chipBg
+                                    )
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(
+                                        if (selected) {
+                                            Brush.verticalGradient(
+                                                colors = listOf(
+                                                    Color(0xFF168A39),
+                                                    NeuTheme.colors.brandStart,
+                                                    NeuTheme.colors.brandEnd
+                                                )
+                                            )
+                                        } else {
+                                            Brush.verticalGradient(listOf(chipBg, chipBg))
+                                        }
+                                    )
+                                    .border(
+                                        width = if (selected) 0.8.dp else 0.6.dp,
+                                        color = if (selected) {
+                                            NeuTheme.colors.goldHighlight.copy(alpha = 0.50f)
+                                        } else {
+                                            Color.Transparent
+                                        },
+                                        shape = RoundedCornerShape(999.dp)
+                                    )
+                                    .clickable(
+                                        interactionSource = chipInteraction,
+                                        indication = null
+                                    ) {
+                                        haptics.lightTap()
+                                        onCategorySelected(category)
                                     }
-                                )
-                                .border(
-                                    width = if (selected) 0.dp else 0.85.dp,
-                                    color = if (selected) Color.Transparent else Color.White.copy(alpha = 0.28f),
-                                    shape = RoundedCornerShape(20.dp)
-                                )
-                                .clickable {
-                                    haptics.lightTap()
-                                    onCategorySelected(category)
-                                }
-                                .padding(horizontal = 16.dp)
-                                .testTag("category_chip_${category.lowercase()}"),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    .padding(horizontal = 16.dp)
+                                    .testTag("category_chip_${category.lowercase()}"),
+                                contentAlignment = Alignment.Center
                             ) {
-                                if (category == "Audio") {
-                                    Icon(
-                                        imageVector = Icons.Filled.MusicNote,
-                                        contentDescription = null,
-                                        tint = if (selected) limeInk else gold,
-                                        modifier = Modifier.size(14.dp)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    if (category == "Audio") {
+                                        Icon(
+                                            imageVector = Icons.Filled.MusicNote,
+                                            contentDescription = null,
+                                            tint = if (selected) {
+                                                MaterialTheme.colorScheme.onPrimary
+                                            } else {
+                                                MaterialTheme.colorScheme.primary
+                                            },
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = category,
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                                            fontSize = 13.sp
+                                        ),
+                                        color = chipFg
                                     )
                                 }
-                                Text(
-                                    text = category,
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                        fontSize = 13.sp
-                                    ),
-                                    color = if (selected) limeInk else Color.White
-                                )
                             }
                         }
                     }
                 }
-            }
+            )
 
             if (uiState.isLoading) {
                 Box(
@@ -453,17 +380,22 @@ fun HymnsScreen(
                                 ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            val sortInteraction = remember { MutableInteractionSource() }
                             Box(
                                 modifier = Modifier
                                     .height(48.dp)
                                     .padding(vertical = 5.dp)
+                                    .neuPressScale(sortInteraction, pressedScale = 0.94f)
                                     .neumorphicRaised(
                                         cornerRadius = 14.dp,
                                         offset = 2.5.dp,
                                         blurRadius = 6.dp
                                     )
                                     .clip(RoundedCornerShape(14.dp))
-                                    .clickable {
+                                    .clickable(
+                                        interactionSource = sortInteraction,
+                                        indication = null
+                                    ) {
                                         haptics.lightTap()
                                         onToggleSortMode()
                                     }

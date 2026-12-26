@@ -80,6 +80,7 @@ import com.example.ui.navigation.lightTap
 import com.example.ui.navigation.shortcutPress
 import com.example.ui.theme.NeuTheme
 import com.example.ui.theme.PlayfairDisplayFontFamily
+import com.example.ui.theme.neuPressScale
 import com.example.ui.theme.neumorphicCircleRaised
 import com.example.ui.theme.neumorphicInset
 import com.example.ui.theme.neumorphicRaised
@@ -300,10 +301,12 @@ fun HymnListRowCard(
         label = "heart_color"
     )
 
+    val cardInteraction = remember { MutableInteractionSource() }
     Box(modifier = modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .neuPressScale(cardInteraction, pressedScale = 0.98f)
                 .neumorphicRaised(
                     cornerRadius = 20.dp,
                     offset = 5.dp,
@@ -338,6 +341,8 @@ fun HymnListRowCard(
                     )
                 }
                 .combinedClickable(
+                    interactionSource = cardInteraction,
+                    indication = ripple(),
                     onClick = onClick,
                     onLongClick = {
                         haptics.shortcutPress()

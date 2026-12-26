@@ -1,8 +1,14 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,11 +50,11 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,9 +66,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -70,16 +74,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.example.R
 import com.example.model.Hymn
 import com.example.ui.HymnUiState
+import com.example.ui.components.EditorialIconButton
 import com.example.ui.components.WorshipSticker
 import com.example.ui.components.ZafmLogoBadge
 import com.example.ui.navigation.lightTap
 import com.example.ui.theme.LoraFontFamily
 import com.example.ui.theme.NeuTheme
 import com.example.ui.theme.PlayfairDisplayFontFamily
+import com.example.ui.theme.neuPressScale
 import com.example.ui.theme.neumorphicRaised
 import java.util.Calendar
 
@@ -158,284 +163,310 @@ fun HomeScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                // Deep emerald forest canopy with greeting + swipeable sunrise-cross Scripture banner
+                // Airy sanctuary editorial masthead + clean typographic Daily Scripture card
                 item(key = "home_canopy") {
-                    Box(
+                    val isDark = NeuTheme.colors.isDark
+                    val accentGold = if (isDark) gold else MaterialTheme.colorScheme.secondary
+                    val accentEmerald = MaterialTheme.colorScheme.primary
+                    val verseCardBg = if (isDark) Color(0xFF16231A) else Color(0xFFFAFBF8)
+                    val verseCardBorder = if (isDark) gold.copy(alpha = 0.24f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.90f)
+
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
-                            .background(
-                                Brush.verticalGradient(
-                                    colors = listOf(
-                                        Color(0xFF0E6A2C),
-                                        NeuTheme.colors.brandStart,
-                                        NeuTheme.colors.brandEnd,
-                                        NeuTheme.colors.canopyDark
-                                    )
-                                )
-                            )
                             .drawBehind {
+                                // Whisper-soft radial atmospheric light — no heavy box edge
                                 drawCircle(
                                     brush = Brush.radialGradient(
                                         colors = listOf(
-                                            gold.copy(alpha = 0.14f),
+                                            accentGold.copy(alpha = if (isDark) 0.11f else 0.08f),
                                             Color.Transparent
                                         ),
-                                        center = Offset(size.width * 0.88f, size.height * 0.08f),
-                                        radius = size.width * 0.65f
+                                        center = Offset(size.width * 0.90f, size.height * 0.06f),
+                                        radius = size.width * 0.72f
                                     ),
-                                    radius = size.width * 0.65f,
-                                    center = Offset(size.width * 0.88f, size.height * 0.08f)
+                                    radius = size.width * 0.72f,
+                                    center = Offset(size.width * 0.90f, size.height * 0.06f)
+                                )
+                                drawCircle(
+                                    brush = Brush.radialGradient(
+                                        colors = listOf(
+                                            accentEmerald.copy(alpha = if (isDark) 0.10f else 0.05f),
+                                            Color.Transparent
+                                        ),
+                                        center = Offset(size.width * 0.08f, size.height * 0.22f),
+                                        radius = size.width * 0.55f
+                                    ),
+                                    radius = size.width * 0.55f,
+                                    center = Offset(size.width * 0.08f, size.height * 0.22f)
                                 )
                             }
-                            .border(
-                                width = 0.75.dp,
-                                brush = Brush.verticalGradient(
-                                    colors = listOf(
-                                        Color.Transparent,
-                                        Color.Transparent,
-                                        gold.copy(alpha = 0.42f)
-                                    )
-                                ),
-                                shape = RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp)
-                            )
+                            .windowInsetsPadding(WindowInsets.statusBars)
+                            .padding(horizontal = 20.dp)
+                            .padding(top = 12.dp, bottom = 6.dp)
                     ) {
-                        Column(
+                        // Clean top brand row: crest + tracked brand title + tonal search/settings circles
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            ZafmLogoBadge(size = 40.dp)
+                            Spacer(modifier = Modifier.width(11.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.app_name).uppercase(),
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = FontWeight.ExtraBold,
+                                        letterSpacing = 1.4.sp,
+                                        fontSize = 12.5.sp
+                                    ),
+                                    color = accentEmerald,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = stringResource(R.string.church_motto),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = LoraFontFamily,
+                                        fontStyle = FontStyle.Italic,
+                                        fontSize = 11.5.sp
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1
+                                )
+                            }
+                            EditorialIconButton(
+                                icon = Icons.Filled.Search,
+                                contentDescription = stringResource(R.string.search_hymns_desc),
+                                onClick = {
+                                    haptics.lightTap()
+                                    onOpenSearch()
+                                },
+                                testTag = "home_search_button"
+                            )
+                            EditorialIconButton(
+                                icon = Icons.Filled.Settings,
+                                contentDescription = stringResource(R.string.nav_settings),
+                                onClick = {
+                                    haptics.lightTap()
+                                    onOpenSettings()
+                                },
+                                testTag = "home_settings_button"
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        // Delicate emerald-to-gold hairline rule separating masthead from greeting
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .windowInsetsPadding(WindowInsets.statusBars)
-                                .padding(horizontal = 20.dp)
-                                .padding(top = 12.dp, bottom = 22.dp)
+                                .height(1.dp)
+                                .background(
+                                    Brush.horizontalGradient(
+                                        colors = listOf(
+                                            accentEmerald.copy(alpha = if (isDark) 0.35f else 0.22f),
+                                            accentGold.copy(alpha = if (isDark) 0.32f else 0.26f),
+                                            Color.Transparent
+                                        )
+                                    )
+                                )
+                        )
+
+                        Spacer(modifier = Modifier.height(18.dp))
+
+                        // Refined editorial greeting
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            // Crest + brand title + circular search icon
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                ZafmLogoBadge(size = 46.dp)
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.app_name),
-                                        style = MaterialTheme.typography.titleLarge.copy(
-                                            fontFamily = PlayfairDisplayFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 19.sp
-                                        ),
-                                        color = Color.White,
-                                        maxLines = 1
+                            Box(
+                                modifier = Modifier
+                                    .width(18.dp)
+                                    .height(2.dp)
+                                    .clip(RoundedCornerShape(1.dp))
+                                    .background(accentGold)
+                            )
+                            Text(
+                                text = stringResource(R.string.home_family_subtitle).uppercase(),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.4.sp,
+                                    fontSize = 10.5.sp
+                                ),
+                                color = accentGold
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = greeting,
+                            style = MaterialTheme.typography.displaySmall.copy(
+                                fontFamily = PlayfairDisplayFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 32.sp,
+                                lineHeight = 36.sp
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+
+                        Spacer(modifier = Modifier.height(18.dp))
+
+                        // Swipeable typographic Daily Scripture card — crisp, calm, zero noisy photo overlay
+                        val verseCardInteraction = remember { MutableInteractionSource() }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(148.dp)
+                                .neuPressScale(verseCardInteraction, pressedScale = 0.985f)
+                                .neumorphicRaised(
+                                    cornerRadius = 22.dp,
+                                    offset = 4.dp,
+                                    blurRadius = 11.dp,
+                                    surfaceColor = verseCardBg
+                                )
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(verseCardBg)
+                                .border(
+                                    width = 0.9.dp,
+                                    color = verseCardBorder,
+                                    shape = RoundedCornerShape(22.dp)
+                                )
+                                .clickable(
+                                    interactionSource = verseCardInteraction,
+                                    indication = null
+                                ) {
+                                    haptics.lightTap()
+                                    onOpenBible()
+                                }
+                                .testTag("home_featured_verse_banner")
+                        ) {
+                            // Subtle vertical emerald-to-gold spine bar on the leading edge
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.CenterStart)
+                                    .fillMaxHeight()
+                                    .width(4.5.dp)
+                                    .background(
+                                        Brush.verticalGradient(
+                                            colors = listOf(accentEmerald, accentGold)
+                                        )
                                     )
+                            )
+
+                            // Oversized whisper-soft editorial quotation mark watermark
+                            Text(
+                                text = "\u201C",
+                                style = MaterialTheme.typography.displayLarge.copy(
+                                    fontFamily = PlayfairDisplayFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 108.sp,
+                                    lineHeight = 108.sp
+                                ),
+                                color = accentGold.copy(alpha = if (isDark) 0.14f else 0.16f),
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .offset(x = (-14).dp, y = (-18).dp)
+                            )
+
+                            HorizontalPager(
+                                state = pagerState,
+                                modifier = Modifier.fillMaxSize()
+                            ) { page ->
+                                val verse = HOME_FEATURED_VERSES[page]
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 30.dp),
+                                    verticalArrangement = Arrangement.Center
+                                ) {
                                     Text(
-                                        text = stringResource(R.string.church_motto),
+                                        text = "DAILY SCRIPTURE",
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = LoraFontFamily,
-                                            fontStyle = FontStyle.Italic
+                                            fontSize = 9.5.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            letterSpacing = 1.4.sp
                                         ),
-                                        color = gold,
-                                        maxLines = 1
+                                        color = accentEmerald
                                     )
-                                }
-                                IconButton(
-                                    onClick = {
-                                        haptics.lightTap()
-                                        onOpenSearch()
-                                    },
-                                    modifier = Modifier.testTag("home_search_button")
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(CircleShape)
-                                            .background(Color.White.copy(alpha = 0.14f))
-                                            .border(
-                                                width = 0.8.dp,
-                                                color = Color.White.copy(alpha = 0.24f),
-                                                shape = CircleShape
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Search,
-                                            contentDescription = stringResource(R.string.search_hymns_desc),
-                                            tint = Color.White,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                }
-                                IconButton(
-                                    onClick = {
-                                        haptics.lightTap()
-                                        onOpenSettings()
-                                    },
-                                    modifier = Modifier.testTag("home_settings_button")
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(CircleShape)
-                                            .background(Color.White.copy(alpha = 0.14f))
-                                            .border(
-                                                width = 0.8.dp,
-                                                color = gold.copy(alpha = 0.36f),
-                                                shape = CircleShape
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Settings,
-                                            contentDescription = stringResource(R.string.nav_settings),
-                                            tint = Color.White,
-                                            modifier = Modifier.size(19.dp)
-                                        )
-                                    }
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(
+                                        text = verse.quote,
+                                        style = MaterialTheme.typography.bodyLarge.copy(
+                                            fontFamily = LoraFontFamily,
+                                            fontStyle = FontStyle.Italic,
+                                            fontWeight = FontWeight.Medium,
+                                            fontSize = 15.5.sp,
+                                            lineHeight = 22.sp
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 3,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Spacer(modifier = Modifier.height(7.dp))
+                                    Text(
+                                        text = "— ${verse.reference}",
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = accentGold
+                                    )
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(16.dp))
-
-                            // Time-based greeting matching Reference Screen 2
-                            Text(
-                                text = greeting,
-                                style = MaterialTheme.typography.headlineMedium.copy(
-                                    fontFamily = PlayfairDisplayFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 27.sp,
-                                    lineHeight = 31.sp
-                                ),
-                                color = Color.White
-                            )
-                            Text(
-                                text = stringResource(R.string.home_family_subtitle),
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 18.sp
-                                ),
-                                color = gold
-                            )
-
-                            Spacer(modifier = Modifier.height(16.dp))
-
-                            // Swipeable Sunrise-Cross Featured Scripture Banner
-                            Box(
+                            // Pager indicator dots with fluid width & color transitions
+                            Row(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(152.dp)
-                                    .clip(RoundedCornerShape(22.dp))
-                                    .border(
-                                        width = 1.dp,
-                                        color = gold.copy(alpha = 0.36f),
-                                        shape = RoundedCornerShape(22.dp)
-                                    )
-                                    .clickable {
-                                        haptics.lightTap()
-                                        onOpenBible()
-                                    }
-                                    .testTag("home_featured_verse_banner")
+                                    .align(Alignment.BottomStart)
+                                    .padding(start = 22.dp, bottom = 12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                val sunrisePreview = if (LocalInspectionMode.current) {
-                                    painterResource(id = R.drawable.img_worship_sunrise)
-                                } else {
-                                    null
-                                }
-                                AsyncImage(
-                                    model = R.drawable.img_worship_sunrise,
-                                    contentDescription = null,
-                                    placeholder = sunrisePreview,
-                                    error = sunrisePreview,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.matchParentSize()
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .matchParentSize()
-                                        .background(
-                                            Brush.horizontalGradient(
-                                                colors = listOf(
-                                                    Color(0xDC042410),
-                                                    Color(0xA8052A12),
-                                                    Color(0x45052A12)
-                                                )
-                                            )
-                                        )
-                                )
-                                HorizontalPager(
-                                    state = pagerState,
-                                    modifier = Modifier.fillMaxSize()
-                                ) { page ->
-                                    val verse = HOME_FEATURED_VERSES[page]
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .padding(start = 18.dp, end = 44.dp, top = 16.dp, bottom = 26.dp),
-                                        verticalArrangement = Arrangement.Center
-                                    ) {
-                                        Text(
-                                            text = verse.quote,
-                                            style = MaterialTheme.typography.bodyLarge.copy(
-                                                fontFamily = LoraFontFamily,
-                                                fontStyle = FontStyle.Italic,
-                                                fontWeight = FontWeight.SemiBold,
-                                                fontSize = 16.sp,
-                                                lineHeight = 22.sp
-                                            ),
-                                            color = Color.White,
-                                            maxLines = 4,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Spacer(modifier = Modifier.height(6.dp))
-                                        Text(
-                                            text = verse.reference,
-                                            style = MaterialTheme.typography.labelLarge.copy(
-                                                fontWeight = FontWeight.Bold
-                                            ),
-                                            color = gold
-                                        )
-                                    }
-                                }
-
-                                // Pager indicator dots
-                                Row(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .padding(bottom = 10.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    repeat(HOME_FEATURED_VERSES.size) { idx ->
-                                        val isCurrent = pagerState.currentPage == idx
-                                        Box(
-                                            modifier = Modifier
-                                                .height(6.dp)
-                                                .width(if (isCurrent) 18.dp else 6.dp)
-                                                .clip(CircleShape)
-                                                .background(
-                                                    if (isCurrent) Color.White else Color.White.copy(alpha = 0.48f)
-                                                )
-                                        )
-                                    }
-                                }
-
-                                Row(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .padding(end = 14.dp, bottom = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.home_banner_read),
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontWeight = FontWeight.Bold
+                                repeat(HOME_FEATURED_VERSES.size) { idx ->
+                                    val isCurrent = pagerState.currentPage == idx
+                                    val dotWidth by animateDpAsState(
+                                        targetValue = if (isCurrent) 20.dp else 5.dp,
+                                        animationSpec = spring(
+                                            dampingRatio = 0.78f,
+                                            stiffness = Spring.StiffnessMediumLow
                                         ),
-                                        color = gold
+                                        label = "verse_dot_width_$idx"
                                     )
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                        contentDescription = null,
-                                        tint = gold,
-                                        modifier = Modifier.size(12.dp)
+                                    val dotColor by animateColorAsState(
+                                        targetValue = if (isCurrent) accentEmerald
+                                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f),
+                                        animationSpec = tween(200),
+                                        label = "verse_dot_color_$idx"
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .height(5.dp)
+                                            .width(dotWidth)
+                                            .clip(CircleShape)
+                                            .background(dotColor)
                                     )
                                 }
+                            }
+
+                            Row(
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(end = 18.dp, bottom = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.home_banner_read),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = accentEmerald
+                                )
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                    contentDescription = null,
+                                    tint = accentEmerald,
+                                    modifier = Modifier.size(13.dp)
+                                )
                             }
                         }
                     }
@@ -766,10 +797,16 @@ private fun StickerShortcutBadge(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
+            .neuPressScale(interactionSource, pressedScale = 0.94f)
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
             .padding(vertical = 4.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(7.dp)
@@ -804,9 +841,11 @@ private fun HomeJewelTile(
     modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(22.dp)
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .height(108.dp)
+            .neuPressScale(interactionSource, pressedScale = 0.96f)
             .neumorphicRaised(cornerRadius = 22.dp, offset = 4.dp, blurRadius = 11.dp)
             .clip(shape)
             .background(Brush.linearGradient(colors = gradientColors))
@@ -841,7 +880,11 @@ private fun HomeJewelTile(
                 ),
                 shape = shape
             )
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
             .padding(horizontal = 14.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -898,12 +941,18 @@ private fun AudioSpotlightRow(
     val shape = RoundedCornerShape(18.dp)
     val lime = NeuTheme.colors.limeAccent
     val limeInk = NeuTheme.colors.limeInk
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .neuPressScale(interactionSource, pressedScale = 0.975f)
             .neumorphicRaised(cornerRadius = 18.dp, offset = 4.dp, blurRadius = 10.dp)
             .clip(shape)
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
             .padding(horizontal = 14.dp, vertical = 12.dp)
             .testTag("home_audio_track_${hymn.id}"),
         verticalAlignment = Alignment.CenterVertically
@@ -973,11 +1022,13 @@ fun RecentHymnTile(
 ) {
     val gold = NeuTheme.colors.goldHighlight
     val shape = RoundedCornerShape(22.dp)
+    val interactionSource = remember { MutableInteractionSource() }
 
     Box(
         modifier = Modifier
             .width(214.dp)
             .height(144.dp)
+            .neuPressScale(interactionSource, pressedScale = 0.965f)
             .neumorphicRaised(
                 cornerRadius = 22.dp,
                 offset = 5.dp,
@@ -1018,7 +1069,11 @@ fun RecentHymnTile(
                 ),
                 shape = shape
             )
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
             .testTag("recent_hymn_tile_${hymn.id}")
     ) {
         Text(

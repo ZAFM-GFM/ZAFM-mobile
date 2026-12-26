@@ -85,14 +85,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -102,7 +101,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.example.R
 import com.example.audio.HymnAudioState
 import com.example.audio.formatDurationMs
@@ -677,39 +675,34 @@ private fun HymnWorshipSheetPage(
             .verticalScroll(scrollState)
             .background(NeuTheme.colors.surface)
     ) {
-        // Atmospheric worship-hands stage inspired by Screen 4
+        // Serene, photo-free emerald-and-gold editorial hymn stage
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(NeuTheme.colors.canopyDark)
-        ) {
-            val handsPreview = if (LocalInspectionMode.current) {
-                painterResource(id = R.drawable.img_worship_hands)
-            } else {
-                null
-            }
-            AsyncImage(
-                model = R.drawable.img_worship_hands,
-                contentDescription = null,
-                placeholder = handsPreview,
-                error = handsPreview,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.matchParentSize()
-            )
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color(0x88031A0C),
-                                Color(0x38052210),
-                                Color(0xC8052E14),
-                                Color(0xFA042410)
-                            )
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0xFF0C4F23),
+                            NeuTheme.colors.brandEnd,
+                            NeuTheme.colors.canopyDark
                         )
                     )
-            )
+                )
+                .drawBehind {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                gold.copy(alpha = 0.16f),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.88f, size.height * 0.18f),
+                            radius = size.width * 0.65f
+                        ),
+                        radius = size.width * 0.65f,
+                        center = Offset(size.width * 0.88f, size.height * 0.18f)
+                    )
+                }
+        ) {
 
             Column(
                 modifier = Modifier

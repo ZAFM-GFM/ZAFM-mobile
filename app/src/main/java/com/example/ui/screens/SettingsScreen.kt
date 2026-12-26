@@ -75,6 +75,8 @@ import com.example.R
 import com.example.data.UserPreferences
 import com.example.model.Hymn
 import com.example.model.ThemeMode
+import com.example.ui.components.EditorialSegmentedTabs
+import com.example.ui.components.EditorialSubScreenHeader
 import com.example.ui.components.FontSizeStepperSlider
 import com.example.ui.components.NeuSheetGrabber
 import com.example.ui.components.WorshipSticker
@@ -139,94 +141,53 @@ fun SettingsScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Deep emerald forest canopy header matching Reference Screen 8
+            // Clean sanctuary editorial header
             item(key = "settings_header") {
-                Box(
+                EditorialSubScreenHeader(
+                    eyebrow = stringResource(R.string.church_name),
+                    title = stringResource(R.string.nav_settings),
+                    subtitle = stringResource(R.string.church_motto),
+                    onBack = onBackToHome,
+                    backTestTag = "more_back_home_button"
+                )
+            }
+
+            // Refined Ministry Identity Card sitting calmly on the canvas
+            item(key = "settings_profile_card") {
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    Color(0xFF0E6A2C),
-                                    NeuTheme.colors.brandStart,
-                                    NeuTheme.colors.brandEnd,
-                                    NeuTheme.colors.canopyDark
-                                )
-                            )
-                        )
+                        .padding(horizontal = 18.dp)
+                        .neumorphicRaised(cornerRadius = 22.dp, offset = 4.dp, blurRadius = 11.dp)
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .windowInsetsPadding(WindowInsets.statusBars)
-                            .padding(top = 6.dp, bottom = 22.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            IconButton(
-                                onClick = {
-                                    haptics.lightTap()
-                                    onBackToHome()
-                                },
-                                modifier = Modifier.testTag("more_back_home_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = stringResource(R.string.navigate_back),
-                                    tint = Color.White
-                                )
-                            }
-                            Text(
-                                text = stringResource(R.string.nav_settings),
-                                style = MaterialTheme.typography.headlineSmall.copy(
-                                    fontFamily = PlayfairDisplayFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 23.sp
-                                ),
-                                color = Color.White
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(6.dp))
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 20.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            ZafmLogoBadge(size = 62.dp)
-                            Spacer(modifier = Modifier.width(14.dp))
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    text = stringResource(R.string.app_name),
-                                    style = MaterialTheme.typography.headlineSmall.copy(
-                                        fontFamily = PlayfairDisplayFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 21.sp
-                                    ),
-                                    color = Color.White
-                                )
-                                Text(
-                                    text = "$hymnCount Shona hymns · ${stringResource(R.string.more_member_sub)}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color.White.copy(alpha = 0.86f)
-                                )
-                                Text(
-                                    text = stringResource(R.string.church_motto),
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = LoraFontFamily,
-                                        fontStyle = FontStyle.Italic
-                                    ),
-                                    color = NeuTheme.colors.goldHighlight
-                                )
-                            }
-                        }
+                    ZafmLogoBadge(size = 56.dp)
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontFamily = PlayfairDisplayFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 20.sp
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "$hymnCount Shona hymns · ${stringResource(R.string.more_member_sub)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = stringResource(R.string.church_motto),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = LoraFontFamily,
+                                fontStyle = FontStyle.Italic,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = MaterialTheme.colorScheme.secondary
+                        )
                     }
                 }
             }
@@ -412,55 +373,22 @@ fun SettingsScreen(
 
             item(key = "appearance") {
                 NeuSettingsCard(title = stringResource(R.string.section_appearance)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .neumorphicInset(cornerRadius = 16.dp)
-                            .padding(4.dp)
-                            .testTag("theme_selector"),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        val options = listOf(
-                            ThemeMode.SYSTEM to stringResource(R.string.theme_system),
-                            ThemeMode.LIGHT to stringResource(R.string.theme_light),
-                            ThemeMode.DARK to stringResource(R.string.theme_dark)
-                        )
-                        options.forEach { (mode, label) ->
-                            val selected = preferences.themeMode == mode
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .then(
-                                        if (selected) {
-                                            Modifier.neumorphicRaised(cornerRadius = 12.dp, offset = 2.dp, blurRadius = 6.dp)
-                                        } else {
-                                            Modifier
-                                        }
-                                    )
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable {
-                                        haptics.lightTap()
-                                        onSetThemeMode(mode)
-                                    }
-                                    .testTag("theme_option_${mode.name.lowercase()}"),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                    ),
-                                    color = if (selected) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                    }
+                    val labels = mapOf(
+                        ThemeMode.SYSTEM to stringResource(R.string.theme_system),
+                        ThemeMode.LIGHT to stringResource(R.string.theme_light),
+                        ThemeMode.DARK to stringResource(R.string.theme_dark)
+                    )
+                    EditorialSegmentedTabs(
+                        items = ThemeMode.entries,
+                        selectedItem = preferences.themeMode,
+                        labelFor = { labels[it] ?: it.name },
+                        testTagFor = { "theme_option_${it.name.lowercase()}" },
+                        onSelect = { mode ->
+                            haptics.lightTap()
+                            onSetThemeMode(mode)
+                        },
+                        modifier = Modifier.testTag("theme_selector")
+                    )
                 }
             }
 

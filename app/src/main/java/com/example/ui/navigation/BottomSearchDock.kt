@@ -1,10 +1,14 @@
 package com.example.ui.navigation
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,11 +34,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -64,6 +72,17 @@ fun BottomSearchDock(
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val surfaceColor = NeuTheme.colors.surface
+    var isFocused by remember { mutableStateOf(false) }
+
+    val borderColor by animateColorAsState(
+        targetValue = if (isFocused || query.isNotEmpty()) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.62f)
+        } else {
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)
+        },
+        animationSpec = tween(if (reduceMotion) 0 else 180),
+        label = "search_dock_border"
+    )
 
     LaunchedEffect(visible) {
         if (visible && query.isEmpty()) {
@@ -88,7 +107,7 @@ fun BottomSearchDock(
                 )
                 .border(
                     width = 1.dp,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+                    color = borderColor,
                     shape = RoundedCornerShape(26.dp)
                 )
                 .padding(horizontal = 8.dp, vertical = 7.dp)
@@ -102,7 +121,9 @@ fun BottomSearchDock(
                 contentAlignment = Alignment.CenterStart
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateContentSize(animationSpec = tween(if (reduceMotion) 0 else 160)),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
@@ -135,10 +156,15 @@ fun BottomSearchDock(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .focusRequester(focusRequester)
+                                .onFocusChanged { isFocused = it.isFocused }
                                 .testTag("search_input")
                         )
                     }
-                    if (query.isNotEmpty()) {
+                    AnimatedVisibility(
+                        visible = query.isNotEmpty(),
+                        enter = if (reduceMotion) fadeIn(tween(0)) else fadeIn(tween(140)) + scaleIn(initialScale = 0.8f),
+                        exit = if (reduceMotion) fadeOut(tween(0)) else fadeOut(tween(100)) + scaleOut(targetScale = 0.8f)
+                    ) {
                         Surface(
                             shape = RoundedCornerShape(10.dp),
                             color = MaterialTheme.colorScheme.primaryContainer,
