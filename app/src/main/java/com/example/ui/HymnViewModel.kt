@@ -3,17 +3,11 @@ package com.example.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.audio.HymnAudioPlayer
+import com.example.audio.HymnAudioState
 import com.example.data.HymnRepository
 import com.example.data.UserPreferences
 import com.example.data.UserPreferencesRepository
-import com.example.data.local.HymnLocalRepository
-import com.example.data.local.ZafmDatabase
-import com.example.media.AudioDownloadResult
-import com.example.media.HymnAudioDownloadManager
-import com.example.media.HymnAudioState
-import com.example.media.HymnMediaController
-import com.example.media.NetworkMonitor
-import com.example.model.AudioDownloadStatus
 import com.example.model.Hymn
 import com.example.model.SortMode
 import com.example.model.ThemeMode
@@ -21,17 +15,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.io.File
 
 enum class AppTab {
     HOME,
     HYMNS,
     BIBLE,
     PROGRAMS,
-    FAVORITES,
     SETTINGS
 }
 
@@ -49,49 +40,27 @@ data class HymnUiState(
     val isBottomSearchVisible: Boolean = false,
     val preferences: UserPreferences = UserPreferences(),
     val selectedTab: AppTab = AppTab.HOME,
+    val showFavorites: Boolean = false,
     val activeReaderHymnId: Int? = null,
     val showJumpDialog: Boolean = false,
     val jumpError: String? = null,
-    val audioState: HymnAudioState = HymnAudioState(),
-    val isOnline: Boolean = true,
-    val downloadProgressByHymnId: Map<Int, Int> = emptyMap(),
-    val audioMessage: String? = null
+    val audioState: HymnAudioState = HymnAudioState()
 ) {
     val activeReaderList: List<Hymn>
         get() = when {
             activeReaderHymnId == null -> emptyList()
-            selectedTab == AppTab.FAVORITES && favoriteHymns.any { it.id == activeReaderHymnId } -> favoriteHymns
+            showFavorites && favoriteHymns.any { it.id == activeReaderHymnId } -> favoriteHymns
             else -> allHymns
         }
 }
 
 class HymnViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val appContext = application.applicationContext
-    private val assetRepository = HymnRepository(appContext)
-    private val prefsRepository = UserPreferencesRepository(appContext)
-    private val database = ZafmDatabase.getInstance(appContext)
-    private val localRepository = HymnLocalRepository(
-        hymnDao = database.hymnDao(),
-        seedLoader = { assetRepository.loadHymns() },
-        legacyFavoritesProvider = { prefsRepository.preferences.first().favoriteIds },
-        legacyRecentsProvider = { prefsRepository.preferences.first().recentIds }
-    )
-    private val networkMonitor = NetworkMonitor(appContext)
-    private val downloadManager = HymnAudioDownloadManager(
-        audioDirectory = File(appContext.filesDir, "hymn_audio")
-    )
-    private val mediaController = HymnMediaController(
-        context = appContext,
-        scope = viewModelScope,
-        downloadManager = downloadManager,
-        onHymnPlayed = { hymnId ->
-            viewModelScope.launch {
-                localRepository.recordRecent(hymnId)
-            }
-        }
-    )
+    private val hymnRepository = HymnRepository(application.applicationContext)
+    private val prefsRepository = UserPreferencesRepository(application.applicationContext)
+    private val audioPlayer = HymnAudioPlayer(application.applicationContext, viewModelScope)
 
+    private val _hymns = MutableStateFlow<List<Hymn>>(emptyList())
     private val _isLoading = MutableStateFlow(true)
     private val _loadError = MutableStateFlow<String?>(null)
     private val _searchQuery = MutableStateFlow("")
@@ -99,27 +68,26 @@ class HymnViewModel(application: Application) : AndroidViewModel(application) {
     private val _selectedCategory = MutableStateFlow("All")
     private val _isBottomSearchVisible = MutableStateFlow(false)
     private val _selectedTab = MutableStateFlow(AppTab.HOME)
+    private val _showFavorites = MutableStateFlow(false)
     private val _activeReaderHymnId = MutableStateFlow<Int?>(null)
     private val _showJumpDialog = MutableStateFlow(false)
     private val _jumpError = MutableStateFlow<String?>(null)
-    private val _audioMessage = MutableStateFlow<String?>(null)
 
-    private val _roomBundle = combine(
-        localRepository.observeAllHymns(SortMode.NUMERICAL),
-        localRepository.observeFavorites(),
-        localRepository.observeRecentlyPlayed(HymnLocalRepository.MAX_RECENTS)
-    ) { all, favs, recents ->
-        RoomHymnBundle(all = all, favorites = favs, recents = recents)
-    }
-
-    private val _filterState = combine(
+    private val _localState = combine(
         _isLoading,
+        _hymns,
         _searchQuery,
-        _favoritesSearchQuery,
         _selectedCategory,
         _selectedTab
-    ) { loading, query, favQuery, category, tab ->
-        FilterState(loading, query, favQuery, category, tab)
+    ) { loading, hymns, query, category, tab ->
+        LocalFilterState(loading, hymns, query, category, tab)
+    }
+
+    private val _extraFilterState = combine(
+        _loadError,
+        _favoritesSearchQuery
+    ) { loadErr, favQuery ->
+        ExtraFilterState(loadErr, favQuery)
     }
 
     private val _modalState = combine(
@@ -127,38 +95,29 @@ class HymnViewModel(application: Application) : AndroidViewModel(application) {
         _showJumpDialog,
         _jumpError,
         _isBottomSearchVisible,
-        _loadError
-    ) { activeId, showJump, jumpErr, searchVis, loadErr ->
-        ModalState(activeId, showJump, jumpErr, searchVis, loadErr)
-    }
-
-    private val _connectivityBundle = combine(
-        mediaController.state,
-        networkMonitor.isOnline,
-        downloadManager.progressByHymnId,
-        _audioMessage
-    ) { audio, online, progress, msg ->
-        ConnectivityBundle(audio, online, progress, msg)
+        _showFavorites
+    ) { activeId, showJump, jumpErr, searchVis, showFavs ->
+        ModalState(activeId, showJump, jumpErr, searchVis, showFavs)
     }
 
     val uiState: StateFlow<HymnUiState> = combine(
-        _roomBundle,
-        _filterState,
+        _localState,
+        _extraFilterState,
         prefsRepository.preferences,
         _modalState,
-        _connectivityBundle
-    ) { room, filters, prefs, modal, conn ->
+        audioPlayer.state
+    ) { local, extra, prefs, modal, audioState ->
         val sortedAll = when (prefs.sortMode) {
-            SortMode.NUMERICAL -> room.all.sortedWith(compareBy({ it.pageNumber }, { it.id }))
-            SortMode.ALPHABETICAL -> room.all.sortedBy { it.title.lowercase() }
+            SortMode.NUMERICAL -> local.hymns.sortedWith(compareBy({ it.pageNumber }, { it.id }))
+            SortMode.ALPHABETICAL -> local.hymns.sortedBy { it.title.lowercase() }
         }
 
-        val queryTrimmed = filters.searchQuery.trim().lowercase()
+        val queryTrimmed = local.searchQuery.trim().lowercase()
         val filtered = sortedAll.filter { hymn ->
             val matchesCategory = when {
-                filters.selectedCategory == "All" -> true
-                filters.selectedCategory.equals("Audio", ignoreCase = true) -> hymn.hasAudio
-                else -> hymn.category.equals(filters.selectedCategory, ignoreCase = true)
+                local.selectedCategory == "All" -> true
+                local.selectedCategory.equals("Audio", ignoreCase = true) -> hymn.hasAudio
+                else -> hymn.category.equals(local.selectedCategory, ignoreCase = true)
             }
             val matchesQuery = queryTrimmed.isEmpty() ||
                 hymn.searchableText.contains(queryTrimmed) ||
@@ -166,11 +125,8 @@ class HymnViewModel(application: Application) : AndroidViewModel(application) {
             matchesCategory && matchesQuery
         }
 
-        val favorites = when (prefs.sortMode) {
-            SortMode.NUMERICAL -> room.favorites.sortedWith(compareBy({ it.pageNumber }, { it.id }))
-            SortMode.ALPHABETICAL -> room.favorites.sortedBy { it.title.lowercase() }
-        }
-        val favQueryTrimmed = filters.favoritesSearchQuery.trim().lowercase()
+        val favorites = sortedAll.filter { it.id in prefs.favoriteIds }
+        val favQueryTrimmed = extra.favoritesSearchQuery.trim().lowercase()
         val filteredFavorites = if (favQueryTrimmed.isEmpty()) {
             favorites
         } else {
@@ -179,33 +135,28 @@ class HymnViewModel(application: Application) : AndroidViewModel(application) {
                     "page ${hymn.pageNumber}".contains(favQueryTrimmed)
             }
         }
-
-        val syncedPrefs = prefs.copy(
-            favoriteIds = room.favorites.map { it.id }.toSet(),
-            recentIds = room.recents.map { it.id }
-        )
+        val hymnById = local.hymns.associateBy { it.id }
+        val recents = prefs.recentIds.mapNotNull { hymnById[it] }
 
         HymnUiState(
-            isLoading = filters.isLoading,
-            loadError = modal.loadError,
+            isLoading = local.isLoading,
+            loadError = extra.loadError,
             allHymns = sortedAll,
             displayedHymns = filtered,
             favoriteHymns = favorites,
             filteredFavoriteHymns = filteredFavorites,
-            recentHymns = room.recents,
-            searchQuery = filters.searchQuery,
-            favoritesSearchQuery = filters.favoritesSearchQuery,
-            selectedCategory = filters.selectedCategory,
-            isBottomSearchVisible = modal.isBottomSearchVisible || filters.searchQuery.isNotEmpty(),
-            preferences = syncedPrefs,
-            selectedTab = filters.selectedTab,
+            recentHymns = recents,
+            searchQuery = local.searchQuery,
+            favoritesSearchQuery = extra.favoritesSearchQuery,
+            selectedCategory = local.selectedCategory,
+            isBottomSearchVisible = modal.isBottomSearchVisible || local.searchQuery.isNotEmpty(),
+            preferences = prefs,
+            selectedTab = local.selectedTab,
+            showFavorites = modal.showFavorites,
             activeReaderHymnId = modal.activeReaderHymnId,
             showJumpDialog = modal.showJumpDialog,
             jumpError = modal.jumpError,
-            audioState = conn.audioState,
-            isOnline = conn.isOnline,
-            downloadProgressByHymnId = conn.downloadProgressByHymnId,
-            audioMessage = conn.audioMessage
+            audioState = audioState
         )
     }.stateIn(
         scope = viewModelScope,
@@ -214,14 +165,17 @@ class HymnViewModel(application: Application) : AndroidViewModel(application) {
     )
 
     init {
-        seedDatabase()
+        loadHymnsInternal()
     }
 
-    private fun seedDatabase() {
+    private fun loadHymnsInternal() {
         viewModelScope.launch {
             _isLoading.value = true
             _loadError.value = null
-            runCatching { localRepository.ensureSeeded() }
+            runCatching { hymnRepository.loadHymns() }
+                .onSuccess { loaded ->
+                    _hymns.value = loaded
+                }
                 .onFailure { err ->
                     _loadError.value = err.localizedMessage ?: "Failed to load hymns"
                 }
@@ -230,11 +184,20 @@ class HymnViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun retryLoadHymns() {
-        seedDatabase()
+        loadHymnsInternal()
     }
 
     fun selectTab(tab: AppTab) {
+        _showFavorites.value = false
         _selectedTab.value = tab
+    }
+
+    fun openFavorites() {
+        _showFavorites.value = true
+    }
+
+    fun closeFavorites() {
+        _showFavorites.value = false
     }
 
     fun updateSearchQuery(query: String) {
@@ -260,13 +223,14 @@ class HymnViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openRandomHymn() {
-        val pool = uiState.value.allHymns
+        val pool = _hymns.value
         if (pool.isNotEmpty()) {
             openHymn(pool.random().id)
         }
     }
 
     fun openAudioHymns() {
+        _showFavorites.value = false
         _searchQuery.value = ""
         _selectedCategory.value = "Audio"
         _isBottomSearchVisible.value = false
@@ -274,6 +238,7 @@ class HymnViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openAllHymns() {
+        _showFavorites.value = false
         _searchQuery.value = ""
         _selectedCategory.value = "All"
         _isBottomSearchVisible.value = false
@@ -283,130 +248,46 @@ class HymnViewModel(application: Application) : AndroidViewModel(application) {
     fun openHymn(hymnId: Int) {
         _activeReaderHymnId.value = hymnId
         viewModelScope.launch {
-            localRepository.recordRecent(hymnId)
+            prefsRepository.recordRecent(hymnId)
         }
     }
 
-    fun openActiveAudioHymn() {
-        val activeId = uiState.value.audioState.activeHymnId ?: return
-        openHymn(activeId)
-    }
-
-    /**
-     * Closes the reader UI while letting active Media3 [com.example.media.HymnPlaybackService]
-     * continue background playback with notification controls and mini player.
-     */
     fun closeReader() {
+        audioPlayer.stop()
         _activeReaderHymnId.value = null
     }
 
     fun onReaderPageChanged(hymnId: Int) {
         if (_activeReaderHymnId.value != hymnId) {
+            val activeAudioId = audioPlayer.state.value.activeHymnId
+            if (activeAudioId != null && activeAudioId != hymnId) {
+                audioPlayer.stop()
+            }
             _activeReaderHymnId.value = hymnId
             viewModelScope.launch {
-                localRepository.recordRecent(hymnId)
+                prefsRepository.recordRecent(hymnId)
             }
         }
     }
 
     fun toggleAudioPlayback(hymn: Hymn) {
-        _audioMessage.value = null
-        mediaController.togglePlayPause(
-            hymn = hymn,
-            queue = uiState.value.allHymns,
-            isOnline = networkMonitor.isOnline.value
-        )
-    }
-
-    fun toggleMiniPlayerPlayPause() {
-        val activeId = uiState.value.audioState.activeHymnId ?: return
-        val hymn = uiState.value.allHymns.firstOrNull { it.id == activeId } ?: return
-        toggleAudioPlayback(hymn)
+        audioPlayer.togglePlayPause(hymn)
     }
 
     fun seekAudioTo(positionMs: Int) {
-        mediaController.seekTo(positionMs)
-        val activeId = uiState.value.audioState.activeHymnId
-        if (activeId != null) {
-            viewModelScope.launch {
-                localRepository.updatePlaybackPosition(activeId, positionMs)
-            }
-        }
+        audioPlayer.seekTo(positionMs)
     }
 
     fun skipAudioBy(deltaMs: Int) {
-        mediaController.skipBy(deltaMs)
-    }
-
-    fun skipAudioToNext() {
-        mediaController.skipToNext()
-    }
-
-    fun skipAudioToPrevious() {
-        mediaController.skipToPrevious()
+        audioPlayer.skipBy(deltaMs)
     }
 
     fun pauseAudio() {
-        mediaController.pause()
-    }
-
-    fun stopAudio() {
-        mediaController.stop()
-    }
-
-    fun downloadHymnAudio(hymn: Hymn) {
-        viewModelScope.launch {
-            _audioMessage.value = null
-            when (
-                val result = downloadManager.downloadHymnAudio(
-                    hymn = hymn,
-                    isOnline = networkMonitor.isOnline.value,
-                    onStatusChanged = { status, path ->
-                        localRepository.updateAudioDownload(hymn.id, status, path)
-                    }
-                )
-            ) {
-                is AudioDownloadResult.Success -> {
-                    _audioMessage.value = "Saved \"${hymn.title}\" for offline playback."
-                }
-                AudioDownloadResult.AlreadyBundled -> {
-                    _audioMessage.value = "\"${hymn.title}\" is already bundled for offline playback."
-                }
-                AudioDownloadResult.Offline -> {
-                    _audioMessage.value = "You're offline. Connect to download this recording."
-                }
-                is AudioDownloadResult.Error -> {
-                    _audioMessage.value = result.message
-                }
-            }
-        }
-    }
-
-    fun removeDownloadedAudio(hymn: Hymn) {
-        viewModelScope.launch {
-            val activeId = uiState.value.audioState.activeHymnId
-            if (activeId == hymn.id && !hymn.isBundledAudio) {
-                mediaController.stop()
-            }
-            val removed = downloadManager.deleteOfflineAudio(
-                hymn = hymn,
-                onStatusChanged = { status, path ->
-                    localRepository.updateAudioDownload(hymn.id, status, path)
-                }
-            )
-            if (removed) {
-                _audioMessage.value = "Removed offline download for \"${hymn.title}\"."
-            }
-        }
-    }
-
-    fun clearAudioMessage() {
-        _audioMessage.value = null
+        audioPlayer.pause()
     }
 
     override fun onCleared() {
-        mediaController.releaseControllerBinding()
-        networkMonitor.unregister()
+        audioPlayer.release()
         super.onCleared()
     }
 
@@ -426,7 +307,7 @@ class HymnViewModel(application: Application) : AndroidViewModel(application) {
             _jumpError.value = "Enter a page from 1 to 49"
             return
         }
-        val match = uiState.value.allHymns.firstOrNull { it.pageNumber == page }
+        val match = _hymns.value.firstOrNull { it.pageNumber == page }
         if (match != null) {
             _showJumpDialog.value = false
             _jumpError.value = null
@@ -438,7 +319,49 @@ class HymnViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleFavorite(hymnId: Int) {
         viewModelScope.launch {
-            localRepository.toggleFavorite(hymnId)
+            prefsRepository.toggleFavorite(hymnId)
+        }
+    }
+
+    fun toggleBibleBookmark(bookmarkKey: String) {
+        viewModelScope.launch {
+            prefsRepository.toggleBibleBookmark(bookmarkKey)
+        }
+    }
+
+    fun saveBibleLastRead(bookNumber: Int, chapter: Int, translationCode: String) {
+        viewModelScope.launch {
+            prefsRepository.saveBibleLastRead(bookNumber, chapter, translationCode)
+        }
+    }
+
+    fun setBibleLineSpacing(multiplier: Float) {
+        viewModelScope.launch {
+            prefsRepository.setBibleLineSpacing(multiplier)
+        }
+    }
+
+    fun setBibleReaderTone(tone: String) {
+        viewModelScope.launch {
+            prefsRepository.setBibleReaderTone(tone)
+        }
+    }
+
+    fun setBibleAutoScrollSpeed(speed: Float) {
+        viewModelScope.launch {
+            prefsRepository.setBibleAutoScrollSpeed(speed)
+        }
+    }
+
+    fun setBibleAutoAdvanceChapter(enabled: Boolean) {
+        viewModelScope.launch {
+            prefsRepository.setBibleAutoAdvanceChapter(enabled)
+        }
+    }
+
+    fun setBibleParagraphMode(enabled: Boolean) {
+        viewModelScope.launch {
+            prefsRepository.setBibleParagraphMode(enabled)
         }
     }
 
@@ -480,13 +403,13 @@ class HymnViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearRecents() {
         viewModelScope.launch {
-            localRepository.clearRecents()
+            prefsRepository.clearRecents()
         }
     }
 
     fun restoreRecents(ids: List<Int>) {
         viewModelScope.launch {
-            localRepository.restoreRecents(ids)
+            prefsRepository.restoreRecents(ids)
         }
     }
 
@@ -496,18 +419,17 @@ class HymnViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private data class RoomHymnBundle(
-        val all: List<Hymn>,
-        val favorites: List<Hymn>,
-        val recents: List<Hymn>
-    )
-
-    private data class FilterState(
+    private data class LocalFilterState(
         val isLoading: Boolean,
+        val hymns: List<Hymn>,
         val searchQuery: String,
-        val favoritesSearchQuery: String,
         val selectedCategory: String,
         val selectedTab: AppTab
+    )
+
+    private data class ExtraFilterState(
+        val loadError: String?,
+        val favoritesSearchQuery: String
     )
 
     private data class ModalState(
@@ -515,13 +437,6 @@ class HymnViewModel(application: Application) : AndroidViewModel(application) {
         val showJumpDialog: Boolean,
         val jumpError: String?,
         val isBottomSearchVisible: Boolean,
-        val loadError: String?
-    )
-
-    private data class ConnectivityBundle(
-        val audioState: HymnAudioState,
-        val isOnline: Boolean,
-        val downloadProgressByHymnId: Map<Int, Int>,
-        val audioMessage: String?
+        val showFavorites: Boolean
     )
 }

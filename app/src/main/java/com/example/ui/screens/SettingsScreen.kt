@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -27,8 +28,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -73,6 +77,7 @@ import com.example.model.Hymn
 import com.example.model.ThemeMode
 import com.example.ui.components.FontSizeStepperSlider
 import com.example.ui.components.NeuSheetGrabber
+import com.example.ui.components.WorshipSticker
 import com.example.ui.components.ZafmLogoBadge
 import com.example.ui.navigation.lightTap
 import com.example.ui.theme.LoraFontFamily
@@ -93,6 +98,8 @@ fun SettingsScreen(
     listState: LazyListState,
     floatingBarBottomSpace: Boolean,
     onBackToHome: () -> Unit,
+    onOpenBible: () -> Unit,
+    onOpenPrograms: () -> Unit,
     onOpenFavorites: () -> Unit,
     onOpenHymn: (Int) -> Unit,
     onSetThemeMode: (ThemeMode) -> Unit,
@@ -108,6 +115,7 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     var showClearActionSheet by remember { mutableStateOf(false) }
+    var showAboutSheet by remember { mutableStateOf(false) }
 
     BackHandler(onBack = onBackToHome)
 
@@ -174,7 +182,7 @@ fun SettingsScreen(
                                 )
                             }
                             Text(
-                                text = stringResource(R.string.more_title),
+                                text = stringResource(R.string.nav_settings),
                                 style = MaterialTheme.typography.headlineSmall.copy(
                                     fontFamily = PlayfairDisplayFontFamily,
                                     fontWeight = FontWeight.Bold,
@@ -228,7 +236,7 @@ fun SettingsScreen(
                 NeuSettingsCard(title = stringResource(R.string.section_quick_menu)) {
                     MoreMenuRow(
                         icon = Icons.Filled.Favorite,
-                        iconBg = listOf(Color(0xFF158A3A), Color(0xFF0A5522)),
+                        iconBg = listOf(Color(0xFFC22E5A), Color(0xFF7A1535)),
                         title = stringResource(R.string.favorites_title),
                         subtitle = if (favoriteCount > 0) {
                             "$favoriteCount saved hymns"
@@ -240,6 +248,48 @@ fun SettingsScreen(
                             onOpenFavorites()
                         },
                         testTag = "more_favorites_row"
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                    Spacer(modifier = Modifier.height(6.dp))
+                    MoreMenuRow(
+                        icon = Icons.AutoMirrored.Filled.MenuBook,
+                        iconBg = listOf(Color(0xFF7B3BC4), Color(0xFF421975)),
+                        title = stringResource(R.string.tile_bible_title),
+                        subtitle = stringResource(R.string.tile_bible_sub),
+                        onClick = {
+                            haptics.lightTap()
+                            onOpenBible()
+                        },
+                        testTag = "more_bible_row"
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                    Spacer(modifier = Modifier.height(6.dp))
+                    MoreMenuRow(
+                        icon = Icons.Filled.CalendarMonth,
+                        iconBg = listOf(Color(0xFFD99A14), Color(0xFF8C5B04)),
+                        title = stringResource(R.string.tile_programs_title),
+                        subtitle = stringResource(R.string.tile_programs_sub),
+                        onClick = {
+                            haptics.lightTap()
+                            onOpenPrograms()
+                        },
+                        testTag = "more_programs_row"
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                    Spacer(modifier = Modifier.height(6.dp))
+                    MoreMenuRow(
+                        icon = Icons.Filled.Info,
+                        iconBg = listOf(Color(0xFF158A3A), Color(0xFF0A5522)),
+                        title = stringResource(R.string.about_zafm_title),
+                        subtitle = stringResource(R.string.about_zafm_sub),
+                        onClick = {
+                            haptics.lightTap()
+                            showAboutSheet = true
+                        },
+                        testTag = "more_about_row"
                     )
 
                     if (audioHymns.isNotEmpty()) {
@@ -291,6 +341,7 @@ fun SettingsScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .heightIn(min = 56.dp)
                                         .clip(RoundedCornerShape(14.dp))
                                         .background(NeuTheme.colors.numberBadgeBg.copy(alpha = if (NeuTheme.colors.isDark) 0.55f else 0.50f))
                                         .clickable {
@@ -345,6 +396,13 @@ fun SettingsScreen(
                                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                                         )
                                     }
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                                        modifier = Modifier.size(18.dp)
+                                    )
                                 }
                             }
                         }
@@ -608,6 +666,106 @@ fun SettingsScreen(
             }
         }
     }
+
+    if (showAboutSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showAboutSheet = false },
+            sheetState = sheetState,
+            containerColor = NeuTheme.colors.surface,
+            dragHandle = { NeuSheetGrabber() }
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .padding(bottom = 28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ZafmLogoBadge(size = 72.dp)
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontFamily = PlayfairDisplayFontFamily,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = stringResource(R.string.church_name),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(R.string.church_motto),
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = LoraFontFamily,
+                        fontStyle = FontStyle.Italic
+                    ),
+                    color = MaterialTheme.colorScheme.secondary
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.about_zafm_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = 6.dp, bottom = 4.dp)
+                ) {
+                    WorshipSticker(
+                        drawableRes = R.drawable.img_sticker_hymnal_dove,
+                        contentDescription = null,
+                        size = 44.dp,
+                        imageScale = 1.24f
+                    )
+                    WorshipSticker(
+                        drawableRes = R.drawable.img_sticker_bible_lamp,
+                        contentDescription = null,
+                        size = 44.dp,
+                        imageScale = 1.20f
+                    )
+                    WorshipSticker(
+                        drawableRes = R.drawable.img_sticker_worship_heart,
+                        contentDescription = null,
+                        size = 44.dp,
+                        imageScale = 1.28f
+                    )
+                    WorshipSticker(
+                        drawableRes = R.drawable.img_sticker_calendar_faith,
+                        contentDescription = null,
+                        size = 44.dp,
+                        imageScale = 1.26f
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(NeuTheme.colors.brandStart, NeuTheme.colors.brandEnd)
+                            )
+                        )
+                        .testTag("about_close_button")
+                        .clickable { showAboutSheet = false },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.about_close),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -622,10 +780,11 @@ private fun MoreMenuRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 52.dp)
             .clip(RoundedCornerShape(14.dp))
+            .testTag(testTag)
             .clickable(onClick = onClick)
-            .padding(vertical = 6.dp)
-            .testTag(testTag),
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -778,6 +937,7 @@ private fun SettingsToggleItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 52.dp)
             .clickable { onCheckedChange(!checked) }
             .padding(vertical = 8.dp)
             .testTag(testTag),

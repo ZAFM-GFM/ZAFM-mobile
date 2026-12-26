@@ -1,23 +1,16 @@
 package com.example.ui.screens
 
-import android.Manifest
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,12 +43,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Dialpad
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Forward10
@@ -101,6 +90,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -112,11 +102,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.example.R
-import com.example.media.HymnAudioState
-import com.example.media.formatDurationMs
+import com.example.audio.HymnAudioState
+import com.example.audio.formatDurationMs
 import com.example.data.UserPreferences
-import com.example.model.AudioDownloadStatus
 import com.example.model.Hymn
 import com.example.model.HymnBookContent
 import com.example.model.HymnSection
@@ -124,6 +114,7 @@ import com.example.model.SectionType
 import com.example.model.ThemeMode
 import com.example.ui.components.FontSizeStepperSlider
 import com.example.ui.components.NeuSheetGrabber
+import com.example.ui.components.WorshipSticker
 import com.example.ui.components.ZafmLogoBadge
 import com.example.ui.navigation.lightTap
 import com.example.ui.theme.LoraFontFamily
@@ -148,9 +139,6 @@ fun HymnReaderScreen(
     initialHymnId: Int,
     preferences: UserPreferences,
     audioState: HymnAudioState,
-    isOnline: Boolean = true,
-    downloadProgressByHymnId: Map<Int, Int> = emptyMap(),
-    audioMessage: String? = null,
     onBack: () -> Unit,
     onPageChanged: (Int) -> Unit,
     onToggleFavorite: (Int) -> Unit,
@@ -158,9 +146,6 @@ fun HymnReaderScreen(
     onToggleAudio: (Hymn) -> Unit,
     onSeekAudio: (Int) -> Unit,
     onSkipAudio: (Int) -> Unit,
-    onDownloadAudio: (Hymn) -> Unit = {},
-    onRemoveDownloadedAudio: (Hymn) -> Unit = {},
-    onClearAudioMessage: () -> Unit = {},
     onSetFontSize: (Float) -> Unit,
     onSetThemeMode: (ThemeMode) -> Unit,
     onSetKeepScreenOn: (Boolean) -> Unit,
@@ -178,39 +163,6 @@ fun HymnReaderScreen(
     var overflowExpanded by remember { mutableStateOf(false) }
     var activeTab by remember { mutableStateOf(ReaderSheetTab.LYRICS) }
     val copiedMessage = stringResource(R.string.lyrics_copied)
-    var pendingNotificationPlayHymn by remember { mutableStateOf<Hymn?>(null) }
-
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) {
-        val hymn = pendingNotificationPlayHymn
-        pendingNotificationPlayHymn = null
-        if (hymn != null) {
-            onToggleAudio(hymn)
-        }
-    }
-
-    val handleToggleAudio: (Hymn) -> Unit = { targetHymn ->
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) != PackageManager.PERMISSION_GRANTED &&
-            audioState.activeHymnId != targetHymn.id
-        ) {
-            pendingNotificationPlayHymn = targetHymn
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else {
-            onToggleAudio(targetHymn)
-        }
-    }
-
-    LaunchedEffect(audioMessage) {
-        if (!audioMessage.isNullOrBlank()) {
-            snackbarHostState.showSnackbar(audioMessage)
-            onClearAudioMessage()
-        }
-    }
 
     val initialIndex = remember(hymns, initialHymnId) {
         hymns.indexOfFirst { it.id == initialHymnId }.coerceAtLeast(0)
@@ -438,14 +390,10 @@ fun HymnReaderScreen(
                     activeTab = activeTab,
                     onSelectTab = { activeTab = it },
                     audioState = audioState,
-                    isOnline = isOnline,
-                    downloadProgress = downloadProgressByHymnId[pageHymn.id],
                     onToggleFavorite = { onToggleFavorite(pageHymn.id) },
-                    onToggleAudio = { handleToggleAudio(pageHymn) },
+                    onToggleAudio = { onToggleAudio(pageHymn) },
                     onSeekAudio = onSeekAudio,
                     onSkipAudio = onSkipAudio,
-                    onDownloadAudio = { onDownloadAudio(pageHymn) },
-                    onRemoveDownloadedAudio = { onRemoveDownloadedAudio(pageHymn) },
                     onShare = { shareHymn(pageHymn) },
                     onCopy = { copyHymn(pageHymn) },
                     fontSizeSp = preferences.fontSizeSp,
@@ -475,7 +423,8 @@ fun HymnReaderScreen(
                         modifier = Modifier
                             .size(38.dp)
                             .clip(CircleShape)
-                            .background(Color.Black.copy(alpha = 0.32f)),
+                            .background(Color.Black.copy(alpha = 0.36f))
+                            .border(0.75.dp, Color.White.copy(alpha = 0.24f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -499,7 +448,8 @@ fun HymnReaderScreen(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(CircleShape)
-                                .background(Color.Black.copy(alpha = 0.32f)),
+                                .background(Color.Black.copy(alpha = 0.36f))
+                                .border(0.75.dp, Color.White.copy(alpha = 0.24f), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -523,7 +473,8 @@ fun HymnReaderScreen(
                                 modifier = Modifier
                                     .size(38.dp)
                                     .clip(CircleShape)
-                                    .background(Color.Black.copy(alpha = 0.32f)),
+                                    .background(Color.Black.copy(alpha = 0.36f))
+                                    .border(0.75.dp, Color.White.copy(alpha = 0.24f), CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -696,14 +647,10 @@ private fun HymnWorshipSheetPage(
     activeTab: ReaderSheetTab,
     onSelectTab: (ReaderSheetTab) -> Unit,
     audioState: HymnAudioState,
-    isOnline: Boolean,
-    downloadProgress: Int?,
     onToggleFavorite: () -> Unit,
     onToggleAudio: () -> Unit,
     onSeekAudio: (Int) -> Unit,
     onSkipAudio: (Int) -> Unit,
-    onDownloadAudio: () -> Unit,
-    onRemoveDownloadedAudio: () -> Unit,
     onShare: () -> Unit,
     onCopy: () -> Unit,
     fontSizeSp: Float,
@@ -736,9 +683,16 @@ private fun HymnWorshipSheetPage(
                 .fillMaxWidth()
                 .background(NeuTheme.colors.canopyDark)
         ) {
-            Image(
-                painter = painterResource(id = R.drawable.img_worship_hands),
+            val handsPreview = if (LocalInspectionMode.current) {
+                painterResource(id = R.drawable.img_worship_hands)
+            } else {
+                null
+            }
+            AsyncImage(
+                model = R.drawable.img_worship_hands,
                 contentDescription = null,
+                placeholder = handsPreview,
+                error = handsPreview,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize()
             )
@@ -840,25 +794,31 @@ private fun HymnWorshipSheetPage(
                     InlineWorshipAudioConsole(
                         hymn = hymn,
                         audioState = audioState,
-                        isOnline = isOnline,
-                        downloadProgress = downloadProgress,
                         onTogglePlayPause = onToggleAudio,
                         onSeekTo = onSeekAudio,
-                        onSkipBy = onSkipAudio,
-                        onDownloadAudio = onDownloadAudio,
-                        onRemoveDownloadedAudio = onRemoveDownloadedAudio
+                        onSkipBy = onSkipAudio
                     )
                 }
             }
         }
 
-        // Crisp rounded sheet rising smoothly over the worship stage
+        // Crisp rounded sheet rising smoothly over the worship stage with subtle gold top rim
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(NeuTheme.colors.canopyDark)
                 .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                 .background(NeuTheme.colors.surface)
+                .border(
+                    width = 0.85.dp,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            gold.copy(alpha = 0.42f),
+                            Color.Transparent
+                        )
+                    ),
+                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+                )
         ) {
             Column(
                 modifier = Modifier
@@ -990,13 +950,9 @@ private fun HymnWorshipSheetPage(
 private fun InlineWorshipAudioConsole(
     hymn: Hymn,
     audioState: HymnAudioState,
-    isOnline: Boolean,
-    downloadProgress: Int?,
     onTogglePlayPause: () -> Unit,
     onSeekTo: (Int) -> Unit,
-    onSkipBy: (Int) -> Unit,
-    onDownloadAudio: () -> Unit,
-    onRemoveDownloadedAudio: () -> Unit
+    onSkipBy: (Int) -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
     val isCurrentTrack = audioState.activeHymnId == hymn.id
@@ -1005,7 +961,6 @@ private fun InlineWorshipAudioConsole(
     val durationMs = if (isCurrentTrack) audioState.durationMs else 0
     val positionMs = if (isCurrentTrack) audioState.positionMs else 0
     val errorMsg = if (isCurrentTrack) audioState.errorMessage else null
-    val isDownloading = hymn.downloadStatus == AudioDownloadStatus.DOWNLOADING || downloadProgress != null
     val lime = NeuTheme.colors.limeAccent
     val gold = NeuTheme.colors.goldHighlight
 
@@ -1018,15 +973,6 @@ private fun InlineWorshipAudioConsole(
         else -> positionMs.toFloat().coerceIn(0f, durationMs.toFloat())
     }
     val playDesc = stringResource(if (isPlaying) R.string.audio_pause else R.string.audio_play)
-    val statusBadgeText = when {
-        isPlaying && hymn.isBundledAudio -> "NOW PLAYING · BUNDLED OFFLINE"
-        isPlaying && hymn.isDownloadedOffline -> "NOW PLAYING · SAVED OFFLINE"
-        isPlaying -> "NOW PLAYING · STREAMING"
-        hymn.isBundledAudio -> "BUNDLED OFFLINE"
-        hymn.isDownloadedOffline -> "SAVED OFFLINE"
-        !isOnline -> "OFFLINE · DOWNLOAD NEEDED"
-        else -> "ONLINE RECORDING"
-    }
 
     Column(
         modifier = Modifier
@@ -1072,16 +1018,9 @@ private fun InlineWorshipAudioConsole(
             )
             if (errorMsg != null) {
                 Text(
-                    text = errorMsg,
+                    text = stringResource(R.string.audio_error),
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = Color(0xFFFFB4AB),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 8.dp)
-                        .testTag("audio_error_text")
+                    color = Color(0xFFFFB4AB)
                 )
             } else {
                 Row(
@@ -1089,25 +1028,19 @@ private fun InlineWorshipAudioConsole(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
-                        imageVector = when {
-                            isPlaying -> Icons.Filled.GraphicEq
-                            hymn.isOfflineAudio -> Icons.Filled.CloudDone
-                            !isOnline -> Icons.Filled.CloudOff
-                            else -> Icons.Filled.MusicNote
-                        },
+                        imageVector = if (isPlaying) Icons.Filled.GraphicEq else Icons.Filled.MusicNote,
                         contentDescription = null,
                         tint = gold,
                         modifier = Modifier.size(13.dp)
                     )
                     Text(
-                        text = statusBadgeText,
+                        text = if (isPlaying) "NOW PLAYING · OFFLINE" else "OFFLINE RECORDING",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            letterSpacing = 0.7.sp,
+                            letterSpacing = 0.8.sp,
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp
                         ),
-                        color = gold,
-                        modifier = Modifier.testTag("audio_status_badge")
+                        color = gold
                     )
                 }
             }
@@ -1197,106 +1130,6 @@ private fun InlineWorshipAudioConsole(
                 )
             }
         }
-
-        if (hymn.canDownloadAudio) {
-            Spacer(modifier = Modifier.height(10.dp))
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                when {
-                    isDownloading -> {
-                        Row(
-                            modifier = Modifier
-                                .height(48.dp)
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(Color.White.copy(alpha = 0.14f))
-                                .padding(horizontal = 18.dp)
-                                .testTag("audio_downloading_indicator"),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            CircularProgressIndicator(
-                                color = lime,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            val pctText = if (downloadProgress != null && downloadProgress >= 0) {
-                                "Downloading $downloadProgress%"
-                            } else {
-                                stringResource(R.string.audio_downloading_action)
-                            }
-                            Text(
-                                text = pctText,
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White
-                            )
-                        }
-                    }
-                    hymn.isDownloadedOffline -> {
-                        Row(
-                            modifier = Modifier
-                                .height(48.dp)
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(Color.White.copy(alpha = 0.14f))
-                                .clickable {
-                                    haptics.lightTap()
-                                    onRemoveDownloadedAudio()
-                                }
-                                .padding(horizontal = 16.dp)
-                                .testTag("audio_remove_download_button"),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.DeleteOutline,
-                                contentDescription = null,
-                                tint = gold,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.audio_remove_download),
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White
-                            )
-                        }
-                    }
-                    else -> {
-                        Row(
-                            modifier = Modifier
-                                .height(48.dp)
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(Color.White.copy(alpha = 0.16f))
-                                .border(
-                                    width = 1.dp,
-                                    color = Color.White.copy(alpha = 0.3f),
-                                    shape = RoundedCornerShape(24.dp)
-                                )
-                                .clickable {
-                                    haptics.lightTap()
-                                    onDownloadAudio()
-                                }
-                                .padding(horizontal = 18.dp)
-                                .testTag("audio_download_button"),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Download,
-                                contentDescription = null,
-                                tint = lime,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.audio_download_action),
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White
-                            )
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -1354,7 +1187,41 @@ private fun InfoTabBody(
     val verses = hymn.sections.count { it.type == SectionType.VERSE }
     val choruses = hymn.sections.count { it.type == SectionType.CHORUS }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        InfoMetricRow(label = "Hymn Title", value = hymn.title)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .neumorphicRaised(cornerRadius = 20.dp, offset = 4.dp, blurRadius = 10.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            WorshipSticker(
+                drawableRes = R.drawable.img_sticker_worship_heart,
+                contentDescription = hymn.title,
+                size = 54.dp,
+                imageScale = 1.28f
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "HYMN %03d".format(hymn.pageNumber),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        letterSpacing = 1.0.sp,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = MaterialTheme.colorScheme.secondary
+                )
+                Text(
+                    text = hymn.title,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = PlayfairDisplayFontFamily,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
         InfoMetricRow(label = "Page Number", value = "Page ${hymn.pageNumber}")
         InfoMetricRow(label = "Category", value = hymn.category)
         InfoMetricRow(
@@ -1368,9 +1235,8 @@ private fun InfoTabBody(
         InfoMetricRow(
             label = "Audio",
             value = when {
-                hymn.isBundledAudio -> "Bundled in app (plays offline)"
-                hymn.isDownloadedOffline -> "Downloaded for offline playback"
-                hymn.hasAudio -> "Available online (downloadable)"
+                hymn.isOfflineAudio -> "Included (plays offline)"
+                hymn.hasAudio -> "Available online"
                 else -> "Lyrics only"
             }
         )
@@ -1466,15 +1332,34 @@ private fun NotesTabBody(hymn: Hymn) {
                 .neumorphicRaised(cornerRadius = 20.dp, offset = 4.dp, blurRadius = 10.dp)
                 .padding(18.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "WORSHIP SCRIPTURE",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        letterSpacing = 1.2.sp,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = MaterialTheme.colorScheme.secondary
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    WorshipSticker(
+                        drawableRes = R.drawable.img_sticker_hymnal_dove,
+                        contentDescription = "Worship Scripture",
+                        size = 52.dp,
+                        imageScale = 1.24f,
+                        animateFloatMotion = true
+                    )
+                    Column {
+                        Text(
+                            text = "WORSHIP SCRIPTURE",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                letterSpacing = 1.2.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                        Text(
+                            text = "— ${scripture.reference}",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
                 Text(
                     text = scripture.quote,
                     style = MaterialTheme.typography.bodyLarge.copy(
@@ -1483,11 +1368,6 @@ private fun NotesTabBody(hymn: Hymn) {
                         lineHeight = 24.sp
                     ),
                     color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "— ${scripture.reference}",
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }

@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "ZAFM Hymns"
+rootProject.name = "ZAFM Worship"
 
 include(":app")

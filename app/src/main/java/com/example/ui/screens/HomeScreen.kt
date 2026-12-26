@@ -1,8 +1,8 @@
 package com.example.ui.screens
 
-import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,9 +10,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -23,640 +26,1114 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Dialpad
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.outlined.NotificationsOff
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.example.R
-import com.example.home.DevotionalPreview
-import com.example.home.HomeUiState
-import com.example.home.WorshipNotice
-import com.example.ui.components.NeuSheetGrabber
+import com.example.model.Hymn
+import com.example.ui.HymnUiState
+import com.example.ui.components.WorshipSticker
 import com.example.ui.components.ZafmLogoBadge
 import com.example.ui.navigation.lightTap
-import com.example.ui.screens.home.DailyVerseCard
-import com.example.ui.screens.home.DevotionalPreviewCard
-import com.example.ui.screens.home.FeaturedWorshipBanner
-import com.example.ui.screens.home.HomeErrorState
-import com.example.ui.screens.home.HomeLoadingState
-import com.example.ui.screens.home.QuickAccessCard
-import com.example.ui.screens.home.RecentHymnsEmptyState
-import com.example.ui.screens.home.RecentPlayedHymnCompactCard
-import com.example.ui.screens.home.TodayProgramCard
 import com.example.ui.theme.LoraFontFamily
 import com.example.ui.theme.NeuTheme
+import com.example.ui.theme.PlayfairDisplayFontFamily
+import com.example.ui.theme.neumorphicRaised
+import java.util.Calendar
 
-/**
- * Clean, youth-friendly ZAFM Home dashboard driven by [HomeUiState] StateFlow.
- * Avoids heavy stacked gradients while highlighting emerald green and gold branding.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+private data class FeaturedVerse(
+    val quote: String,
+    val reference: String
+)
+
+private val HOME_FEATURED_VERSES = listOf(
+    FeaturedVerse(
+        quote = "\"For with God nothing shall be impossible.\"",
+        reference = "Luke 1:37"
+    ),
+    FeaturedVerse(
+        quote = "\"Let the Word of Christ dwell in you richly, singing psalms and hymns with grace in your hearts.\"",
+        reference = "Colossians 3:16"
+    ),
+    FeaturedVerse(
+        quote = "\"Speaking to one another in psalms and hymns and spiritual songs, making melody in your heart.\"",
+        reference = "Ephesians 5:19"
+    )
+)
+
 @Composable
 fun HomeScreen(
-    homeState: HomeUiState,
+    uiState: HymnUiState,
     listState: LazyListState,
     floatingBarBottomSpace: Boolean,
-    onRetry: () -> Unit,
-    onOpenHymns: () -> Unit,
+    onOpenAllHymns: () -> Unit,
     onOpenAudioHymns: () -> Unit,
     onOpenBible: () -> Unit,
     onOpenPrograms: () -> Unit,
     onOpenFavorites: () -> Unit,
-    onOpenProfileSettings: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenJumpDialog: () -> Unit,
+    onOpenSearch: () -> Unit,
     onHymnClick: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
-    var showNotificationsSheet by remember { mutableStateOf(false) }
-    var activeDevotional by remember { mutableStateOf<DevotionalPreview?>(null) }
-
-    val canvasColor = if (NeuTheme.colors.isDark) Color(0xFF0F1712) else Color(0xFFF6F8F5)
-    val canopyBg = if (NeuTheme.colors.isDark) Color(0xFF0A3317) else Color(0xFF0B5624)
+    val surfaceColor = NeuTheme.colors.surface
     val gold = NeuTheme.colors.goldHighlight
+    val audioHymns = remember(uiState.allHymns) { uiState.allHymns.filter { it.hasAudio } }
+    val greeting = remember {
+        when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+            in 5..11 -> "Good Morning"
+            in 12..16 -> "Good Afternoon"
+            else -> "Good Evening"
+        }
+    }
 
-    val unreadCount = (homeState as? HomeUiState.Success)?.data?.unreadNoticeCount ?: 0
-    val notices: List<WorshipNotice> = (homeState as? HomeUiState.Success)?.data?.notices.orEmpty()
-    val greetingText = (homeState as? HomeUiState.Success)?.data?.greeting ?: "Welcome"
+    val pagerState = rememberPagerState(pageCount = { HOME_FEATURED_VERSES.size })
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxSize()
-            .background(canvasColor)
+            .background(surfaceColor)
     ) {
-        // Solid emerald brand header with logo, greeting, notification & profile actions
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = canopyBg,
-            shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 760.dp)
-                    .align(Alignment.CenterHorizontally)
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(start = 18.dp, end = 12.dp, top = 10.dp, bottom = 18.dp)
+        if (uiState.isLoading) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    ZafmLogoBadge(size = 44.dp)
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 17.sp
-                            ),
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = stringResource(R.string.church_motto),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = LoraFontFamily,
-                                fontStyle = FontStyle.Italic
-                            ),
-                            color = gold,
-                            maxLines = 1
-                        )
-                    }
-
-                    IconButton(
-                        onClick = {
-                            haptics.lightTap()
-                            showNotificationsSheet = true
-                        },
-                        modifier = Modifier.testTag("home_notifications_button")
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.12f))
-                                .border(0.75.dp, Color.White.copy(alpha = 0.2f), CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (unreadCount > 0) {
-                                BadgedBox(
-                                    badge = {
-                                        Badge(containerColor = gold) {
-                                            Text(
-                                                text = unreadCount.toString(),
-                                                color = Color(0xFF1F1602)
-                                            )
-                                        }
-                                    }
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Notifications,
-                                        contentDescription = "Notifications",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(20.dp)
+                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+            }
+        } else {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 720.dp)
+                    .align(Alignment.TopCenter),
+                contentPadding = PaddingValues(
+                    top = 0.dp,
+                    bottom = if (floatingBarBottomSpace) 118.dp else 36.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                // Deep emerald forest canopy with greeting + swipeable sunrise-cross Scripture banner
+                item(key = "home_canopy") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color(0xFF0E6A2C),
+                                        NeuTheme.colors.brandStart,
+                                        NeuTheme.colors.brandEnd,
+                                        NeuTheme.colors.canopyDark
                                     )
-                                }
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Filled.Notifications,
-                                    contentDescription = "Notifications",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(20.dp)
+                                )
+                            )
+                            .drawBehind {
+                                drawCircle(
+                                    brush = Brush.radialGradient(
+                                        colors = listOf(
+                                            gold.copy(alpha = 0.14f),
+                                            Color.Transparent
+                                        ),
+                                        center = Offset(size.width * 0.88f, size.height * 0.08f),
+                                        radius = size.width * 0.65f
+                                    ),
+                                    radius = size.width * 0.65f,
+                                    center = Offset(size.width * 0.88f, size.height * 0.08f)
                                 )
                             }
-                        }
-                    }
-
-                    IconButton(
-                        onClick = {
-                            haptics.lightTap()
-                            onOpenProfileSettings()
-                        },
-                        modifier = Modifier.testTag("home_profile_button")
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.12f))
-                                .border(0.75.dp, Color.White.copy(alpha = 0.2f), CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Person,
-                                contentDescription = "Profile and settings",
-                                tint = Color.White,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-                Text(
-                    text = greetingText,
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 25.sp
-                    ),
-                    color = Color.White,
-                    modifier = Modifier.testTag("home_greeting_text")
-                )
-                Text(
-                    text = stringResource(R.string.home_welcome_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.84f)
-                )
-            }
-        }
-
-        when (homeState) {
-            is HomeUiState.Loading -> {
-                HomeLoadingState(
-                    modifier = Modifier
-                        .widthIn(max = 760.dp)
-                        .align(Alignment.CenterHorizontally)
-                )
-            }
-
-            is HomeUiState.Error -> {
-                HomeErrorState(
-                    message = homeState.message,
-                    onRetry = {
-                        haptics.lightTap()
-                        onRetry()
-                    },
-                    modifier = Modifier
-                        .widthIn(max = 760.dp)
-                        .align(Alignment.CenterHorizontally)
-                )
-            }
-
-            is HomeUiState.Success -> {
-                val data = homeState.data
-                val snapshot = data.hymnSnapshot
-
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .widthIn(max = 760.dp)
-                        .align(Alignment.CenterHorizontally)
-                        .testTag("home_dashboard_list"),
-                    contentPadding = PaddingValues(
-                        top = 18.dp,
-                        bottom = if (floatingBarBottomSpace) 112.dp else 32.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    // Featured Worship Banner
-                    item(key = "featured_banner") {
-                        FeaturedWorshipBanner(
-                            title = data.featuredTitle,
-                            subtitle = data.featuredSubtitle,
-                            audioCount = snapshot.offlineAudioCount,
-                            onExploreHymns = {
-                                haptics.lightTap()
-                                onOpenHymns()
-                            },
-                            onListenOffline = {
-                                haptics.lightTap()
-                                onOpenAudioHymns()
-                            },
-                            modifier = Modifier.padding(horizontal = 18.dp)
-                        )
-                    }
-
-                    // Daily Bible Verse
-                    item(key = "daily_verse") {
-                        DailyVerseCard(
-                            verse = data.dailyVerse,
-                            onReadScripture = {
-                                haptics.lightTap()
-                                onOpenBible()
-                            },
-                            onShareVerse = {
-                                val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(
-                                        Intent.EXTRA_TEXT,
-                                        "\"${data.dailyVerse.quote}\"\n— ${data.dailyVerse.reference}\n\nShared from ZAFM Hymns"
+                            .border(
+                                width = 0.75.dp,
+                                brush = Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        Color.Transparent,
+                                        gold.copy(alpha = 0.42f)
                                     )
-                                }
-                                context.startActivity(Intent.createChooser(sendIntent, "Share Bible Verse"))
-                            },
-                            modifier = Modifier.padding(horizontal = 18.dp)
-                        )
-                    }
-
-                    // Four Quick-Access Cards (Hymns, Bible, Programs, Favorites)
-                    item(key = "quick_access_grid") {
+                                ),
+                                shape = RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp)
+                            )
+                    ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 18.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                                .windowInsetsPadding(WindowInsets.statusBars)
+                                .padding(horizontal = 20.dp)
+                                .padding(top = 12.dp, bottom = 22.dp)
                         ) {
-                            Text(
-                                text = "QUICK ACCESS",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    letterSpacing = 1.sp,
-                                    fontWeight = FontWeight.Bold
-                                ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            // Crest + brand title + circular search icon
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                QuickAccessCard(
-                                    icon = Icons.Filled.MusicNote,
-                                    iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    iconBg = MaterialTheme.colorScheme.primaryContainer,
-                                    title = stringResource(R.string.tile_hymns_title),
-                                    subtitle = if (snapshot.totalHymns > 0) {
-                                        "${snapshot.totalHymns} hymns"
-                                    } else {
-                                        "Browse catalog"
-                                    },
+                                ZafmLogoBadge(size = 46.dp)
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.app_name),
+                                        style = MaterialTheme.typography.titleLarge.copy(
+                                            fontFamily = PlayfairDisplayFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 19.sp
+                                        ),
+                                        color = Color.White,
+                                        maxLines = 1
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.church_motto),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = LoraFontFamily,
+                                            fontStyle = FontStyle.Italic
+                                        ),
+                                        color = gold,
+                                        maxLines = 1
+                                    )
+                                }
+                                IconButton(
                                     onClick = {
                                         haptics.lightTap()
-                                        onOpenHymns()
+                                        onOpenSearch()
                                     },
-                                    modifier = Modifier.weight(1f),
-                                    testTag = "home_tile_hymns"
-                                )
-                                QuickAccessCard(
-                                    icon = Icons.Filled.MenuBook,
-                                    iconTint = if (NeuTheme.colors.isDark) Color(0xFFD2F5DC) else Color(0xFF0A4720),
-                                    iconBg = if (NeuTheme.colors.isDark) Color(0xFF1A4226) else Color(0xFFDCEEE0),
-                                    title = stringResource(R.string.nav_bible),
-                                    subtitle = "Scripture & notes",
-                                    onClick = {
-                                        haptics.lightTap()
-                                        onOpenBible()
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                    testTag = "home_tile_bible"
-                                )
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                QuickAccessCard(
-                                    icon = Icons.Filled.CalendarToday,
-                                    iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    iconBg = MaterialTheme.colorScheme.secondaryContainer,
-                                    title = stringResource(R.string.nav_programs),
-                                    subtitle = "Church schedule",
-                                    onClick = {
-                                        haptics.lightTap()
-                                        onOpenPrograms()
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                    testTag = "home_tile_programs"
-                                )
-                                QuickAccessCard(
-                                    icon = Icons.Filled.Favorite,
-                                    iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                    iconBg = MaterialTheme.colorScheme.tertiaryContainer,
-                                    title = stringResource(R.string.tile_favorites_title),
-                                    subtitle = if (snapshot.favoriteCount > 0) {
-                                        "${snapshot.favoriteCount} saved"
-                                    } else {
-                                        "Saved hymns"
-                                    },
-                                    onClick = {
-                                        haptics.lightTap()
-                                        onOpenFavorites()
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                    testTag = "home_tile_favorites"
-                                )
-                            }
-                        }
-                    }
-
-                    // Today's Church Program (honest empty state when unpublished)
-                    item(key = "today_program") {
-                        TodayProgramCard(
-                            program = data.todayProgram,
-                            onOpenPrograms = {
-                                haptics.lightTap()
-                                onOpenPrograms()
-                            },
-                            modifier = Modifier.padding(horizontal = 18.dp)
-                        )
-                    }
-
-                    // Recently Played / Sung Hymns (with clean empty state)
-                    item(key = "recent_hymns") {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 18.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = "RECENTLY PLAYED HYMNS",
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        letterSpacing = 1.sp,
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                if (snapshot.recentHymns.isNotEmpty()) {
-                                    TextButton(
-                                        onClick = {
-                                            haptics.lightTap()
-                                            onOpenHymns()
-                                        },
-                                        modifier = Modifier.testTag("home_recent_see_all")
+                                    modifier = Modifier.testTag("home_search_button")
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(Color.White.copy(alpha = 0.14f))
+                                            .border(
+                                                width = 0.8.dp,
+                                                color = Color.White.copy(alpha = 0.24f),
+                                                shape = CircleShape
+                                            ),
+                                        contentAlignment = Alignment.Center
                                     ) {
-                                        Text("See all")
+                                        Icon(
+                                            imageVector = Icons.Filled.Search,
+                                            contentDescription = stringResource(R.string.search_hymns_desc),
+                                            tint = Color.White,
+                                            modifier = Modifier.size(20.dp)
+                                        )
                                     }
                                 }
-                            }
-
-                            if (snapshot.recentHymns.isEmpty()) {
-                                RecentHymnsEmptyState(
-                                    onBrowseHymns = {
+                                IconButton(
+                                    onClick = {
                                         haptics.lightTap()
-                                        onOpenHymns()
+                                        onOpenSettings()
                                     },
-                                    modifier = Modifier.padding(horizontal = 18.dp)
-                                )
-                            } else {
-                                LazyRow(
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    contentPadding = PaddingValues(horizontal = 18.dp)
+                                    modifier = Modifier.testTag("home_settings_button")
                                 ) {
-                                    items(
-                                        items = snapshot.recentHymns.take(6),
-                                        key = { "home_recent_${it.id}" }
-                                    ) { hymn ->
-                                        RecentPlayedHymnCompactCard(
-                                            hymn = hymn,
-                                            onClick = {
-                                                haptics.lightTap()
-                                                onHymnClick(hymn.id)
-                                            }
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(Color.White.copy(alpha = 0.14f))
+                                            .border(
+                                                width = 0.8.dp,
+                                                color = gold.copy(alpha = 0.36f),
+                                                shape = CircleShape
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Settings,
+                                            contentDescription = stringResource(R.string.nav_settings),
+                                            tint = Color.White,
+                                            modifier = Modifier.size(19.dp)
                                         )
                                     }
                                 }
                             }
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            // Time-based greeting matching Reference Screen 2
+                            Text(
+                                text = greeting,
+                                style = MaterialTheme.typography.headlineMedium.copy(
+                                    fontFamily = PlayfairDisplayFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 27.sp,
+                                    lineHeight = 31.sp
+                                ),
+                                color = Color.White
+                            )
+                            Text(
+                                text = stringResource(R.string.home_family_subtitle),
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 18.sp
+                                ),
+                                color = gold
+                            )
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            // Swipeable Sunrise-Cross Featured Scripture Banner
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(152.dp)
+                                    .clip(RoundedCornerShape(22.dp))
+                                    .border(
+                                        width = 1.dp,
+                                        color = gold.copy(alpha = 0.36f),
+                                        shape = RoundedCornerShape(22.dp)
+                                    )
+                                    .clickable {
+                                        haptics.lightTap()
+                                        onOpenBible()
+                                    }
+                                    .testTag("home_featured_verse_banner")
+                            ) {
+                                val sunrisePreview = if (LocalInspectionMode.current) {
+                                    painterResource(id = R.drawable.img_worship_sunrise)
+                                } else {
+                                    null
+                                }
+                                AsyncImage(
+                                    model = R.drawable.img_worship_sunrise,
+                                    contentDescription = null,
+                                    placeholder = sunrisePreview,
+                                    error = sunrisePreview,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.matchParentSize()
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .matchParentSize()
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                colors = listOf(
+                                                    Color(0xDC042410),
+                                                    Color(0xA8052A12),
+                                                    Color(0x45052A12)
+                                                )
+                                            )
+                                        )
+                                )
+                                HorizontalPager(
+                                    state = pagerState,
+                                    modifier = Modifier.fillMaxSize()
+                                ) { page ->
+                                    val verse = HOME_FEATURED_VERSES[page]
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(start = 18.dp, end = 44.dp, top = 16.dp, bottom = 26.dp),
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Text(
+                                            text = verse.quote,
+                                            style = MaterialTheme.typography.bodyLarge.copy(
+                                                fontFamily = LoraFontFamily,
+                                                fontStyle = FontStyle.Italic,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 16.sp,
+                                                lineHeight = 22.sp
+                                            ),
+                                            color = Color.White,
+                                            maxLines = 4,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Text(
+                                            text = verse.reference,
+                                            style = MaterialTheme.typography.labelLarge.copy(
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            color = gold
+                                        )
+                                    }
+                                }
+
+                                // Pager indicator dots
+                                Row(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .padding(bottom = 10.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    repeat(HOME_FEATURED_VERSES.size) { idx ->
+                                        val isCurrent = pagerState.currentPage == idx
+                                        Box(
+                                            modifier = Modifier
+                                                .height(6.dp)
+                                                .width(if (isCurrent) 18.dp else 6.dp)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    if (isCurrent) Color.White else Color.White.copy(alpha = 0.48f)
+                                                )
+                                        )
+                                    }
+                                }
+
+                                Row(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .padding(end = 14.dp, bottom = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.home_banner_read),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = gold
+                                    )
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                        contentDescription = null,
+                                        tint = gold,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                }
+                            }
                         }
                     }
+                }
 
-                    // Daily Devotional Preview
-                    data.devotional?.let { devotional ->
-                        item(key = "daily_devotional") {
-                            DevotionalPreviewCard(
-                                devotional = devotional,
-                                onReadMore = {
+                // 3x2 Jewel-Tone Quick Action Grid matching Reference Screen 2
+                item(key = "home_quick_grid") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            HomeJewelTile(
+                                icon = Icons.Filled.MusicNote,
+                                title = stringResource(R.string.tile_hymns_title),
+                                subtitle = "${uiState.allHymns.size} Shona hymns",
+                                gradientColors = listOf(Color(0xFF158A3A), Color(0xFF064219)),
+                                onClick = {
                                     haptics.lightTap()
-                                    activeDevotional = devotional
+                                    onOpenAllHymns()
                                 },
-                                modifier = Modifier.padding(horizontal = 18.dp)
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("home_tile_hymns")
+                            )
+                            HomeJewelTile(
+                                icon = Icons.AutoMirrored.Filled.MenuBook,
+                                title = stringResource(R.string.tile_bible_title),
+                                subtitle = stringResource(R.string.tile_bible_sub),
+                                gradientColors = listOf(Color(0xFF7B3BC4), Color(0xFF421975)),
+                                onClick = {
+                                    haptics.lightTap()
+                                    onOpenBible()
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("home_tile_bible")
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            HomeJewelTile(
+                                icon = Icons.Filled.CalendarMonth,
+                                title = stringResource(R.string.tile_programs_title),
+                                subtitle = stringResource(R.string.tile_programs_sub),
+                                gradientColors = listOf(Color(0xFFD99A14), Color(0xFF8C5B04)),
+                                onClick = {
+                                    haptics.lightTap()
+                                    onOpenPrograms()
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("home_tile_programs")
+                            )
+                            HomeJewelTile(
+                                icon = Icons.Filled.Headphones,
+                                title = stringResource(R.string.tile_audio_title),
+                                subtitle = if (audioHymns.isNotEmpty()) {
+                                    "${audioHymns.size} offline tracks"
+                                } else {
+                                    stringResource(R.string.tile_audio_sub)
+                                },
+                                gradientColors = listOf(Color(0xFF1E60B8), Color(0xFF0E346E)),
+                                onClick = {
+                                    haptics.lightTap()
+                                    onOpenAudioHymns()
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("home_tile_audio")
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            HomeJewelTile(
+                                icon = Icons.Filled.Favorite,
+                                title = stringResource(R.string.tile_favorites_title),
+                                subtitle = if (uiState.favoriteHymns.isNotEmpty()) {
+                                    "${uiState.favoriteHymns.size} saved"
+                                } else {
+                                    stringResource(R.string.tile_favorites_sub)
+                                },
+                                gradientColors = listOf(Color(0xFFC22E5A), Color(0xFF7A1535)),
+                                onClick = {
+                                    haptics.lightTap()
+                                    onOpenFavorites()
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("home_tile_favorites")
+                            )
+                            HomeJewelTile(
+                                icon = Icons.Filled.Dialpad,
+                                title = stringResource(R.string.tile_jump_title),
+                                subtitle = stringResource(R.string.tile_jump_sub),
+                                gradientColors = listOf(Color(0xFF147E96), Color(0xFF0A4759)),
+                                onClick = {
+                                    haptics.lightTap()
+                                    onOpenJumpDialog()
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("home_tile_jump")
                             )
                         }
                     }
                 }
-            }
-        }
-    }
 
-    if (showNotificationsSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showNotificationsSheet = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.surface,
-            dragHandle = { NeuSheetGrabber() }
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 22.dp)
-                    .padding(bottom = 28.dp)
-                    .testTag("notifications_sheet"),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = "Notifications",
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                if (notices.isEmpty()) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.NotificationsOff,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(40.dp)
-                        )
-                        Text(
-                            text = "No new announcements",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "Official church updates from ZAFM Global Faith Ministries will appear here once published.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                } else {
-                    notices.forEach { notice ->
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                            modifier = Modifier.fillMaxWidth()
+                // Listen Offline Spotlight (direct one-tap access to real bundled MP3 hymns)
+                if (audioHymns.isNotEmpty()) {
+                    item(key = "home_audio_spotlight") {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 18.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
-                                Text(
-                                    text = notice.title,
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = notice.body,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Headphones,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.more_offline_audio).uppercase(),
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            letterSpacing = 1.0.sp,
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable {
+                                            haptics.lightTap()
+                                            onOpenAudioHymns()
+                                        }
+                                        .padding(horizontal = 10.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "See all",
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontWeight = FontWeight.SemiBold
+                                        ),
+                                        color = MaterialTheme.colorScheme.secondary
+                                    )
+                                }
+                            }
+
+                            audioHymns.forEach { hymn ->
+                                AudioSpotlightRow(
+                                    hymn = hymn,
+                                    onClick = {
+                                        haptics.lightTap()
+                                        onHymnClick(hymn.id)
+                                    }
                                 )
                             }
                         }
                     }
                 }
+
+                // Recently Sung horizontal carousel
+                if (uiState.recentHymns.isNotEmpty()) {
+                    item(key = "home_recents") {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.History,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.secondary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.recently_sung).uppercase(),
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            letterSpacing = 1.0.sp,
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = MaterialTheme.colorScheme.secondary
+                                    )
+                                }
+                                Text(
+                                    text = "${uiState.recentHymns.take(6).size} recent",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp)
+                            ) {
+                                items(uiState.recentHymns.take(6), key = { "home_recent_${it.id}" }) { recent ->
+                                    RecentHymnTile(
+                                        hymn = recent,
+                                        onClick = { onHymnClick(recent.id) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Interactive Worship Sticker Emblems Showcase
+                item(key = "home_worship_stickers") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.home_sticker_section).uppercase(),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                letterSpacing = 1.0.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.padding(horizontal = 2.dp)
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .neumorphicRaised(cornerRadius = 24.dp, offset = 5.dp, blurRadius = 12.dp)
+                                .border(
+                                    width = 0.85.dp,
+                                    color = gold.copy(alpha = if (NeuTheme.colors.isDark) 0.28f else 0.34f),
+                                    shape = RoundedCornerShape(24.dp)
+                                )
+                                .padding(horizontal = 10.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            StickerShortcutBadge(
+                                drawableRes = R.drawable.img_sticker_hymnal_dove,
+                                label = stringResource(R.string.sticker_hymnal),
+                                imageScale = 1.24f,
+                                onClick = {
+                                    haptics.lightTap()
+                                    onOpenAllHymns()
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("home_sticker_hymnal")
+                            )
+                            StickerShortcutBadge(
+                                drawableRes = R.drawable.img_sticker_bible_lamp,
+                                label = stringResource(R.string.sticker_scripture),
+                                imageScale = 1.20f,
+                                onClick = {
+                                    haptics.lightTap()
+                                    onOpenBible()
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("home_sticker_scripture")
+                            )
+                            StickerShortcutBadge(
+                                drawableRes = R.drawable.img_sticker_worship_heart,
+                                label = stringResource(R.string.sticker_favorites),
+                                imageScale = 1.28f,
+                                onClick = {
+                                    haptics.lightTap()
+                                    onOpenFavorites()
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("home_sticker_favorites")
+                            )
+                            StickerShortcutBadge(
+                                drawableRes = R.drawable.img_sticker_calendar_faith,
+                                label = stringResource(R.string.sticker_programs),
+                                imageScale = 1.26f,
+                                onClick = {
+                                    haptics.lightTap()
+                                    onOpenPrograms()
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("home_sticker_programs")
+                            )
+                        }
+                    }
+                }
             }
         }
     }
+}
 
-    activeDevotional?.let { dev ->
-        ModalBottomSheet(
-            onDismissRequest = { activeDevotional = null },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.surface,
-            dragHandle = { NeuSheetGrabber() }
+@Composable
+private fun StickerShortcutBadge(
+    drawableRes: Int,
+    label: String,
+    imageScale: Float,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp, horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        WorshipSticker(
+            drawableRes = drawableRes,
+            contentDescription = label,
+            size = 64.dp,
+            imageScale = imageScale
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun HomeJewelTile(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    gradientColors: List<Color>,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(22.dp)
+    Box(
+        modifier = modifier
+            .height(108.dp)
+            .neumorphicRaised(cornerRadius = 22.dp, offset = 4.dp, blurRadius = 11.dp)
+            .clip(shape)
+            .background(Brush.linearGradient(colors = gradientColors))
+            .drawBehind {
+                // Soft upper-left glass highlight glow
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.20f),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width * 0.16f, size.height * 0.12f),
+                        radius = size.width * 0.65f
+                    ),
+                    radius = size.width * 0.65f,
+                    center = Offset(size.width * 0.16f, size.height * 0.12f)
+                )
+                // Delicate lower-right translucent medallion ring
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.06f),
+                    radius = size.height * 0.52f,
+                    center = Offset(size.width * 0.92f, size.height * 0.95f)
+                )
+            }
+            .border(
+                width = 0.9.dp,
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.34f),
+                        Color.White.copy(alpha = 0.08f)
+                    )
+                ),
+                shape = shape
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            Column(
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 22.dp)
-                    .padding(bottom = 28.dp)
-                    .testTag("devotional_sheet"),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(Color.White.copy(alpha = 0.16f))
+                    .border(
+                        width = 0.75.dp,
+                        color = Color.White.copy(alpha = 0.28f),
+                        shape = RoundedCornerShape(13.dp)
+                    ),
+                contentAlignment = Alignment.Center
             ) {
-                if (dev.isSampleContent) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.secondaryContainer
-                    ) {
-                        Text(
-                            text = "Scripture-based sample reflection",
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(7.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
+                ),
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                color = Color.White.copy(alpha = 0.88f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun AudioSpotlightRow(
+    hymn: Hymn,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(18.dp)
+    val lime = NeuTheme.colors.limeAccent
+    val limeInk = NeuTheme.colors.limeInk
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .neumorphicRaised(cornerRadius = 18.dp, offset = 4.dp, blurRadius = 10.dp)
+            .clip(shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .testTag("home_audio_track_${hymn.id}"),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(lime, Color(0xFF4BB403))
+                    )
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Filled.PlayArrow,
+                contentDescription = stringResource(R.string.audio_play),
+                tint = limeInk,
+                modifier = Modifier.size(26.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = hymn.title,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = PlayfairDisplayFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "Page ${hymn.pageNumber} · Offline recording",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+        }
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = NeuTheme.colors.numberBadgeBg
+        ) {
+            Text(
+                text = "%03d".format(hymn.pageNumber),
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontWeight = FontWeight.ExtraBold
+                ),
+                color = if (NeuTheme.colors.isDark) NeuTheme.colors.goldHighlight else NeuTheme.colors.brandEnd,
+                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+            )
+        }
+    }
+}
+
+/**
+ * Uniform-height editorial ZAFM Recently Sung card with emerald-to-obsidian sheen,
+ * delicate metallic gold rim, oversized watermark page number, lyric preview, and Resume cue.
+ */
+@Composable
+fun RecentHymnTile(
+    hymn: Hymn,
+    onClick: () -> Unit
+) {
+    val gold = NeuTheme.colors.goldHighlight
+    val shape = RoundedCornerShape(22.dp)
+
+    Box(
+        modifier = Modifier
+            .width(214.dp)
+            .height(144.dp)
+            .neumorphicRaised(
+                cornerRadius = 22.dp,
+                offset = 5.dp,
+                blurRadius = 11.dp
+            )
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(
+                        Color(0xFF137332),
+                        NeuTheme.colors.brandStart,
+                        NeuTheme.colors.brandEnd
+                    )
+                )
+            )
+            .drawBehind {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            gold.copy(alpha = 0.20f),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width * 0.14f, size.height * 0.08f),
+                        radius = size.width * 0.72f
+                    ),
+                    radius = size.width * 0.72f,
+                    center = Offset(size.width * 0.14f, size.height * 0.08f)
+                )
+            }
+            .border(
+                width = 1.dp,
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        gold.copy(alpha = 0.55f),
+                        Color.White.copy(alpha = 0.12f),
+                        gold.copy(alpha = 0.22f)
+                    )
+                ),
+                shape = shape
+            )
+            .clickable(onClick = onClick)
+            .testTag("recent_hymn_tile_${hymn.id}")
+    ) {
+        Text(
+            text = hymn.pageNumber.toString(),
+            style = MaterialTheme.typography.displayLarge.copy(
+                fontFamily = PlayfairDisplayFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 72.sp,
+                lineHeight = 72.sp
+            ),
+            color = Color.White.copy(alpha = 0.09f),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .offset(x = (-8).dp, y = 12.dp)
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxHeight()
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text(
+                        text = "PAGE ${hymn.pageNumber}",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            letterSpacing = 0.9.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp
+                        ),
+                        color = gold
+                    )
+                    Text(
+                        text = "·",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.5f)
+                    )
+                    Text(
+                        text = hymn.category.uppercase(),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            letterSpacing = 0.6.sp,
+                            fontSize = 10.sp
+                        ),
+                        color = Color.White.copy(alpha = 0.78f),
+                        maxLines = 1
+                    )
+                    if (hymn.hasAudio) {
+                        Icon(
+                            imageVector = Icons.Filled.MusicNote,
+                            contentDescription = stringResource(R.string.audio_badge),
+                            tint = gold,
+                            modifier = Modifier.size(13.dp)
                         )
                     }
                 }
+                ZafmLogoBadge(size = 24.dp)
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Text(
+                text = hymn.title,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = PlayfairDisplayFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp,
+                    lineHeight = 21.sp
+                ),
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Spacer(modifier = Modifier.height(3.dp))
+
+            Text(
+                text = hymn.previewLine,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = LoraFontFamily,
+                    fontStyle = FontStyle.Italic,
+                    fontSize = 12.sp
+                ),
+                color = Color.White.copy(alpha = 0.76f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 Text(
-                    text = dev.title,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "“${dev.scriptureQuote}”",
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = LoraFontFamily,
-                        fontStyle = FontStyle.Italic
+                    text = "Resume",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.4.sp
                     ),
-                    color = MaterialTheme.colorScheme.primary
+                    color = gold
                 )
-                Text(
-                    text = dev.scriptureReference,
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.secondary
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = gold,
+                    modifier = Modifier.size(13.dp)
                 )
-                Text(
-                    text = dev.reflectionBody,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Button(
-                    onClick = {
-                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(
-                                Intent.EXTRA_TEXT,
-                                "${dev.title}\n\"${dev.scriptureQuote}\" — ${dev.scriptureReference}\n\n${dev.reflectionBody}"
-                            )
-                        }
-                        context.startActivity(Intent.createChooser(sendIntent, "Share Reflection"))
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Share,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Share Reflection")
-                }
             }
         }
     }

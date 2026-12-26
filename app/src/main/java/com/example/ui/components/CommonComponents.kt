@@ -6,8 +6,8 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -72,6 +73,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.example.R
 import com.example.model.Hymn
 import com.example.ui.navigation.lightTap
@@ -240,9 +242,16 @@ fun ZafmLogoBadge(
     modifier: Modifier = Modifier,
     size: Dp = 56.dp
 ) {
-    Image(
-        painter = painterResource(id = R.drawable.zafm_logo),
+    val previewPainter = if (LocalInspectionMode.current) {
+        painterResource(id = R.drawable.zafm_logo)
+    } else {
+        null
+    }
+    AsyncImage(
+        model = R.drawable.zafm_logo,
         contentDescription = stringResource(R.string.zafm_logo_desc),
+        placeholder = previewPainter,
+        error = previewPainter,
         contentScale = ContentScale.Fit,
         modifier = modifier.size(size)
     )
@@ -300,6 +309,17 @@ fun HymnListRowCard(
                     offset = 5.dp,
                     blurRadius = 11.dp
                 )
+                .then(
+                    if (isFavorite) {
+                        Modifier.border(
+                            width = 0.9.dp,
+                            color = NeuTheme.colors.goldHighlight.copy(alpha = 0.45f),
+                            shape = RoundedCornerShape(20.dp)
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
                 .clip(RoundedCornerShape(20.dp))
                 .semantics {
                     customActions = listOf(
@@ -331,13 +351,29 @@ fun HymnListRowCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Soft mint rounded number pill (001, 002, 003) inspired by the reference card
+                // Soft mint rounded number pill (001, 002, 003) with crisp border accent
                 Box(
                     modifier = Modifier
                         .width(56.dp)
-                        .height(38.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(NeuTheme.colors.numberBadgeBg),
+                        .height(40.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    NeuTheme.colors.numberBadgeBg,
+                                    NeuTheme.colors.numberBadgeBg.copy(alpha = 0.78f)
+                                )
+                            )
+                        )
+                        .border(
+                            width = 0.8.dp,
+                            color = if (isFavorite) {
+                                NeuTheme.colors.goldHighlight.copy(alpha = 0.55f)
+                            } else {
+                                NeuTheme.colors.brandStart.copy(alpha = 0.16f)
+                            },
+                            shape = RoundedCornerShape(13.dp)
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(

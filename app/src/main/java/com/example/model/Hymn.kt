@@ -10,20 +10,6 @@ data class HymnSection(
     val lines: List<String>
 )
 
-enum class AudioDownloadStatus {
-    NONE,
-    BUNDLED,
-    REMOTE_ONLY,
-    DOWNLOADING,
-    DOWNLOADED,
-    ERROR;
-
-    companion object {
-        fun fromName(raw: String?): AudioDownloadStatus =
-            entries.firstOrNull { it.name == raw } ?: NONE
-    }
-}
-
 data class Hymn(
     val id: Int,
     val pageNumber: Int,
@@ -31,32 +17,13 @@ data class Hymn(
     val category: String,
     val sections: List<HymnSection>,
     val audioAsset: String? = null,
-    val audioUrl: String? = null,
-    val localAudioPath: String? = null,
-    val downloadStatus: AudioDownloadStatus = when {
-        !audioAsset.isNullOrBlank() -> AudioDownloadStatus.BUNDLED
-        !audioUrl.isNullOrBlank() -> AudioDownloadStatus.REMOTE_ONLY
-        else -> AudioDownloadStatus.NONE
-    },
-    val isFavorite: Boolean = false,
-    val lastPlayedAt: Long? = null,
-    val lastPositionMs: Int = 0
+    val audioUrl: String? = null
 ) {
     val hasAudio: Boolean
-        get() = !audioAsset.isNullOrBlank() || !audioUrl.isNullOrBlank() || !localAudioPath.isNullOrBlank()
-
-    val isBundledAudio: Boolean
-        get() = !audioAsset.isNullOrBlank()
-
-    val isDownloadedOffline: Boolean
-        get() = downloadStatus == AudioDownloadStatus.DOWNLOADED && !localAudioPath.isNullOrBlank()
+        get() = !audioAsset.isNullOrBlank() || !audioUrl.isNullOrBlank()
 
     val isOfflineAudio: Boolean
-        get() = isBundledAudio || isDownloadedOffline
-
-    val canDownloadAudio: Boolean
-        get() = !isBundledAudio && !audioUrl.isNullOrBlank()
-
+        get() = !audioAsset.isNullOrBlank()
     val firstLine: String
         get() = sections.firstOrNull()?.lines?.firstOrNull().orEmpty()
 
@@ -140,9 +107,9 @@ object HymnBookContent {
         "Audio",
         "Praise",
         "Worship",
-        "Thanksgiving",
-        "Prayer",
-        "Revival"
+        "Faith",
+        "Journey",
+        "Sabbath"
     )
 
     val lordsPrayerLines: List<List<String>> = listOf(

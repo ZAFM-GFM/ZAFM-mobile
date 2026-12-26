@@ -8,31 +8,29 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Dialpad
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SortByAlpha
-import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -44,30 +42,25 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.R
-import com.example.bible.BibleUiState
-import com.example.bible.BibleViewModel
-import com.example.home.HomeHymnSnapshot
-import com.example.home.HomeUiState
-import com.example.home.HomeViewModel
 import com.example.model.SortMode
-import com.example.programs.ProgramsUiState
-import com.example.programs.ProgramsViewModel
 import com.example.ui.components.JumpToPageDialog
-import com.example.ui.components.MiniAudioPlayerBar
 import com.example.ui.navigation.FloatingNavItem
 import com.example.ui.navigation.FloatingNeuNavBar
+import com.example.ui.navigation.SyncFloatingBarWithList
 import com.example.ui.navigation.TabShortcut
 import com.example.ui.navigation.lightTap
 import com.example.ui.navigation.rememberFloatingBarScrollState
@@ -100,23 +93,23 @@ private val NAV_ITEMS = listOf(
     FloatingNavItem(
         tab = AppTab.BIBLE,
         labelRes = R.string.nav_bible,
-        selectedIcon = Icons.Filled.MenuBook,
-        unselectedIcon = Icons.Outlined.MenuBook,
+        selectedIcon = Icons.AutoMirrored.Filled.MenuBook,
+        unselectedIcon = Icons.AutoMirrored.Outlined.MenuBook,
         testTag = "nav_bible"
     ),
     FloatingNavItem(
         tab = AppTab.PROGRAMS,
         labelRes = R.string.nav_programs,
-        selectedIcon = Icons.Filled.CalendarToday,
-        unselectedIcon = Icons.Outlined.CalendarToday,
+        selectedIcon = Icons.Filled.CalendarMonth,
+        unselectedIcon = Icons.Outlined.CalendarMonth,
         testTag = "nav_programs"
     ),
     FloatingNavItem(
-        tab = AppTab.FAVORITES,
-        labelRes = R.string.nav_favorites,
-        selectedIcon = Icons.Filled.Favorite,
-        unselectedIcon = Icons.Outlined.FavoriteBorder,
-        testTag = "nav_favorites"
+        tab = AppTab.SETTINGS,
+        labelRes = R.string.nav_settings,
+        selectedIcon = Icons.Filled.Settings,
+        unselectedIcon = Icons.Outlined.Settings,
+        testTag = "nav_settings"
     )
 )
 
@@ -124,39 +117,48 @@ private val NAV_ITEMS = listOf(
 fun ZafmHymnsApp(
     uiState: HymnUiState,
     viewModel: HymnViewModel,
-    homeViewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory()),
-    bibleViewModel: BibleViewModel = viewModel(),
-    programsViewModel: ProgramsViewModel = viewModel(),
     modifier: Modifier = Modifier
 ) {
     val activeReaderId = uiState.activeReaderHymnId
     val reduceMotion = rememberReduceMotion()
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
-    val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
-    val bibleState by bibleViewModel.uiState.collectAsStateWithLifecycle()
-    val programsState by programsViewModel.uiState.collectAsStateWithLifecycle()
+    val density = LocalDensity.current
+    val isImeOpen = WindowInsets.ime.getBottom(density) > 0
 
-    LaunchedEffect(uiState.allHymns, uiState.favoriteHymns, uiState.recentHymns) {
-        homeViewModel.updateHymnSnapshot(
-            HomeHymnSnapshot(
-                totalHymns = uiState.allHymns.size,
-                offlineAudioCount = uiState.allHymns.count { it.isOfflineAudio },
-                favoriteCount = uiState.favoriteHymns.size,
-                recentHymns = uiState.recentHymns
-            )
-        )
-    }
-
+    // Hoisted per-destination scroll states so every tab remembers its exact position
     val homeListState = rememberLazyListState()
     val hymnsListState = rememberLazyListState()
     val bibleListState = rememberLazyListState()
+    val programsListState = rememberLazyListState()
     val favoritesListState = rememberLazyListState()
     val settingsListState = rememberLazyListState()
 
     val floatingBarScrollState = rememberFloatingBarScrollState()
+    var isBibleFullScreen by remember { mutableStateOf(false) }
 
-    LaunchedEffect(uiState.selectedTab) {
+    val activeListState = when {
+        uiState.showFavorites -> favoritesListState
+        else -> when (uiState.selectedTab) {
+            AppTab.HOME -> homeListState
+            AppTab.HYMNS -> hymnsListState
+            AppTab.BIBLE -> bibleListState
+            AppTab.PROGRAMS -> programsListState
+            AppTab.SETTINGS -> settingsListState
+        }
+    }
+
+    // Keep auto-hiding bar intelligently synced with top/bottom bounds of the active screen
+    SyncFloatingBarWithList(
+        scrollState = floatingBarScrollState,
+        listState = activeListState
+    )
+
+    // Reveal navigation cleanly whenever user switches tabs or opens/closes Favorites
+    LaunchedEffect(uiState.selectedTab, uiState.showFavorites) {
+        if (uiState.selectedTab != AppTab.BIBLE) {
+            isBibleFullScreen = false
+        }
         floatingBarScrollState.show()
     }
 
@@ -166,20 +168,20 @@ fun ZafmHymnsApp(
             AppTab.HOME -> homeListState
             AppTab.HYMNS -> hymnsListState
             AppTab.BIBLE -> bibleListState
-            AppTab.PROGRAMS -> null
-            AppTab.FAVORITES -> favoritesListState
+            AppTab.PROGRAMS -> programsListState
             AppTab.SETTINGS -> settingsListState
         }
-        if (stateForTab != null) {
-            val atTop = stateForTab.firstVisibleItemIndex == 0 && stateForTab.firstVisibleItemScrollOffset == 0
-            if (!atTop) {
-                scope.launch {
-                    if (reduceMotion) stateForTab.scrollToItem(0)
-                    else stateForTab.animateScrollToItem(0)
+        val atTop = stateForTab.firstVisibleItemIndex == 0 && stateForTab.firstVisibleItemScrollOffset == 0
+        if (!atTop) {
+            scope.launch {
+                if (reduceMotion) {
+                    stateForTab.scrollToItem(0)
+                } else {
+                    stateForTab.animateScrollToItem(0)
                 }
-            } else if (tab == AppTab.HYMNS && (uiState.searchQuery.isNotEmpty() || uiState.selectedCategory != "All" || uiState.isBottomSearchVisible)) {
-                viewModel.clearHymnFilters()
             }
+        } else if (tab == AppTab.HYMNS && (uiState.searchQuery.isNotEmpty() || uiState.selectedCategory != "All" || uiState.isBottomSearchVisible)) {
+            viewModel.clearHymnFilters()
         }
     }
 
@@ -192,6 +194,11 @@ fun ZafmHymnsApp(
         viewModel.setSortMode(next)
     }
 
+    val openSearchFromHome: () -> Unit = {
+        viewModel.selectTab(AppTab.HYMNS)
+        viewModel.setBottomSearchVisible(true)
+    }
+
     val shortcutsForTab: (AppTab) -> List<TabShortcut> = { tab ->
         when (tab) {
             AppTab.HOME -> listOf(
@@ -199,6 +206,11 @@ fun ZafmHymnsApp(
                     label = "Audio Hymns",
                     icon = Icons.Filled.Headphones,
                     onSelect = viewModel::openAudioHymns
+                ),
+                TabShortcut(
+                    label = "Favourites",
+                    icon = Icons.Filled.Favorite,
+                    onSelect = viewModel::openFavorites
                 ),
                 TabShortcut(
                     label = "Jump to Page #",
@@ -222,33 +234,31 @@ fun ZafmHymnsApp(
                     onSelect = toggleSort
                 )
             )
-            AppTab.FAVORITES -> buildList {
-                uiState.favoriteHymns.firstOrNull()?.let { firstFav ->
-                    add(
-                        TabShortcut(
-                            label = "Open ${firstFav.title}",
-                            icon = Icons.Filled.Favorite,
-                            onSelect = { viewModel.openHymn(firstFav.id) }
-                        )
-                    )
-                }
-                add(
-                    TabShortcut(
-                        label = "Browse All Hymns",
-                        icon = Icons.Filled.MusicNote,
-                        onSelect = viewModel::openAllHymns
-                    )
+            AppTab.BIBLE -> emptyList()
+            AppTab.PROGRAMS -> emptyList()
+            AppTab.SETTINGS -> listOf(
+                TabShortcut(
+                    label = "Saved Favourites",
+                    icon = Icons.Filled.Favorite,
+                    onSelect = viewModel::openFavorites
+                ),
+                TabShortcut(
+                    label = "Audio Hymns",
+                    icon = Icons.Filled.Headphones,
+                    onSelect = viewModel::openAudioHymns
                 )
-            }
-            AppTab.BIBLE, AppTab.PROGRAMS, AppTab.SETTINGS -> emptyList()
+            )
         }
     }
 
     AnimatedContent(
         targetState = activeReaderId != null,
         transitionSpec = {
-            if (reduceMotion) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-            else fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(180))
+            if (reduceMotion) {
+                fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+            } else {
+                fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(180))
+            }
         },
         label = "reader_transition",
         modifier = modifier.fillMaxSize()
@@ -259,9 +269,6 @@ fun ZafmHymnsApp(
                 initialHymnId = activeReaderId,
                 preferences = uiState.preferences,
                 audioState = uiState.audioState,
-                isOnline = uiState.isOnline,
-                downloadProgressByHymnId = uiState.downloadProgressByHymnId,
-                audioMessage = uiState.audioMessage,
                 onBack = viewModel::closeReader,
                 onPageChanged = viewModel::onReaderPageChanged,
                 onToggleFavorite = viewModel::toggleFavorite,
@@ -269,9 +276,6 @@ fun ZafmHymnsApp(
                 onToggleAudio = viewModel::toggleAudioPlayback,
                 onSeekAudio = viewModel::seekAudioTo,
                 onSkipAudio = viewModel::skipAudioBy,
-                onDownloadAudio = viewModel::downloadHymnAudio,
-                onRemoveDownloadedAudio = viewModel::removeDownloadedAudio,
-                onClearAudioMessage = viewModel::clearAudioMessage,
                 onSetFontSize = viewModel::setFontSize,
                 onSetThemeMode = viewModel::setThemeMode,
                 onSetKeepScreenOn = viewModel::setKeepScreenOn,
@@ -293,8 +297,8 @@ fun ZafmHymnsApp(
                             containerColor = NeuTheme.colors.surface
                         ) {
                             NAV_ITEMS.forEach { item ->
-                                val selected = uiState.selectedTab == item.tab
-                                val badgeCount = if (item.tab == AppTab.FAVORITES) {
+                                val selected = !uiState.showFavorites && uiState.selectedTab == item.tab
+                                val badgeCount = if (item.tab == AppTab.SETTINGS) {
                                     uiState.favoriteHymns.size
                                 } else {
                                     0
@@ -311,8 +315,11 @@ fun ZafmHymnsApp(
                                         if (badgeCount > 0) {
                                             BadgedBox(
                                                 badge = {
-                                                    Badge(containerColor = MaterialTheme.colorScheme.secondary) {
-                                                        Text(badgeCount.toString())
+                                                    Badge(containerColor = NeuTheme.colors.goldHighlight) {
+                                                        Text(
+                                                            badgeCount.toString(),
+                                                            color = Color(0xFF0A2411)
+                                                        )
                                                     }
                                                 }
                                             ) {
@@ -328,11 +335,11 @@ fun ZafmHymnsApp(
                                             )
                                         }
                                     },
-                                    label = { Text(stringResource(item.labelRes)) },
+                                    label = { Text(stringResource(item.labelRes), maxLines = 1) },
                                     colors = NavigationRailItemDefaults.colors(
-                                        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        selectedIconColor = Color.White,
                                         selectedTextColor = MaterialTheme.colorScheme.primary,
-                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                        indicatorColor = NeuTheme.colors.brandStart,
                                         unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                         unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -346,33 +353,19 @@ fun ZafmHymnsApp(
                         ) {
                             TabContentHost(
                                 uiState = uiState,
-                                homeState = homeState,
-                                bibleState = bibleState,
-                                programsState = programsState,
                                 viewModel = viewModel,
-                                bibleViewModel = bibleViewModel,
-                                programsViewModel = programsViewModel,
-                                onRetryHome = homeViewModel::retry,
                                 homeListState = homeListState,
                                 hymnsListState = hymnsListState,
                                 bibleListState = bibleListState,
+                                programsListState = programsListState,
                                 favoritesListState = favoritesListState,
                                 settingsListState = settingsListState,
                                 isBottomBarVisible = true,
                                 floatingBarBottomSpace = false,
-                                onToggleSort = toggleSort
-                            )
-
-                            MiniAudioPlayerBar(
-                                audioState = uiState.audioState,
-                                onOpenHymn = viewModel::openHymn,
-                                onTogglePlayPause = viewModel::toggleMiniPlayerPlayPause,
-                                onClose = viewModel::stopAudio,
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .widthIn(max = 560.dp)
-                                    .windowInsetsPadding(WindowInsets.navigationBars)
-                                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                                isBibleFullScreen = isBibleFullScreen,
+                                onBibleFullScreenChange = { isBibleFullScreen = it },
+                                onToggleSort = toggleSort,
+                                onOpenSearchFromHome = openSearchFromHome
                             )
                         }
                     }
@@ -385,44 +378,33 @@ fun ZafmHymnsApp(
                     ) {
                         TabContentHost(
                             uiState = uiState,
-                            homeState = homeState,
-                            bibleState = bibleState,
-                            programsState = programsState,
                             viewModel = viewModel,
-                            bibleViewModel = bibleViewModel,
-                            programsViewModel = programsViewModel,
-                            onRetryHome = homeViewModel::retry,
                             homeListState = homeListState,
                             hymnsListState = hymnsListState,
                             bibleListState = bibleListState,
+                            programsListState = programsListState,
                             favoritesListState = favoritesListState,
                             settingsListState = settingsListState,
-                            isBottomBarVisible = floatingBarScrollState.isVisible,
-                            floatingBarBottomSpace = true,
-                            onToggleSort = toggleSort
+                            isBottomBarVisible = floatingBarScrollState.isVisible && !isImeOpen && !uiState.showFavorites && !isBibleFullScreen,
+                            floatingBarBottomSpace = !uiState.showFavorites && !isBibleFullScreen,
+                            isBibleFullScreen = isBibleFullScreen,
+                            onBibleFullScreenChange = { isBibleFullScreen = it },
+                            onToggleSort = toggleSort,
+                            onOpenSearchFromHome = openSearchFromHome
                         )
 
-                        Column(
-                            modifier = Modifier.align(Alignment.BottomCenter),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            MiniAudioPlayerBar(
-                                audioState = uiState.audioState,
-                                onOpenHymn = viewModel::openHymn,
-                                onTogglePlayPause = viewModel::toggleMiniPlayerPlayPause,
-                                onClose = viewModel::stopAudio,
-                                modifier = Modifier
-                                    .widthIn(max = 520.dp)
-                                    .padding(horizontal = 14.dp, vertical = 4.dp)
-                            )
+                        // Hide floating bar & peek completely while typing, browsing Favorites, or reading Bible fullscreen
+                        if (!isImeOpen && !uiState.showFavorites && !isBibleFullScreen) {
                             FloatingNeuNavBar(
                                 items = NAV_ITEMS,
                                 selectedTab = uiState.selectedTab,
                                 isBarVisible = floatingBarScrollState.isVisible,
-                                favoriteCount = uiState.favoriteHymns.size,
+                                settingsBadgeCount = uiState.favoriteHymns.size,
                                 shortcutsForTab = shortcutsForTab,
                                 onSelectTab = viewModel::selectTab,
-                                onReselectTab = onReselectTab
+                                onReselectTab = onReselectTab,
+                                onRevealBar = floatingBarScrollState::show,
+                                modifier = Modifier.align(Alignment.BottomCenter)
                             )
                         }
                     }
@@ -444,49 +426,62 @@ fun ZafmHymnsApp(
 @Composable
 private fun TabContentHost(
     uiState: HymnUiState,
-    homeState: HomeUiState,
-    bibleState: BibleUiState,
-    programsState: ProgramsUiState,
     viewModel: HymnViewModel,
-    bibleViewModel: BibleViewModel,
-    programsViewModel: ProgramsViewModel,
-    onRetryHome: () -> Unit,
     homeListState: LazyListState,
     hymnsListState: LazyListState,
     bibleListState: LazyListState,
+    programsListState: LazyListState,
     favoritesListState: LazyListState,
     settingsListState: LazyListState,
     isBottomBarVisible: Boolean,
     floatingBarBottomSpace: Boolean,
-    onToggleSort: () -> Unit
+    isBibleFullScreen: Boolean,
+    onBibleFullScreenChange: (Boolean) -> Unit,
+    onToggleSort: () -> Unit,
+    onOpenSearchFromHome: () -> Unit
 ) {
     val reduceMotion = rememberReduceMotion()
     val audioHymns = remember(uiState.allHymns) { uiState.allHymns.filter { it.hasAudio } }
 
     AnimatedContent(
-        targetState = uiState.selectedTab,
+        targetState = if (uiState.showFavorites) "FAVORITES" else uiState.selectedTab.name,
         transitionSpec = {
-            if (reduceMotion) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-            else fadeIn(animationSpec = tween(180)) togetherWith fadeOut(animationSpec = tween(140))
+            if (reduceMotion) {
+                fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+            } else {
+                fadeIn(animationSpec = tween(190)) togetherWith fadeOut(animationSpec = tween(140))
+            }
         },
         label = "tab_content"
-    ) { tab ->
-        when (tab) {
-            AppTab.HOME -> HomeScreen(
-                homeState = homeState,
+    ) { destination ->
+        when (destination) {
+            "FAVORITES" -> FavoritesScreen(
+                uiState = uiState,
+                listState = favoritesListState,
+                floatingBarBottomSpace = false,
+                onBackToHome = viewModel::closeFavorites,
+                onSearchQueryChange = viewModel::updateFavoritesSearchQuery,
+                onHymnClick = viewModel::openHymn,
+                onToggleFavorite = viewModel::toggleFavorite,
+                onBrowseHymns = viewModel::openAllHymns
+            )
+
+            AppTab.HOME.name -> HomeScreen(
+                uiState = uiState,
                 listState = homeListState,
                 floatingBarBottomSpace = floatingBarBottomSpace,
-                onRetry = onRetryHome,
-                onOpenHymns = viewModel::openAllHymns,
+                onOpenAllHymns = viewModel::openAllHymns,
                 onOpenAudioHymns = viewModel::openAudioHymns,
                 onOpenBible = { viewModel.selectTab(AppTab.BIBLE) },
                 onOpenPrograms = { viewModel.selectTab(AppTab.PROGRAMS) },
-                onOpenFavorites = { viewModel.selectTab(AppTab.FAVORITES) },
-                onOpenProfileSettings = { viewModel.selectTab(AppTab.SETTINGS) },
+                onOpenFavorites = viewModel::openFavorites,
+                onOpenSettings = { viewModel.selectTab(AppTab.SETTINGS) },
+                onOpenJumpDialog = viewModel::openJumpDialog,
+                onOpenSearch = onOpenSearchFromHome,
                 onHymnClick = viewModel::openHymn
             )
 
-            AppTab.HYMNS -> HymnsScreen(
+            AppTab.HYMNS.name -> HymnsScreen(
                 uiState = uiState,
                 listState = hymnsListState,
                 isBottomBarVisible = isBottomBarVisible,
@@ -503,59 +498,32 @@ private fun TabContentHost(
                 onOpenJumpDialog = viewModel::openJumpDialog
             )
 
-            AppTab.BIBLE -> BibleScreen(
-                uiState = bibleState,
+            AppTab.BIBLE.name -> BibleScreen(
                 listState = bibleListState,
+                preferences = uiState.preferences,
                 floatingBarBottomSpace = floatingBarBottomSpace,
-                onBackToHome = { viewModel.selectTab(AppTab.HOME) },
-                onRetry = bibleViewModel::retry,
-                onSelectTranslation = bibleViewModel::selectTranslation,
-                onSelectTestament = bibleViewModel::selectTestament,
-                onSelectHubTab = bibleViewModel::selectHubTab,
-                onSearchQueryChange = bibleViewModel::updateSearchQuery,
-                onOpenChapter = bibleViewModel::openChapter,
-                onCloseReader = bibleViewModel::closeReader,
-                onPreviousChapter = bibleViewModel::openPreviousChapter,
-                onNextChapter = bibleViewModel::openNextChapter,
-                onToggleBookmark = bibleViewModel::toggleBookmark,
-                onRemoveBookmark = bibleViewModel::removeBookmark,
-                onToggleFavorite = bibleViewModel::toggleFavorite,
-                onRemoveFavorite = bibleViewModel::removeFavorite,
-                onClearHistory = bibleViewModel::clearHistory,
-                onSetFontSize = bibleViewModel::setFontSize,
-                onSetLineSpacing = bibleViewModel::setLineSpacing,
-                onSetShowVerseNumbers = bibleViewModel::setShowVerseNumbers,
-                onClearStatusMessage = bibleViewModel::clearStatusMessage
+                isFullScreen = isBibleFullScreen,
+                onFullScreenChange = onBibleFullScreenChange,
+                onToggleBookmark = viewModel::toggleBibleBookmark,
+                onSetFontSize = viewModel::setFontSize,
+                onSaveLastRead = viewModel::saveBibleLastRead,
+                onSetLineSpacing = viewModel::setBibleLineSpacing,
+                onSetReaderTone = viewModel::setBibleReaderTone,
+                onSetParagraphMode = viewModel::setBibleParagraphMode,
+                onSetKeepScreenOn = viewModel::setKeepScreenOn,
+                onSetAutoScrollSpeed = viewModel::setBibleAutoScrollSpeed,
+                onSetAutoAdvanceChapter = viewModel::setBibleAutoAdvanceChapter,
+                onBackToHome = { viewModel.selectTab(AppTab.HOME) }
             )
 
-            AppTab.PROGRAMS -> ProgramsScreen(
-                uiState = programsState,
+            AppTab.PROGRAMS.name -> ProgramsScreen(
+                listState = programsListState,
                 floatingBarBottomSpace = floatingBarBottomSpace,
                 onBackToHome = { viewModel.selectTab(AppTab.HOME) },
-                onOpenHymns = viewModel::openAllHymns,
-                onRefresh = { programsViewModel.refreshPrograms(initial = false) },
-                onSelectStatus = programsViewModel::selectStatus,
-                onSelectCategory = programsViewModel::selectCategory,
-                onSelectDayKey = programsViewModel::selectDayKey,
-                onClearFilters = programsViewModel::clearFilters,
-                onOpenDetails = programsViewModel::openProgramDetails,
-                onDismissDetails = programsViewModel::dismissProgramDetails,
-                onToggleReminder = programsViewModel::toggleReminder,
-                onClearStatusMessage = programsViewModel::clearStatusMessage
+                onOpenSettings = { viewModel.selectTab(AppTab.SETTINGS) }
             )
 
-            AppTab.FAVORITES -> FavoritesScreen(
-                uiState = uiState,
-                listState = favoritesListState,
-                floatingBarBottomSpace = floatingBarBottomSpace,
-                onBackToHome = { viewModel.selectTab(AppTab.HOME) },
-                onSearchQueryChange = viewModel::updateFavoritesSearchQuery,
-                onHymnClick = viewModel::openHymn,
-                onToggleFavorite = viewModel::toggleFavorite,
-                onBrowseHymns = viewModel::openAllHymns
-            )
-
-            AppTab.SETTINGS -> SettingsScreen(
+            else -> SettingsScreen(
                 hymnCount = uiState.allHymns.size,
                 favoriteCount = uiState.favoriteHymns.size,
                 audioHymns = audioHymns,
@@ -564,7 +532,9 @@ private fun TabContentHost(
                 listState = settingsListState,
                 floatingBarBottomSpace = floatingBarBottomSpace,
                 onBackToHome = { viewModel.selectTab(AppTab.HOME) },
-                onOpenFavorites = { viewModel.selectTab(AppTab.FAVORITES) },
+                onOpenBible = { viewModel.selectTab(AppTab.BIBLE) },
+                onOpenPrograms = { viewModel.selectTab(AppTab.PROGRAMS) },
+                onOpenFavorites = viewModel::openFavorites,
                 onOpenHymn = viewModel::openHymn,
                 onSetThemeMode = viewModel::setThemeMode,
                 onSetFontSize = viewModel::setFontSize,

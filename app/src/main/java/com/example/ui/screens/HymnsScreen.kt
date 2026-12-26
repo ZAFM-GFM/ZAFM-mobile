@@ -40,14 +40,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Dialpad
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SortByAlpha
-import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -59,6 +57,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -76,6 +76,7 @@ import com.example.model.HymnBookContent
 import com.example.model.SortMode
 import com.example.ui.HymnUiState
 import com.example.ui.components.HymnListRowCard
+import com.example.ui.components.WorshipSticker
 import com.example.ui.navigation.BottomSearchDock
 import com.example.ui.navigation.lightTap
 import com.example.ui.navigation.rememberReduceMotion
@@ -167,11 +168,14 @@ fun HymnsScreen(
             .background(surfaceColor)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Clean crisp deep emerald canopy header matching Reference Screen 3
+            val gold = NeuTheme.colors.goldHighlight
+            val audioTrackCount = uiState.allHymns.count { it.hasAudio }
+
+            // Clean crisp deep emerald canopy header with subtle gold radial glow
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
+                    .clip(RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp))
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
@@ -180,6 +184,31 @@ fun HymnsScreen(
                                 NeuTheme.colors.brandEnd
                             )
                         )
+                    )
+                    .drawBehind {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    gold.copy(alpha = 0.16f),
+                                    Color.Transparent
+                                ),
+                                center = Offset(size.width * 0.9f, size.height * 0.15f),
+                                radius = size.width * 0.55f
+                            ),
+                            radius = size.width * 0.55f,
+                            center = Offset(size.width * 0.9f, size.height * 0.15f)
+                        )
+                    }
+                    .border(
+                        width = 0.75.dp,
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.Transparent,
+                                gold.copy(alpha = 0.38f)
+                            )
+                        ),
+                        shape = RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp)
                     )
                     .windowInsetsPadding(WindowInsets.statusBars)
                     .padding(top = 6.dp, bottom = 14.dp)
@@ -203,16 +232,36 @@ fun HymnsScreen(
                             tint = Color.White
                         )
                     }
-                    Text(
-                        text = stringResource(R.string.nav_hymns),
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontFamily = PlayfairDisplayFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 24.sp
-                        ),
-                        color = Color.White,
-                        modifier = Modifier.weight(1f)
+                    WorshipSticker(
+                        drawableRes = R.drawable.img_sticker_hymnal_dove,
+                        contentDescription = null,
+                        size = 38.dp,
+                        imageScale = 1.24f
                     )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.nav_hymns),
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontFamily = PlayfairDisplayFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 23.sp
+                            ),
+                            color = Color.White,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = if (audioTrackCount > 0) {
+                                "${uiState.allHymns.size} hymns · $audioTrackCount offline audio"
+                            } else {
+                                "${uiState.allHymns.size} Shona hymns"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = gold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     IconButton(
                         onClick = {
                             haptics.lightTap()
@@ -285,12 +334,12 @@ fun HymnsScreen(
                                     if (selected) {
                                         lime
                                     } else {
-                                        Color.White.copy(alpha = 0.90f)
+                                        Color.White.copy(alpha = 0.14f)
                                     }
                                 )
                                 .border(
-                                    width = if (selected) 0.dp else 0.75.dp,
-                                    color = if (selected) Color.Transparent else Color.White.copy(alpha = 0.4f),
+                                    width = if (selected) 0.dp else 0.85.dp,
+                                    color = if (selected) Color.Transparent else Color.White.copy(alpha = 0.28f),
                                     shape = RoundedCornerShape(20.dp)
                                 )
                                 .clickable {
@@ -309,7 +358,7 @@ fun HymnsScreen(
                                     Icon(
                                         imageVector = Icons.Filled.MusicNote,
                                         contentDescription = null,
-                                        tint = if (selected) limeInk else NeuTheme.colors.brandStart,
+                                        tint = if (selected) limeInk else gold,
                                         modifier = Modifier.size(14.dp)
                                     )
                                 }
@@ -319,7 +368,7 @@ fun HymnsScreen(
                                         fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
                                         fontSize = 13.sp
                                     ),
-                                    color = if (selected) limeInk else Color(0xFF0E2916)
+                                    color = if (selected) limeInk else Color.White
                                 )
                             }
                         }
@@ -360,53 +409,6 @@ fun HymnsScreen(
                                     testTag = "hymns_error_banner",
                                     onAction = onRetryLoad
                                 )
-                            }
-                        }
-                    }
-
-                    if (!uiState.isOnline) {
-                        item(key = "offline_banner") {
-                            val offlineCount = uiState.allHymns.count { it.isOfflineAudio }
-                            Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                Surface(
-                                    shape = RoundedCornerShape(16.dp),
-                                    color = NeuTheme.colors.numberBadgeBg,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("hymns_offline_banner")
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.CloudOff,
-                                            contentDescription = null,
-                                            tint = if (NeuTheme.colors.isDark) {
-                                                NeuTheme.colors.goldHighlight
-                                            } else {
-                                                NeuTheme.colors.brandEnd
-                                            },
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.offline_banner_message, offlineCount),
-                                            style = MaterialTheme.typography.labelMedium.copy(
-                                                fontWeight = FontWeight.SemiBold
-                                            ),
-                                            color = if (NeuTheme.colors.isDark) {
-                                                Color.White.copy(alpha = 0.9f)
-                                            } else {
-                                                NeuTheme.colors.brandEnd
-                                            },
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
                             }
                         }
                     }
@@ -501,61 +503,63 @@ fun HymnsScreen(
                                     .padding(vertical = 40.dp, horizontal = 24.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                val isCategoryOnlyEmpty = uiState.searchQuery.isBlank() &&
-                                    uiState.selectedCategory != "All" &&
-                                    uiState.selectedCategory != "Audio"
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.MenuBook,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
-                                        modifier = Modifier.size(52.dp)
+                                    WorshipSticker(
+                                        drawableRes = R.drawable.img_sticker_hymnal_dove,
+                                        contentDescription = stringResource(R.string.search_empty_title),
+                                        size = 128.dp,
+                                        imageScale = 1.24f,
+                                        animateFloatMotion = true
                                     )
-                                    Spacer(modifier = Modifier.height(14.dp))
+                                    Spacer(modifier = Modifier.height(18.dp))
                                     Text(
-                                        text = if (isCategoryOnlyEmpty) {
-                                            stringResource(R.string.category_empty_title, uiState.selectedCategory)
-                                        } else {
-                                            stringResource(R.string.search_empty_title)
-                                        },
-                                        style = MaterialTheme.typography.headlineSmall,
+                                        text = stringResource(R.string.search_empty_title),
+                                        style = MaterialTheme.typography.headlineSmall.copy(
+                                            fontFamily = PlayfairDisplayFontFamily,
+                                            fontWeight = FontWeight.Bold
+                                        ),
                                         color = MaterialTheme.colorScheme.onSurface,
                                         textAlign = TextAlign.Center
                                     )
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Text(
-                                        text = if (isCategoryOnlyEmpty) {
-                                            stringResource(R.string.category_empty_body, uiState.selectedCategory)
-                                        } else {
-                                            stringResource(R.string.search_empty_body)
-                                        },
+                                        text = stringResource(R.string.search_empty_body),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Center
                                     )
-                                    Spacer(modifier = Modifier.height(18.dp))
+                                    Spacer(modifier = Modifier.height(20.dp))
                                     Box(
                                         modifier = Modifier
                                             .height(48.dp)
                                             .neumorphicRaised(
-                                                cornerRadius = 14.dp,
-                                                offset = 3.dp,
-                                                blurRadius = 7.dp
+                                                cornerRadius = 15.dp,
+                                                offset = 4.dp,
+                                                blurRadius = 9.dp
                                             )
-                                            .clip(RoundedCornerShape(14.dp))
+                                            .clip(RoundedCornerShape(15.dp))
+                                            .background(
+                                                Brush.linearGradient(
+                                                    colors = listOf(
+                                                        NeuTheme.colors.brandStart,
+                                                        NeuTheme.colors.brandEnd
+                                                    )
+                                                )
+                                            )
                                             .testTag("empty_state_clear_button")
-                                            .clickable(onClick = onClearFilters)
-                                            .padding(horizontal = 20.dp),
+                                            .clickable {
+                                                haptics.lightTap()
+                                                onClearFilters()
+                                            }
+                                            .padding(horizontal = 24.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            text = if (isCategoryOnlyEmpty) {
-                                                stringResource(R.string.view_all_hymns)
-                                            } else {
-                                                stringResource(R.string.clear_search)
-                                            },
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = MaterialTheme.colorScheme.primary
+                                            text = stringResource(R.string.clear_search),
+                                            style = MaterialTheme.typography.labelLarge.copy(
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            color = Color.White
                                         )
                                     }
                                 }

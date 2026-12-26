@@ -30,7 +30,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -62,11 +61,11 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.HymnUiState
 import com.example.ui.components.HymnListRowCard
+import com.example.ui.components.WorshipSticker
 import com.example.ui.navigation.lightTap
 import com.example.ui.theme.LoraFontFamily
 import com.example.ui.theme.NeuTheme
 import com.example.ui.theme.PlayfairDisplayFontFamily
-import com.example.ui.theme.neumorphicCircleRaised
 import com.example.ui.theme.neumorphicInset
 import com.example.ui.theme.neumorphicRaised
 import kotlinx.coroutines.launch
@@ -264,23 +263,20 @@ fun FavoritesScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(80.dp)
-                                        .neumorphicCircleRaised(offset = 5.dp, blurRadius = 11.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.FavoriteBorder,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(34.dp)
-                                    )
-                                }
+                                WorshipSticker(
+                                    drawableRes = R.drawable.img_sticker_worship_heart,
+                                    contentDescription = stringResource(R.string.favorites_empty_title),
+                                    size = 128.dp,
+                                    imageScale = 1.28f,
+                                    animateFloatMotion = true
+                                )
                                 Spacer(modifier = Modifier.height(20.dp))
                                 Text(
                                     text = stringResource(R.string.favorites_empty_title),
-                                    style = MaterialTheme.typography.headlineSmall,
+                                    style = MaterialTheme.typography.headlineSmall.copy(
+                                        fontFamily = PlayfairDisplayFontFamily,
+                                        fontWeight = FontWeight.Bold
+                                    ),
                                     color = MaterialTheme.colorScheme.onSurface,
                                     textAlign = TextAlign.Center
                                 )
@@ -309,9 +305,12 @@ fun FavoritesScreen(
                                                 )
                                             )
                                         )
-                                        .clickable(onClick = onBrowseHymns)
-                                        .padding(horizontal = 24.dp)
-                                        .testTag("browse_hymns_cta"),
+                                        .testTag("browse_hymns_cta")
+                                        .clickable {
+                                            haptics.lightTap()
+                                            onBrowseHymns()
+                                        }
+                                        .padding(horizontal = 24.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
@@ -334,9 +333,19 @@ fun FavoritesScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                WorshipSticker(
+                                    drawableRes = R.drawable.img_sticker_worship_heart,
+                                    contentDescription = stringResource(R.string.search_empty_title),
+                                    size = 86.dp,
+                                    imageScale = 1.28f
+                                )
+                                Spacer(modifier = Modifier.height(14.dp))
                                 Text(
                                     text = stringResource(R.string.search_empty_title),
-                                    style = MaterialTheme.typography.titleLarge,
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontFamily = PlayfairDisplayFontFamily,
+                                        fontWeight = FontWeight.Bold
+                                    ),
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Spacer(modifier = Modifier.height(12.dp))
@@ -345,13 +354,19 @@ fun FavoritesScreen(
                                         .height(48.dp)
                                         .neumorphicRaised(cornerRadius = 14.dp, offset = 3.dp, blurRadius = 7.dp)
                                         .clip(RoundedCornerShape(14.dp))
-                                        .clickable { onSearchQueryChange("") }
-                                        .padding(horizontal = 18.dp),
+                                        .testTag("favorites_empty_clear_button")
+                                        .clickable {
+                                            haptics.lightTap()
+                                            onSearchQueryChange("")
+                                        }
+                                        .padding(horizontal = 20.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = stringResource(R.string.clear_search),
-                                        style = MaterialTheme.typography.labelLarge,
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontWeight = FontWeight.Bold
+                                        ),
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 }

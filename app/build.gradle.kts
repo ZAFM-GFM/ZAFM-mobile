@@ -20,32 +20,6 @@ android {
     versionName = "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-    val dotEnvValues = buildMap<String, String> {
-      val envFile = rootProject.file(".env")
-      if (envFile.exists()) {
-        envFile.forEachLine { rawLine ->
-          val line = rawLine.trim()
-          if (line.isNotEmpty() && !line.startsWith("#") && line.contains("=")) {
-            val idx = line.indexOf('=')
-            val key = line.substring(0, idx).trim()
-            val value = line.substring(idx + 1).trim().removeSurrounding("\"").removeSurrounding("'")
-            put(key, value)
-          }
-        }
-      }
-    }
-    fun readConfigValue(name: String): String {
-      val raw = dotEnvValues[name]
-        ?: (project.findProperty(name) as? String)
-        ?: System.getenv(name)
-        ?: ""
-      return raw.trim().removeSurrounding("\"").removeSurrounding("'")
-        .replace("\\", "\\\\")
-        .replace("\"", "\\\"")
-    }
-    buildConfigField("String", "SUPABASE_URL", "\"${readConfigValue("SUPABASE_URL")}\"")
-    buildConfigField("String", "SUPABASE_ANON_KEY", "\"${readConfigValue("SUPABASE_ANON_KEY")}\"")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -102,8 +76,6 @@ secrets {
   propertiesFileName = ".env"
   defaultPropertiesFileName = ".env.example"
   ignoreList.add("FIREBASE_APPCHECK_DEBUG_TOKEN")
-  ignoreList.add("SUPABASE_URL")
-  ignoreList.add("SUPABASE_ANON_KEY")
 }
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
@@ -131,12 +103,9 @@ dependencies {
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.lifecycle.viewmodel.compose)
   // implementation(libs.androidx.navigation.compose)
-  implementation(libs.androidx.room.ktx)
-  implementation(libs.androidx.room.runtime)
-  implementation(libs.androidx.media3.common)
-  implementation(libs.androidx.media3.exoplayer)
-  implementation(libs.androidx.media3.session)
-  // implementation(libs.coil.compose)
+  // implementation(libs.androidx.room.ktx)
+  // implementation(libs.androidx.room.runtime)
+  implementation(libs.coil.compose)
   // implementation(libs.converter.moshi)
   // implementation(libs.firebase.ai)
   // Uncomment to use Firestore:
@@ -170,6 +139,6 @@ dependencies {
   androidTestImplementation(libs.androidx.runner)
   debugImplementation(libs.androidx.compose.ui.test.manifest)
   debugImplementation(libs.androidx.compose.ui.tooling)
-  ksp(libs.androidx.room.compiler)
+  // "ksp"(libs.androidx.room.compiler)
   // "ksp"(libs.moshi.kotlin.codegen)
 }

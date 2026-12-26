@@ -7,7 +7,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.example.R
 import com.example.ui.components.ZafmLogoBadge
 import com.example.ui.navigation.rememberReduceMotion
@@ -66,9 +67,16 @@ fun ZafmSplashScreen(modifier: Modifier = Modifier) {
 
     Box(modifier = modifier.fillMaxSize()) {
         // Golden sunrise mountains & cross backdrop
-        Image(
-            painter = painterResource(id = R.drawable.img_worship_sunrise),
+        val sunrisePreview = if (LocalInspectionMode.current) {
+            painterResource(id = R.drawable.img_worship_sunrise)
+        } else {
+            null
+        }
+        AsyncImage(
+            model = R.drawable.img_worship_sunrise,
             contentDescription = null,
+            placeholder = sunrisePreview,
+            error = sunrisePreview,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )

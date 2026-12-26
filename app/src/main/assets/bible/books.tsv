@@ -1,0 +1,66 @@
+1	GEN	OT	Genesis	Genesisi	50	50
+2	EXO	OT	Exodus	Ekisodho	40	40
+3	LEV	OT	Leviticus	Revhitiko	27	27
+4	NUM	OT	Numbers	Numeri	36	36
+5	DEU	OT	Deuteronomy	Dhuteronomi	34	34
+6	JOS	OT	Joshua	Joshua	24	24
+7	JDG	OT	Judges	Vatongi	21	21
+8	RUT	OT	Ruth	Rute	4	4
+9	1SA	OT	1 Samuel	1 Samueri	31	31
+10	2SA	OT	2 Samuel	2 Samueri	24	24
+11	1KI	OT	1 Kings	1 Madzimambo	22	22
+12	2KI	OT	2 Kings	2 Madzimambo	25	25
+13	1CH	OT	1 Chronicles	1 Makoronike	29	29
+14	2CH	OT	2 Chronicles	2 Makoronike	36	36
+15	EZR	OT	Ezra	Ezira	10	10
+16	NEH	OT	Nehemiah	Nehemia	13	13
+17	EST	OT	Esther	Esteri	10	10
+18	JOB	OT	Job	Jobho	42	42
+19	PSA	OT	Psalms	Mapisarema	150	150
+20	PRO	OT	Proverbs	Zvirevo	31	31
+21	ECC	OT	Ecclesiastes	Muparidzi	12	12
+22	SOL	OT	Song of Solomon	Rwiyo rwaSoromoni	8	8
+23	ISA	OT	Isaiah	Isaya	66	66
+24	JER	OT	Jeremiah	Jeremia	52	52
+25	LAM	OT	Lamentations	Kuungudza kwaJeremia	5	5
+26	EZE	OT	Ezekiel	Ezekieri	48	48
+27	DAN	OT	Daniel	Dhanieri	12	12
+28	HOS	OT	Hosea	Hosea	14	14
+29	JOE	OT	Joel	Joeri	3	3
+30	AMO	OT	Amos	Amosi	9	9
+31	OBA	OT	Obadiah	Obhadhia	1	1
+32	JON	OT	Jonah	Jona	4	4
+33	MIC	OT	Micah	Mika	7	7
+34	NAH	OT	Nahum	Nahumi	3	3
+35	HAB	OT	Habakkuk	Habhakuki	3	3
+36	ZEP	OT	Zephaniah	Zefania	3	3
+37	HAG	OT	Haggai	Hagai	2	2
+38	ZEC	OT	Zechariah	Zekaria	14	14
+39	MAL	OT	Malachi	Maraki	4	4
+40	MAT	NT	Matthew	Mateo	28	28
+41	MAR	NT	Mark	Mako	16	16
+42	LUK	NT	Luke	Ruka	24	24
+43	JOH	NT	John	Johani	21	21
+44	ACT	NT	Acts	Mabasa	28	28
+45	ROM	NT	Romans	VaRoma	16	16
+46	1CO	NT	1 Corinthians	1 VaKorinde	16	16
+47	2CO	NT	2 Corinthians	2 VaKorinde	13	13
+48	GAL	NT	Galatians	VaGaratia	6	6
+49	EPH	NT	Ephesians	VaEfeso	6	6
+50	PHI	NT	Philippians	VaFiripi	4	4
+51	COL	NT	Colossians	VaKorose	4	4
+52	1TH	NT	1 Thessalonians	1 VaTesaronika	5	5
+53	2TH	NT	2 Thessalonians	2 VaTesaronika	3	3
+54	1TI	NT	1 Timothy	1 Timoti	6	6
+55	2TI	NT	2 Timothy	2 Timoti	4	4
+56	TIT	NT	Titus	Tito	3	3
+57	PHM	NT	Philemon	Firimoni	1	1
+58	HEB	NT	Hebrews	VaHebheru	13	13
+59	JAM	NT	James	Jakobho	5	5
+60	1PE	NT	1 Peter	1 Petro	5	5
+61	2PE	NT	2 Peter	2 Petro	3	3
+62	1JO	NT	1 John	1 Johani	5	5
+63	2JO	NT	2 John	2 Johani	1	1
+64	3JO	NT	3 John	3 Johani	1	1
+65	JUD	NT	Jude	Judha	1	1
+66	REV	NT	Revelation	Zvakazarurwa	22	22

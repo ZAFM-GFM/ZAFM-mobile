@@ -25,10 +25,15 @@ data class UserPreferences(
     val centerLyrics: Boolean = false,
     val sortMode: SortMode = SortMode.NUMERICAL,
     val hasSeenQuickActionsTip: Boolean = false,
-    val bibleTranslationCode: String = "en_kjv",
-    val bibleFontSizeSp: Float = 19f,
-    val bibleLineSpacing: Float = 1.6f,
-    val bibleShowVerseNumbers: Boolean = true
+    val bibleBookmarkKeys: Set<String> = emptySet(),
+    val bibleLastBook: Int = 1,
+    val bibleLastChapter: Int = 1,
+    val bibleLastTranslation: String = "en",
+    val bibleLineSpacing: Float = 1.58f,
+    val bibleReaderTone: String = "DEFAULT",
+    val bibleAutoScrollSpeed: Float = 1.0f,
+    val bibleAutoAdvanceChapter: Boolean = true,
+    val bibleParagraphMode: Boolean = false
 )
 
 class UserPreferencesRepository(private val context: Context) {
@@ -43,10 +48,15 @@ class UserPreferencesRepository(private val context: Context) {
         val CENTER_LYRICS = booleanPreferencesKey("center_lyrics")
         val SORT_MODE = stringPreferencesKey("sort_mode")
         val QUICK_ACTIONS_TIP_SEEN = booleanPreferencesKey("quick_actions_tip_seen")
-        val BIBLE_TRANSLATION = stringPreferencesKey("bible_translation_code")
-        val BIBLE_FONT_SIZE = floatPreferencesKey("bible_font_size_sp")
+        val BIBLE_BOOKMARKS = stringPreferencesKey("bible_bookmark_keys")
+        val BIBLE_LAST_BOOK = androidx.datastore.preferences.core.intPreferencesKey("bible_last_book")
+        val BIBLE_LAST_CHAPTER = androidx.datastore.preferences.core.intPreferencesKey("bible_last_chapter")
+        val BIBLE_LAST_TRANSLATION = stringPreferencesKey("bible_last_translation")
         val BIBLE_LINE_SPACING = floatPreferencesKey("bible_line_spacing")
-        val BIBLE_SHOW_VERSE_NUMBERS = booleanPreferencesKey("bible_show_verse_numbers")
+        val BIBLE_READER_TONE = stringPreferencesKey("bible_reader_tone")
+        val BIBLE_AUTO_SCROLL_SPEED = floatPreferencesKey("bible_auto_scroll_speed")
+        val BIBLE_AUTO_ADVANCE = booleanPreferencesKey("bible_auto_advance_chapter")
+        val BIBLE_PARAGRAPH_MODE = booleanPreferencesKey("bible_paragraph_mode")
     }
 
     val preferences: Flow<UserPreferences> = context.hymnDataStore.data.map { prefs ->
@@ -69,6 +79,13 @@ class UserPreferencesRepository(private val context: Context) {
             runCatching { SortMode.valueOf(it) }.getOrNull()
         } ?: SortMode.NUMERICAL
 
+        val bibleBookmarks = prefs[Keys.BIBLE_BOOKMARKS]
+            ?.split(",")
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?.toSet()
+            ?: emptySet()
+
         UserPreferences(
             favoriteIds = favs,
             recentIds = recents,
@@ -79,10 +96,15 @@ class UserPreferencesRepository(private val context: Context) {
             centerLyrics = prefs[Keys.CENTER_LYRICS] ?: false,
             sortMode = sort,
             hasSeenQuickActionsTip = prefs[Keys.QUICK_ACTIONS_TIP_SEEN] ?: false,
-            bibleTranslationCode = prefs[Keys.BIBLE_TRANSLATION]?.takeIf { it.isNotBlank() } ?: "en_kjv",
-            bibleFontSizeSp = (prefs[Keys.BIBLE_FONT_SIZE] ?: 19f).coerceIn(15f, 30f),
-            bibleLineSpacing = (prefs[Keys.BIBLE_LINE_SPACING] ?: 1.6f).coerceIn(1.3f, 2.0f),
-            bibleShowVerseNumbers = prefs[Keys.BIBLE_SHOW_VERSE_NUMBERS] ?: true
+            bibleBookmarkKeys = bibleBookmarks,
+            bibleLastBook = (prefs[Keys.BIBLE_LAST_BOOK] ?: 1).coerceIn(1, 66),
+            bibleLastChapter = (prefs[Keys.BIBLE_LAST_CHAPTER] ?: 1).coerceAtLeast(1),
+            bibleLastTranslation = prefs[Keys.BIBLE_LAST_TRANSLATION] ?: "en",
+            bibleLineSpacing = (prefs[Keys.BIBLE_LINE_SPACING] ?: 1.58f).coerceIn(1.3f, 2.0f),
+            bibleReaderTone = prefs[Keys.BIBLE_READER_TONE] ?: "DEFAULT",
+            bibleAutoScrollSpeed = (prefs[Keys.BIBLE_AUTO_SCROLL_SPEED] ?: 1.0f).coerceIn(0.4f, 3.0f),
+            bibleAutoAdvanceChapter = prefs[Keys.BIBLE_AUTO_ADVANCE] ?: true,
+            bibleParagraphMode = prefs[Keys.BIBLE_PARAGRAPH_MODE] ?: false
         )
     }
 
@@ -169,15 +191,28 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun setBibleTranslationCode(code: String) {
+    suspend fun toggleBibleBookmark(bookmarkKey: String) {
+        val clean = bookmarkKey.trim()
+        if (clean.isEmpty()) return
         context.hymnDataStore.edit { prefs ->
-            prefs[Keys.BIBLE_TRANSLATION] = code
+            val current = prefs[Keys.BIBLE_BOOKMARKS]
+                ?.split(",")
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                ?.toMutableSet()
+                ?: mutableSetOf()
+            if (!current.add(clean)) {
+                current.remove(clean)
+            }
+            prefs[Keys.BIBLE_BOOKMARKS] = current.sorted().joinToString(",")
         }
     }
 
-    suspend fun setBibleFontSize(sp: Float) {
+    suspend fun saveBibleLastRead(bookNumber: Int, chapter: Int, translationCode: String) {
         context.hymnDataStore.edit { prefs ->
-            prefs[Keys.BIBLE_FONT_SIZE] = sp.coerceIn(15f, 30f)
+            prefs[Keys.BIBLE_LAST_BOOK] = bookNumber.coerceIn(1, 66)
+            prefs[Keys.BIBLE_LAST_CHAPTER] = chapter.coerceAtLeast(1)
+            prefs[Keys.BIBLE_LAST_TRANSLATION] = translationCode
         }
     }
 
@@ -187,9 +222,27 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun setBibleShowVerseNumbers(enabled: Boolean) {
+    suspend fun setBibleReaderTone(tone: String) {
         context.hymnDataStore.edit { prefs ->
-            prefs[Keys.BIBLE_SHOW_VERSE_NUMBERS] = enabled
+            prefs[Keys.BIBLE_READER_TONE] = tone
+        }
+    }
+
+    suspend fun setBibleAutoScrollSpeed(speed: Float) {
+        context.hymnDataStore.edit { prefs ->
+            prefs[Keys.BIBLE_AUTO_SCROLL_SPEED] = speed.coerceIn(0.4f, 3.0f)
+        }
+    }
+
+    suspend fun setBibleAutoAdvanceChapter(enabled: Boolean) {
+        context.hymnDataStore.edit { prefs ->
+            prefs[Keys.BIBLE_AUTO_ADVANCE] = enabled
+        }
+    }
+
+    suspend fun setBibleParagraphMode(enabled: Boolean) {
+        context.hymnDataStore.edit { prefs ->
+            prefs[Keys.BIBLE_PARAGRAPH_MODE] = enabled
         }
     }
 
