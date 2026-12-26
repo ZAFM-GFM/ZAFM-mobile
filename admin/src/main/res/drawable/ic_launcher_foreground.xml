@@ -1,17 +1,8 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <!-- Antique gold shield emblem for ZAFM Admin -->
-    <path
-        android:fillColor="#FFD4A62A"
-        android:pathData="M54,24 L76,32 L76,53 C76,68.5 66.5,79.5 54,85 C41.5,79.5 32,68.5 32,53 L32,32 Z" />
-    <path
-        android:fillColor="#FF0B4F24"
-        android:pathData="M54,29.5 L71,35.8 L71,52.6 C71,65.2 63.4,74.2 54,79 C44.6,74.2 37,65.2 37,52.6 L37,35.8 Z" />
-    <!-- Minimal cross inside shield -->
-    <path
-        android:fillColor="#FFD4A62A"
-        android:pathData="M51.5,40 H56.5 V49.5 H64 V54.5 H56.5 V67 H51.5 V54.5 H44 V49.5 H51.5 Z" />
-</vector>
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="66dp"
+        android:height="66dp"
+        android:drawable="@drawable/zafm_admin_launcher_fg"
+        android:gravity="center" />
+</layer-list>

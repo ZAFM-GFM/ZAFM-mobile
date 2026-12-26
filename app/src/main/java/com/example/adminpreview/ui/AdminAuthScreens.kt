@@ -105,7 +105,7 @@ fun RestoringSessionView() {
             verticalArrangement = Arrangement.spacedBy(18.dp),
             modifier = Modifier.padding(24.dp)
         ) {
-            AdminCrestMark(size = 80.dp)
+            AdminCrestMark(size = 104.dp)
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -170,7 +170,7 @@ fun AdminAuthView(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                AdminCrestMark(size = 64.dp)
+                AdminCrestMark(size = 86.dp)
                 Spacer(modifier = Modifier.height(14.dp))
                 AdminPillBadge(
                     text = badgeLabel,

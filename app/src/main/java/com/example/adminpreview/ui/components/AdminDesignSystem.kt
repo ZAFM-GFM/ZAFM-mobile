@@ -103,24 +103,23 @@ fun AdminDrawableImage(
 
 @Composable
 fun AdminCrestMark(
-    size: Dp = 44.dp,
+    size: Dp = 46.dp,
     borderColor: Color = AdminBrandColors.Gold.copy(alpha = 0.72f),
     modifier: Modifier = Modifier
 ) {
     Box(
         modifier = modifier
             .size(size)
-            .shadow(elevation = 6.dp, shape = CircleShape, spotColor = Color.Black.copy(alpha = 0.35f))
+            .shadow(elevation = 8.dp, shape = CircleShape, spotColor = Color.Black.copy(alpha = 0.42f))
             .clip(CircleShape)
-            .background(Color.White)
-            .border(1.5.dp, borderColor, CircleShape)
-            .padding(2.dp),
+            .background(AdminBrandColors.CanopyDark)
+            .border(1.2.dp, borderColor, CircleShape),
         contentAlignment = Alignment.Center
     ) {
         AdminDrawableImage(
-            resId = R.drawable.zafm_logo,
-            contentDescription = "ZAFM logo crest",
-            contentScale = ContentScale.Fit,
+            resId = R.drawable.img_zafm_admin_logo,
+            contentDescription = "ZAFM Admin logo crest",
+            contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxSize()
                 .clip(CircleShape)
