@@ -9,6 +9,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,6 +42,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Search
@@ -47,12 +50,15 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -67,7 +73,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -75,15 +83,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.BibleBook
 import com.example.data.BibleBookmarkEntry
 import com.example.data.BibleRepository
 import com.example.data.BibleSearchResult
 import com.example.data.BibleTranslation
+import com.example.data.BibleTranslationCatalog
 import com.example.data.BibleVerse
 import com.example.data.UserPreferences
 import com.example.ui.components.EditorialBadgePill
+import com.example.ui.components.EditorialIconButton
 import com.example.ui.components.EditorialSegmentedTabs
 import com.example.ui.components.EditorialSubScreenHeader
 import com.example.ui.components.WorshipSticker
@@ -91,8 +102,11 @@ import com.example.ui.navigation.lightTap
 import com.example.ui.theme.LoraFontFamily
 import com.example.ui.theme.NeuTheme
 import com.example.ui.theme.PlayfairDisplayFontFamily
+import com.example.ui.theme.neuPressScale
 import com.example.ui.theme.neumorphicInset
 import com.example.ui.theme.neumorphicRaised
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -166,15 +180,93 @@ fun BibleScreen(
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val gold = NeuTheme.colors.goldHighlight
-    val repository = remember(context) { BibleRepository(context.applicationContext) }
+    val catalog = remember(context) { BibleTranslationCatalog(context.applicationContext) }
+    val repository = remember(context, catalog) { BibleRepository(context.applicationContext, catalog) }
+    val snackbarHostState = remember { SnackbarHostState() }
     val bookmarkedKeys = preferences.bibleBookmarkKeys
 
+    var downloadedTranslations by remember { mutableStateOf<List<BibleTranslation>>(emptyList()) }
+    val availableTranslations = remember(downloadedTranslations) {
+        BibleTranslation.BUNDLED + downloadedTranslations
+    }
     var selectedTranslation by remember {
         mutableStateOf(
-            BibleTranslation.entries.firstOrNull { it.code == preferences.bibleLastTranslation }
+            BibleTranslation.BUNDLED.firstOrNull { it.code == preferences.bibleLastTranslation }
                 ?: BibleTranslation.ENGLISH
         )
     }
+
+    var remoteCatalog by remember { mutableStateOf<List<BibleTranslation>>(emptyList()) }
+    var isCatalogLoading by remember { mutableStateOf(false) }
+    var catalogError by remember { mutableStateOf<String?>(null) }
+    val activeDownloads = remember { mutableStateMapOf<String, TranslationDownloadProgress>() }
+    val downloadJobs = remember { mutableMapOf<String, Job>() }
+    var showDownloadsSheet by remember { mutableStateOf(false) }
+
+    val refreshCatalog: () -> Unit = {
+        if (!isCatalogLoading) {
+            scope.launch {
+                isCatalogLoading = true
+                catalogError = null
+                val result = catalog.fetchRemoteCatalog()
+                if (result.isSuccess) {
+                    remoteCatalog = result.translations
+                    catalogError = null
+                } else {
+                    catalogError = result.errorMessage ?: "Unable to reach Bible catalog."
+                }
+                isCatalogLoading = false
+            }
+        }
+    }
+
+    val startDownload: (BibleTranslation) -> Unit = { item ->
+        if (!activeDownloads.containsKey(item.code)) {
+            activeDownloads[item.code] = TranslationDownloadProgress(0.05f, "Connecting…")
+            val job = scope.launch {
+                try {
+                    val outcome = catalog.downloadTranslation(item) { progress, status ->
+                        scope.launch {
+                            if (activeDownloads.containsKey(item.code)) {
+                                activeDownloads[item.code] = TranslationDownloadProgress(progress, status)
+                            }
+                        }
+                    }
+                    outcome.onSuccess { saved ->
+                        downloadedTranslations = (downloadedTranslations.filterNot { it.code == saved.code } + saved)
+                            .sortedBy { it.languageName.lowercase() }
+                        snackbarHostState.showSnackbar("${saved.shortLabel} saved offline")
+                    }.onFailure { err ->
+                        if (err !is CancellationException) {
+                            snackbarHostState.showSnackbar(err.localizedMessage ?: "Download failed")
+                        }
+                    }
+                } finally {
+                    activeDownloads.remove(item.code)
+                    downloadJobs.remove(item.code)
+                }
+            }
+            downloadJobs[item.code] = job
+        }
+    }
+
+    val cancelDownload: (String) -> Unit = { code ->
+        downloadJobs.remove(code)?.cancel()
+        activeDownloads.remove(code)
+    }
+
+    val deleteTranslation: (BibleTranslation) -> Unit = { item ->
+        scope.launch {
+            catalog.deleteDownloadedTranslation(item.code)
+            repository.evictTranslationCache(item.code)
+            downloadedTranslations = downloadedTranslations.filterNot { it.code == item.code }
+            if (selectedTranslation.code == item.code) {
+                selectedTranslation = BibleTranslation.ENGLISH
+            }
+            snackbarHostState.showSnackbar("${item.shortLabel} removed from device")
+        }
+    }
+
     var books by remember { mutableStateOf<List<BibleBook>>(emptyList()) }
     var booksLoading by remember { mutableStateOf(true) }
     var booksError by remember { mutableStateOf<String?>(null) }
@@ -204,14 +296,26 @@ fun BibleScreen(
     }
     val vodBook = remember(books, vodTarget) { books.firstOrNull { it.number == vodTarget.bookNumber } }
 
-    // Load 66-book catalog once
+    // Load 66-book catalog and previously downloaded offline translations once
     LaunchedEffect(Unit) {
+        val saved = catalog.loadDownloadedTranslations()
+        downloadedTranslations = saved
+        val merged = BibleTranslation.BUNDLED + saved
+        merged.firstOrNull { it.code == preferences.bibleLastTranslation }?.let {
+            selectedTranslation = it
+        }
         booksLoading = true
         booksError = null
         runCatching { repository.loadBooks() }
             .onSuccess { books = it }
             .onFailure { booksError = it.localizedMessage ?: "Failed to load Bible index" }
         booksLoading = false
+    }
+
+    LaunchedEffect(showDownloadsSheet) {
+        if (showDownloadsSheet && remoteCatalog.isEmpty() && !isCatalogLoading) {
+            refreshCatalog()
+        }
     }
 
     // Load Verse of the Day for active translation
@@ -223,10 +327,10 @@ fun BibleScreen(
     }
 
     // Resolve saved bookmarks when viewing Saved or changing translation/bookmarks
-    LaunchedEffect(selectedTranslation, bookmarkedKeys, section, books) {
+    LaunchedEffect(selectedTranslation, bookmarkedKeys, section, books, availableTranslations) {
         if (books.isEmpty() || section != BibleSection.SAVED) return@LaunchedEffect
         savedEntries = runCatching {
-            repository.resolveBookmarks(selectedTranslation, bookmarkedKeys)
+            repository.resolveBookmarks(selectedTranslation, bookmarkedKeys, availableTranslations)
         }.getOrDefault(emptyList())
     }
 
@@ -361,6 +465,7 @@ fun BibleScreen(
                     }
                     BibleChapterReaderView(
                         translation = selectedTranslation,
+                        availableTranslations = availableTranslations,
                         allBooks = books,
                         book = book,
                         chapter = readingChapter,
@@ -391,6 +496,7 @@ fun BibleScreen(
                             selectedTranslation = nextTr
                             readingChapter = readingChapter.coerceIn(1, book.chapterCountFor(nextTr))
                         },
+                        onOpenDownloads = { showDownloadsSheet = true },
                         onJumpToPassage = { targetBook, targetCh, targetVerse ->
                             openChapter(targetBook, targetCh, targetVerse)
                         },
@@ -420,42 +526,43 @@ fun BibleScreen(
                 }
 
                 else -> {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .widthIn(max = 720.dp)
-                            .align(Alignment.TopCenter),
-                        contentPadding = PaddingValues(
-                            top = 0.dp,
-                            bottom = if (floatingBarBottomSpace) 124.dp else 36.dp
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(13.dp)
-                    ) {
-                        // Clean, photo-free sanctuary editorial header
-                        item(key = "bible_hero") {
-                            EditorialSubScreenHeader(
-                                eyebrow = stringResource(R.string.app_name),
-                                title = stringResource(R.string.bible_title),
-                                subtitle = stringResource(
-                                    if (selectedTranslation == BibleTranslation.ENGLISH) {
-                                        R.string.bible_subtitle_en
-                                    } else {
-                                        R.string.bible_subtitle_sn
-                                    }
-                                ),
-                                onBack = onBackToHome,
-                                backTestTag = "bible_back_home_button",
-                                trailing = {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        // Fixed sanctuary editorial header — stays pinned while scrolling
+                        EditorialSubScreenHeader(
+                            eyebrow = stringResource(R.string.app_name),
+                            title = stringResource(R.string.bible_title),
+                            subtitle = when (selectedTranslation.code) {
+                                BibleTranslation.ENGLISH.code -> stringResource(R.string.bible_subtitle_en)
+                                BibleTranslation.SHONA.code -> stringResource(R.string.bible_subtitle_sn)
+                                else -> "${selectedTranslation.languageName} · ${selectedTranslation.numberOfBooks} books · Offline"
+                            },
+                            onBack = onBackToHome,
+                            backTestTag = "bible_back_home_button",
+                            trailing = {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.padding(end = 6.dp)
+                                ) {
                                     EditorialBadgePill(
-                                        text = "66 Books",
-                                        goldTone = true,
-                                        modifier = Modifier.padding(end = 10.dp)
+                                        text = "${selectedTranslation.numberOfBooks} Books",
+                                        goldTone = true
                                     )
-                                },
-                                belowBar = {
+                                    EditorialIconButton(
+                                        icon = Icons.Filled.CloudDownload,
+                                        contentDescription = stringResource(R.string.bible_downloads_title),
+                                        onClick = {
+                                            haptics.lightTap()
+                                            showDownloadsSheet = true
+                                        },
+                                        modifier = Modifier.testTag("bible_open_downloads_header_button")
+                                    )
+                                }
+                            },
+                            belowBar = {
+                                if (availableTranslations.size <= 2) {
                                     EditorialSegmentedTabs(
-                                        items = BibleTranslation.entries,
+                                        items = availableTranslations,
                                         selectedItem = selectedTranslation,
                                         labelFor = { it.shortLabel },
                                         testTagFor = { "bible_lang_${it.code}" },
@@ -467,9 +574,79 @@ fun BibleScreen(
                                         },
                                         modifier = Modifier.padding(horizontal = 18.dp)
                                     )
+                                } else {
+                                    LazyRow(
+                                        contentPadding = PaddingValues(horizontal = 18.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        items(availableTranslations, key = { it.code }) { tr ->
+                                            val isActive = tr.code == selectedTranslation.code
+                                            val chipInteraction = remember { MutableInteractionSource() }
+                                            Box(
+                                                modifier = Modifier
+                                                    .heightIn(min = 48.dp)
+                                                    .neuPressScale(chipInteraction)
+                                                    .then(
+                                                        if (isActive) {
+                                                            Modifier
+                                                                .clip(RoundedCornerShape(14.dp))
+                                                                .background(
+                                                                    Brush.horizontalGradient(
+                                                                        listOf(NeuTheme.colors.brandStart, NeuTheme.colors.brandEnd)
+                                                                    )
+                                                                )
+                                                                .border(
+                                                                    0.8.dp,
+                                                                    gold.copy(alpha = 0.55f),
+                                                                    RoundedCornerShape(14.dp)
+                                                                )
+                                                        } else {
+                                                            Modifier
+                                                                .neumorphicRaised(cornerRadius = 14.dp, offset = 3.dp, blurRadius = 7.dp)
+                                                                .clip(RoundedCornerShape(14.dp))
+                                                        }
+                                                    )
+                                                    .clickable(
+                                                        interactionSource = chipInteraction,
+                                                        indication = null
+                                                    ) {
+                                                        haptics.lightTap()
+                                                        selectedTranslation = tr
+                                                        pickerBook = null
+                                                        readingBook = null
+                                                    }
+                                                    .padding(horizontal = 15.dp)
+                                                    .testTag("bible_lang_${tr.code}"),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    text = tr.shortLabel,
+                                                    style = MaterialTheme.typography.labelMedium.copy(
+                                                        fontWeight = if (isActive) FontWeight.Bold else FontWeight.SemiBold
+                                                    ),
+                                                    color = if (isActive) Color.White else MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 1
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
-                            )
-                        }
+                            }
+                        )
+
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .widthIn(max = 720.dp)
+                                .align(Alignment.CenterHorizontally),
+                            contentPadding = PaddingValues(
+                                top = 12.dp,
+                                bottom = if (floatingBarBottomSpace) 124.dp else 36.dp
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(13.dp)
+                        ) {
 
                         // Glowing Verse of the Day lantern sticker card loaded live from the full Bible
                         item(key = "bible_vod_spotlight") {
@@ -617,6 +794,124 @@ fun BibleScreen(
                             }
                         }
 
+                        // 3D Download More Bibles spotlight card (Ndebele, Zulu, Swahili & global catalog)
+                        item(key = "bible_download_spotlight") {
+                            val downloadInteraction = remember { MutableInteractionSource() }
+                            val previewPainter = if (LocalInspectionMode.current) {
+                                painterResource(id = R.drawable.img_3d_bible_downloads)
+                            } else null
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 18.dp)
+                                    .neuPressScale(downloadInteraction)
+                                    .neumorphicRaised(cornerRadius = 22.dp, offset = 4.5.dp, blurRadius = 11.dp)
+                                    .clip(RoundedCornerShape(22.dp))
+                                    .border(
+                                        width = 0.85.dp,
+                                        color = gold.copy(alpha = 0.45f),
+                                        shape = RoundedCornerShape(22.dp)
+                                    )
+                                    .clickable(
+                                        interactionSource = downloadInteraction,
+                                        indication = null
+                                    ) {
+                                        haptics.lightTap()
+                                        showDownloadsSheet = true
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 12.dp)
+                                    .testTag("bible_downloads_spotlight_card"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(13.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(62.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .border(1.dp, gold.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                                ) {
+                                    AsyncImage(
+                                        model = R.drawable.img_3d_bible_downloads,
+                                        contentDescription = stringResource(R.string.bible_downloads_title),
+                                        placeholder = previewPainter,
+                                        error = previewPainter,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = "ONLINE LIBRARY",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = 9.5.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                letterSpacing = 0.9.sp
+                                            ),
+                                            color = if (NeuTheme.colors.isDark) gold else Color(0xFF8C5B04)
+                                        )
+                                        if (downloadedTranslations.isNotEmpty()) {
+                                            Surface(
+                                                shape = RoundedCornerShape(6.dp),
+                                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                                            ) {
+                                                Text(
+                                                    text = "+${downloadedTranslations.size} saved",
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        fontSize = 9.sp,
+                                                        fontWeight = FontWeight.Bold
+                                                    ),
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Text(
+                                        text = stringResource(R.string.bible_manage_downloads),
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontFamily = PlayfairDisplayFontFamily,
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.bible_downloads_subtitle),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(
+                                            Brush.linearGradient(
+                                                listOf(NeuTheme.colors.brandStart, NeuTheme.colors.brandEnd)
+                                            )
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.CloudDownload,
+                                        contentDescription = stringResource(R.string.bible_downloads_cta),
+                                        tint = Color.White,
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                }
+                            }
+                        }
+
                         // Compact 4-tile jewel quick-action strip
                         item(key = "bible_quick_strip") {
                             Row(
@@ -628,7 +923,7 @@ fun BibleScreen(
                                 BibleMiniActionTile(
                                     icon = Icons.AutoMirrored.Filled.MenuBook,
                                     label = "Books",
-                                    gradient = listOf(Color(0xFF158A3A), Color(0xFF0A5522)),
+                                    gradient = listOf(Color(0xFF147635), Color(0xFF073B1A)),
                                     isActive = section == BibleSection.BOOKS,
                                     onClick = {
                                         haptics.lightTap()
@@ -641,7 +936,7 @@ fun BibleScreen(
                                 BibleMiniActionTile(
                                     icon = Icons.Filled.LightMode,
                                     label = "Daily",
-                                    gradient = listOf(Color(0xFF1E60B8), Color(0xFF0E346E)),
+                                    gradient = listOf(Color(0xFF1E5C45), Color(0xFF0D3326)),
                                     isActive = false,
                                     onClick = {
                                         vodBook?.let {
@@ -656,7 +951,7 @@ fun BibleScreen(
                                 BibleMiniActionTile(
                                     icon = Icons.Filled.Bookmark,
                                     label = "Saved",
-                                    gradient = listOf(Color(0xFF7B3BC4), Color(0xFF421975)),
+                                    gradient = listOf(Color(0xFF3E6138), Color(0xFF1D331B)),
                                     isActive = section == BibleSection.SAVED,
                                     onClick = {
                                         haptics.lightTap()
@@ -669,7 +964,7 @@ fun BibleScreen(
                                 BibleMiniActionTile(
                                     icon = Icons.Filled.CalendarMonth,
                                     label = "Guide",
-                                    gradient = listOf(Color(0xFFD99A14), Color(0xFF8C5B04)),
+                                    gradient = listOf(Color(0xFFB3811C), Color(0xFF6B4A08)),
                                     isActive = section == BibleSection.GUIDE,
                                     onClick = {
                                         haptics.lightTap()
@@ -992,7 +1287,11 @@ fun BibleScreen(
                                 }
                                 if (savedEntries.isEmpty()) {
                                     item(key = "saved_empty") {
-                                        EmptyBibleCard(text = stringResource(R.string.bible_empty_saved))
+                                        EmptyBibleCard(
+                                            text = stringResource(R.string.bible_empty_saved),
+                                            illustrationRes = R.drawable.img_3d_saved_bookmarks,
+                                            use3dFrame = true
+                                        )
                                     }
                                 } else {
                                     items(savedEntries, key = { it.key }) { entry ->
@@ -1011,16 +1310,61 @@ fun BibleScreen(
                             }
 
                             BibleSection.GUIDE -> {
-                                item(key = "guide_header") {
-                                    Text(
-                                        text = "READING GUIDE BY THEME",
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            letterSpacing = 1.0.sp,
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        color = MaterialTheme.colorScheme.secondary,
-                                        modifier = Modifier.padding(horizontal = 22.dp)
-                                    )
+                                item(key = "guide_3d_banner") {
+                                    val guidePreview = if (LocalInspectionMode.current) {
+                                        painterResource(id = R.drawable.img_3d_reading_guide)
+                                    } else null
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 18.dp)
+                                            .neumorphicRaised(cornerRadius = 20.dp, offset = 4.dp, blurRadius = 10.dp)
+                                            .clip(RoundedCornerShape(20.dp))
+                                            .border(0.8.dp, gold.copy(alpha = 0.4f), RoundedCornerShape(20.dp))
+                                            .padding(14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(64.dp)
+                                                .clip(RoundedCornerShape(16.dp))
+                                                .border(1.dp, gold.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+                                        ) {
+                                            AsyncImage(
+                                                model = R.drawable.img_3d_reading_guide,
+                                                contentDescription = "Reading guide illustration",
+                                                placeholder = guidePreview,
+                                                error = guidePreview,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize()
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Text(
+                                                text = "SCRIPTURE COMPASS",
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontSize = 9.5.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    letterSpacing = 0.9.sp
+                                                ),
+                                                color = if (NeuTheme.colors.isDark) gold else Color(0xFF8C5B04)
+                                            )
+                                            Text(
+                                                text = "Reading Guide by Theme",
+                                                style = MaterialTheme.typography.titleMedium.copy(
+                                                    fontFamily = PlayfairDisplayFontFamily,
+                                                    fontWeight = FontWeight.Bold
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = "Hand-picked passages for peace, faith, prayer, and encouragement.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
                                 }
                                 items(READING_GUIDE_ENTRIES, key = { "${it.bookNumber}_${it.chapter}_${it.verse}" }) { g ->
                                     val targetBook = books.firstOrNull { it.number == g.bookNumber }
@@ -1074,9 +1418,39 @@ fun BibleScreen(
                             }
                         }
                     }
+                    }
                 }
             }
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = if (floatingBarBottomSpace) 110.dp else 20.dp, start = 16.dp, end = 16.dp)
+        )
+    }
+
+    if (showDownloadsSheet) {
+        BibleDownloadsSheet(
+            activeTranslation = selectedTranslation,
+            downloadedTranslations = downloadedTranslations,
+            remoteCatalog = remoteCatalog,
+            isCatalogLoading = isCatalogLoading,
+            catalogError = catalogError,
+            activeDownloads = activeDownloads,
+            onRefreshCatalog = refreshCatalog,
+            onDownload = startDownload,
+            onCancelDownload = cancelDownload,
+            onDelete = deleteTranslation,
+            onSelectTranslation = { tr ->
+                selectedTranslation = tr
+                pickerBook = null
+                readingBook = null
+                showDownloadsSheet = false
+            },
+            onDismiss = { showDownloadsSheet = false }
+        )
     }
 }
 
@@ -1091,49 +1465,54 @@ private fun BibleChapterPickerView(
     val haptics = LocalHapticFeedback.current
     val chapterCount = book.chapterCountFor(translation)
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .widthIn(max = 720.dp),
-        contentPadding = PaddingValues(bottom = if (floatingBarBottomSpace) 124.dp else 40.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        item(key = "picker_header") {
-            EditorialSubScreenHeader(
-                eyebrow = translation.shortLabel,
-                title = book.nameFor(translation),
-                subtitle = "$chapterCount ${if (chapterCount == 1) "chapter" else "chapters"}",
-                onBack = onBack,
-                backTestTag = "bible_picker_back",
-                trailing = {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .padding(end = 10.dp)
-                            .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable {
-                                haptics.lightTap()
-                                onSelectChapter(1)
-                            }
-                            .testTag("bible_picker_read_ch1")
-                    ) {
-                        Box(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = stringResource(R.string.bible_start_reading),
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                maxLines = 1
-                            )
+    Column(modifier = Modifier.fillMaxSize()) {
+        EditorialSubScreenHeader(
+            eyebrow = translation.shortLabel,
+            title = book.nameFor(translation),
+            subtitle = "$chapterCount ${if (chapterCount == 1) "chapter" else "chapters"}",
+            onBack = onBack,
+            backTestTag = "bible_picker_back",
+            trailing = {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .padding(end = 10.dp)
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            haptics.lightTap()
+                            onSelectChapter(1)
                         }
+                        .testTag("bible_picker_read_ch1")
+                ) {
+                    Box(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.bible_start_reading),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            maxLines = 1
+                        )
                     }
                 }
-            )
-        }
+            }
+        )
+
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .widthIn(max = 720.dp)
+                .align(Alignment.CenterHorizontally),
+            contentPadding = PaddingValues(
+                top = 14.dp,
+                bottom = if (floatingBarBottomSpace) 124.dp else 40.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
 
         item(key = "picker_grid") {
             Column(
@@ -1196,6 +1575,7 @@ private fun BibleChapterPickerView(
                 }
             }
         }
+    }
     }
 }
 
@@ -1333,7 +1713,12 @@ private fun VerseResultRowCard(
 }
 
 @Composable
-private fun EmptyBibleCard(text: String) {
+private fun EmptyBibleCard(
+    text: String,
+    illustrationRes: Int = R.drawable.img_sticker_bible_lamp,
+    use3dFrame: Boolean = false
+) {
+    val gold = NeuTheme.colors.goldHighlight
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -1343,13 +1728,32 @@ private fun EmptyBibleCard(text: String) {
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            WorshipSticker(
-                drawableRes = R.drawable.img_sticker_bible_lamp,
-                contentDescription = text,
-                size = 116.dp,
-                imageScale = 1.20f,
-                animateFloatMotion = true
-            )
+            if (use3dFrame) {
+                val preview = if (LocalInspectionMode.current) painterResource(id = illustrationRes) else null
+                Box(
+                    modifier = Modifier
+                        .size(118.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .border(1.2.dp, gold.copy(alpha = 0.55f), RoundedCornerShape(24.dp))
+                ) {
+                    AsyncImage(
+                        model = illustrationRes,
+                        contentDescription = text,
+                        placeholder = preview,
+                        error = preview,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            } else {
+                WorshipSticker(
+                    drawableRes = illustrationRes,
+                    contentDescription = text,
+                    size = 116.dp,
+                    imageScale = 1.20f,
+                    animateFloatMotion = true
+                )
+            }
             Spacer(modifier = Modifier.height(14.dp))
             Text(
                 text = text,

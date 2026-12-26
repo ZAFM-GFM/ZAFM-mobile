@@ -131,46 +131,48 @@ fun ProgramsScreen(
             .fillMaxSize()
             .background(NeuTheme.colors.surface)
     ) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .widthIn(max = 720.dp)
-                .align(Alignment.TopCenter),
-            contentPadding = PaddingValues(
-                top = 0.dp,
-                bottom = if (floatingBarBottomSpace) 120.dp else 36.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item(key = "programs_header") {
-                EditorialSubScreenHeader(
-                    eyebrow = stringResource(R.string.programs_subtitle),
-                    title = stringResource(R.string.programs_title),
-                    onBack = onBackToHome,
-                    backTestTag = "programs_back_home_button",
-                    trailing = {
-                        EditorialBadgePill(
-                            text = stringResource(R.string.programs_offline_badge),
-                            goldTone = true,
-                            modifier = Modifier.padding(end = 10.dp)
-                        )
-                    },
-                    belowBar = {
-                        EditorialSegmentedTabs(
-                            items = ProgramBucket.entries,
-                            selectedItem = selectedBucket,
-                            labelFor = { it.label },
-                            testTagFor = { "programs_tab_${it.name.lowercase()}" },
-                            onSelect = { bucket ->
-                                haptics.lightTap()
-                                selectedBucket = bucket
-                            },
-                            modifier = Modifier.padding(horizontal = 18.dp)
-                        )
-                    }
-                )
-            }
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Fixed sanctuary editorial header — stays pinned while scrolling
+            EditorialSubScreenHeader(
+                eyebrow = stringResource(R.string.programs_subtitle),
+                title = stringResource(R.string.programs_title),
+                onBack = onBackToHome,
+                backTestTag = "programs_back_home_button",
+                trailing = {
+                    EditorialBadgePill(
+                        text = stringResource(R.string.programs_offline_badge),
+                        goldTone = true,
+                        modifier = Modifier.padding(end = 10.dp)
+                    )
+                },
+                belowBar = {
+                    EditorialSegmentedTabs(
+                        items = ProgramBucket.entries,
+                        selectedItem = selectedBucket,
+                        labelFor = { it.label },
+                        testTagFor = { "programs_tab_${it.name.lowercase()}" },
+                        onSelect = { bucket ->
+                            haptics.lightTap()
+                            selectedBucket = bucket
+                        },
+                        modifier = Modifier.padding(horizontal = 18.dp)
+                    )
+                }
+            )
+
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .widthIn(max = 720.dp)
+                    .align(Alignment.CenterHorizontally),
+                contentPadding = PaddingValues(
+                    top = 14.dp,
+                    bottom = if (floatingBarBottomSpace) 120.dp else 36.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
 
             // Interactive weekly calendar strip with Month/Year label
             item(key = "programs_calendar_strip") {
@@ -433,12 +435,12 @@ fun ProgramsScreen(
                         .testTag("programs_ministry_banner")
                 ) {
                     val ministryPreview = if (LocalInspectionMode.current) {
-                        painterResource(id = R.drawable.img_worship_hands)
+                        painterResource(id = R.drawable.img_3d_ministry_community)
                     } else {
                         null
                     }
                     AsyncImage(
-                        model = R.drawable.img_worship_hands,
+                        model = R.drawable.img_3d_ministry_community,
                         contentDescription = null,
                         placeholder = ministryPreview,
                         error = ministryPreview,
@@ -451,9 +453,9 @@ fun ProgramsScreen(
                             .background(
                                 Brush.horizontalGradient(
                                     colors = listOf(
-                                        Color(0xE0042410),
-                                        Color(0xA6063417),
-                                        Color(0x55063417)
+                                        Color(0xD8042410),
+                                        Color(0x88063417),
+                                        Color(0x28063417)
                                     )
                                 )
                             )
@@ -501,6 +503,7 @@ fun ProgramsScreen(
                     }
                 }
             }
+        }
         }
     }
 }

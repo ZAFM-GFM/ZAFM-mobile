@@ -6,28 +6,10 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
+import java.io.FileInputStream
+import java.io.InputStream
 import java.io.InputStreamReader
 import java.util.LinkedHashMap
-
-enum class BibleTranslation(
-    val code: String,
-    val shortLabel: String,
-    val fullName: String,
-    val attribution: String
-) {
-    ENGLISH(
-        code = "en",
-        shortLabel = "EN · KJV",
-        fullName = "King James Version (KJV)",
-        attribution = "Public Domain · 66 books · 1,189 chapters · 31,102 verses"
-    ),
-    SHONA(
-        code = "sn",
-        shortLabel = "SN · Bhaibheri",
-        fullName = "Biblica® Bhaibheri Dzvene Rakasununguka MuChiShona Chanhasi™",
-        attribution = "Copyright © 2005, 2018 by Biblica, Inc. · CC BY-SA 4.0 · Original work available free at www.biblica.com and open.bible."
-    )
-}
 
 data class BibleBook(
     val number: Int,
@@ -39,10 +21,13 @@ data class BibleBook(
     val chaptersSn: Int
 ) {
     fun nameFor(translation: BibleTranslation): String =
-        if (translation == BibleTranslation.ENGLISH) englishName else shonaName
+        if (translation.code == BibleTranslation.SHONA.code) shonaName else englishName
 
-    fun chapterCountFor(translation: BibleTranslation): Int =
-        if (translation == BibleTranslation.ENGLISH) chaptersEn else chaptersSn
+    fun chapterCountFor(translation: BibleTranslation): Int = when {
+        translation.code == BibleTranslation.ENGLISH.code -> chaptersEn
+        translation.code == BibleTranslation.SHONA.code -> chaptersSn
+        else -> translation.chapterCounts[number] ?: chaptersEn
+    }
 }
 
 data class BibleVerse(
@@ -69,14 +54,18 @@ data class BibleBookmarkEntry(
 )
 
 /**
- * Lightweight, zero-dependency offline Bible repository backed by per-book TSV assets:
- * - Complete English King James Version (66 books, 1,189 chapters, 31,102 verses)
- * - Complete Shona Biblica® Open Shona Contemporary Bible™ (66 books, 1,189 chapters, 31,103 verses)
+ * Lightweight offline-first Bible repository supporting:
+ * - Bundled English King James Version (66 books, 1,189 chapters, 31,102 verses)
+ * - Bundled Shona Biblica® Open Shona Contemporary Bible™ (66 books, 1,189 chapters, 31,103 verses)
+ * - Any user-downloaded translation stored locally via [BibleTranslationCatalog]
+ *   (including Ndebele, Zulu, Xhosa, Swahili, Chichewa, BSB, WEB, French, Portuguese, Spanish, etc.)
  *
- * Uses strict dataset separation (never mixes translations) and keeps memory footprint tiny via
- * a small LRU book cache.
+ * Keeps memory footprint tiny via a small LRU book cache and strict per-translation separation.
  */
-class BibleRepository(private val context: Context) {
+class BibleRepository(
+    private val context: Context,
+    private val catalog: BibleTranslationCatalog = BibleTranslationCatalog(context)
+) {
 
     @Volatile
     private var cachedBooks: List<BibleBook>? = null
@@ -85,6 +74,18 @@ class BibleRepository(private val context: Context) {
     private val chapterCache = object : LinkedHashMap<String, Map<Int, List<BibleVerse>>>(6, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Map<Int, List<BibleVerse>>>?): Boolean {
             return size > MAX_CACHED_BOOKS
+        }
+    }
+
+    fun evictTranslationCache(translationCode: String) {
+        val prefix = "${translationCode}_"
+        synchronized(bookLock) {
+            val iter = chapterCache.keys.iterator()
+            while (iter.hasNext()) {
+                if (iter.next().startsWith(prefix)) {
+                    iter.remove()
+                }
+            }
         }
     }
 
@@ -129,6 +130,16 @@ class BibleRepository(private val context: Context) {
         byChapter[chapter].orEmpty()
     }
 
+    private fun openBookInputStream(translation: BibleTranslation, bookNumber: Int): InputStream? {
+        return if (translation.isBundled) {
+            val padded = bookNumber.toString().padStart(2, '0')
+            runCatching { context.assets.open("bible/${translation.code}/$padded.tsv") }.getOrNull()
+        } else {
+            val file = catalog.getDownloadedBookFile(translation.code, bookNumber) ?: return null
+            runCatching { FileInputStream(file) }.getOrNull()
+        }
+    }
+
     private fun loadBookChapters(
         translation: BibleTranslation,
         bookNumber: Int
@@ -138,12 +149,11 @@ class BibleRepository(private val context: Context) {
             chapterCache[cacheKey]?.let { return it }
         }
 
-        val padded = bookNumber.toString().padStart(2, '0')
-        val path = "bible/${translation.code}/$padded.tsv"
         val map = LinkedHashMap<Int, MutableList<BibleVerse>>()
+        val stream = openBookInputStream(translation, bookNumber) ?: return map
 
-        context.assets.open(path).use { stream ->
-            BufferedReader(InputStreamReader(stream, Charsets.UTF_8)).useLines { lines ->
+        stream.use { input ->
+            BufferedReader(InputStreamReader(input, Charsets.UTF_8)).useLines { lines ->
                 lines.forEach { raw ->
                     if (raw.isEmpty()) return@forEach
                     val firstTab = raw.indexOf('\t')
@@ -182,15 +192,16 @@ class BibleRepository(private val context: Context) {
 
     suspend fun resolveBookmarks(
         translation: BibleTranslation,
-        bookmarkKeys: Set<String>
+        bookmarkKeys: Set<String>,
+        availableTranslations: List<BibleTranslation> = BibleTranslation.BUNDLED
     ): List<BibleBookmarkEntry> = withContext(Dispatchers.IO) {
         if (bookmarkKeys.isEmpty()) return@withContext emptyList()
         val booksByNum = loadBooks().associateBy { it.number }
         val entries = ArrayList<BibleBookmarkEntry>()
 
         for (rawKey in bookmarkKeys.sorted()) {
-            val parsed = parseBookmarkKey(rawKey) ?: continue
-            if (parsed.translation != translation) continue
+            val parsed = parseBookmarkKey(rawKey, availableTranslations) ?: continue
+            if (parsed.translation.code != translation.code) continue
             val book = booksByNum[parsed.bookNumber] ?: continue
             val verseObj = loadBookChapters(translation, parsed.bookNumber)[parsed.chapter]
                 ?.firstOrNull { it.verse == parsed.verse }
@@ -247,16 +258,15 @@ class BibleRepository(private val context: Context) {
             }
         }
 
-        // 2. Full-text streaming search across all 66 books in the active translation only
+        // 2. Full-text streaming search across all available books in the active translation only
         val results = ArrayList<BibleSearchResult>(maxResults.coerceAtMost(60))
         val booksByNum = books.associateBy { it.number }
 
         for (book in books) {
             currentCoroutineContext().ensureActive()
-            val padded = book.number.toString().padStart(2, '0')
-            val path = "bible/${translation.code}/$padded.tsv"
-            context.assets.open(path).use { stream ->
-                BufferedReader(InputStreamReader(stream, Charsets.UTF_8)).useLines { lines ->
+            val stream = openBookInputStream(translation, book.number) ?: continue
+            stream.use { input ->
+                BufferedReader(InputStreamReader(input, Charsets.UTF_8)).useLines { lines ->
                     for (raw in lines) {
                         if (!raw.lowercase().contains(lower)) continue
                         val firstTab = raw.indexOf('\t')
@@ -292,10 +302,15 @@ class BibleRepository(private val context: Context) {
         val verse: Int
     )
 
-    private fun parseBookmarkKey(key: String): ParsedBookmark? {
+    private fun parseBookmarkKey(
+        key: String,
+        availableTranslations: List<BibleTranslation>
+    ): ParsedBookmark? {
         val parts = key.split(':')
         if (parts.size == 4) {
-            val tr = BibleTranslation.entries.firstOrNull { it.code == parts[0] } ?: return null
+            val tr = availableTranslations.firstOrNull { it.code == parts[0] }
+                ?: BibleTranslation.BUNDLED.firstOrNull { it.code == parts[0] }
+                ?: return null
             val bookNum = parts[1].toIntOrNull() ?: return null
             val ch = parts[2].toIntOrNull() ?: return null
             val vs = parts[3].toIntOrNull() ?: return null

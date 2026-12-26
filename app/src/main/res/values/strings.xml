@@ -208,4 +208,18 @@
     <string name="bible_bookmark_verse">Bookmark</string>
     <string name="bible_remove_bookmark">Remove bookmark</string>
     <string name="bible_switch_lang_desc">Switch Bible translation</string>
+    <string name="bible_downloads_title">Bible Translations</string>
+    <string name="bible_downloads_subtitle">Download Ndebele, Zulu, Swahili &amp; global Bibles for offline reading</string>
+    <string name="bible_downloads_cta">Downloads</string>
+    <string name="bible_downloads_search_hint">Search Ndebele, Zulu, Swahili, French, WEB…</string>
+    <string name="bible_downloads_loading">Loading live Bible catalog…</string>
+    <string name="bible_downloads_get">Get</string>
+    <string name="bible_downloads_read">Read</string>
+    <string name="bible_downloads_offline">Offline</string>
+    <string name="bible_downloads_cancel">Cancel</string>
+    <string name="bible_downloads_delete">Remove downloaded translation</string>
+    <string name="bible_downloads_empty">No translations match this filter. Try searching another language name or code.</string>
+    <string name="bible_downloads_ndebele_note">Searching Ndebele? Open-license editions from HelloAO &amp; Bolls.life appear above when available. For Biblica® Open Ndebele Contemporary Bible™ (CC BY-SA 4.0) offline editions, visit open.bible or ebible.org.</string>
+    <string name="bible_switch_sheet_title">Choose Translation</string>
+    <string name="bible_manage_downloads">Download More Translations</string>
 </resources>

@@ -42,6 +42,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloseFullscreen
+import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.GridView
@@ -54,6 +55,8 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -115,6 +118,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun BibleChapterReaderView(
     translation: BibleTranslation,
+    availableTranslations: List<BibleTranslation>,
     allBooks: List<BibleBook>,
     book: BibleBook,
     chapter: Int,
@@ -139,6 +143,7 @@ internal fun BibleChapterReaderView(
     onFullScreenChange: (Boolean) -> Unit,
     onBack: () -> Unit,
     onSwitchTranslation: (BibleTranslation) -> Unit,
+    onOpenDownloads: () -> Unit,
     onJumpToPassage: (BibleBook, Int, Int?) -> Unit,
     onPrevChapter: () -> Unit,
     onNextChapter: () -> Unit,
@@ -513,41 +518,87 @@ internal fun BibleChapterReaderView(
                             )
                         }
 
-                        // Compact EN / SN live translation toggle
-                        Row(
-                            modifier = Modifier
-                                .padding(end = 2.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(controlSurface)
-                                .border(0.85.dp, controlBorder, RoundedCornerShape(12.dp))
-                                .padding(3.dp),
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            BibleTranslation.entries.forEach { tr ->
-                                val active = translation == tr
-                                Box(
-                                    modifier = Modifier
-                                        .heightIn(min = 38.dp)
-                                        .clip(RoundedCornerShape(9.dp))
-                                        .background(if (active) activeFill else Color.Transparent)
-                                        .clickable {
+                        // Live translation switcher (supports EN, SN, Ndebele & any downloaded Bible)
+                        var showTrMenu by remember { mutableStateOf(false) }
+                        Box {
+                            Row(
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .padding(vertical = 4.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(controlSurface)
+                                    .border(0.85.dp, controlBorder, RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        haptics.lightTap()
+                                        showTrMenu = true
+                                    }
+                                    .padding(horizontal = 11.dp)
+                                    .testTag("bible_reader_lang_picker"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = translation.languageCode.ifBlank { translation.code }.take(3).uppercase(),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.ExtraBold
+                                    ),
+                                    color = activeFill
+                                )
+                                Icon(
+                                    imageVector = Icons.Filled.KeyboardArrowDown,
+                                    contentDescription = stringResource(R.string.bible_switch_lang_desc),
+                                    tint = inkMuted,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = showTrMenu,
+                                onDismissRequest = { showTrMenu = false },
+                                shape = RoundedCornerShape(18.dp),
+                                containerColor = NeuTheme.colors.surface
+                            ) {
+                                availableTranslations.forEach { tr ->
+                                    val active = tr.code == translation.code
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = tr.shortLabel,
+                                                fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                                                color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                            )
+                                        },
+                                        onClick = {
+                                            showTrMenu = false
                                             if (!active) {
                                                 haptics.lightTap()
                                                 onSwitchTranslation(tr)
                                             }
-                                        }
-                                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                                        .testTag("bible_reader_lang_${tr.code}"),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = tr.code.uppercase(),
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontWeight = FontWeight.ExtraBold
-                                        ),
-                                        color = if (active) activeFg else inkMuted
+                                        },
+                                        modifier = Modifier.testTag("bible_reader_lang_${tr.code}")
                                     )
                                 }
+                                DropdownMenuItem(
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Filled.CloudDownload,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    },
+                                    text = {
+                                        Text(
+                                            text = stringResource(R.string.bible_manage_downloads),
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    },
+                                    onClick = {
+                                        showTrMenu = false
+                                        haptics.lightTap()
+                                        onOpenDownloads()
+                                    }
+                                )
                             }
                         }
                     }
@@ -1309,6 +1360,7 @@ internal fun BibleChapterReaderView(
         val key = BibleRepository.bookmarkKey(translation, book.number, verse.chapter, verse.verse)
         BibleVerseActionSheet(
             translation = translation,
+            availableTranslations = availableTranslations,
             book = book,
             verse = verse,
             isBookmarked = key in bookmarkedKeys,
@@ -1316,7 +1368,8 @@ internal fun BibleChapterReaderView(
             onCopy = { copyVerse(verse) },
             onShare = { shareVerse(verse) },
             onSwitchTranslation = {
-                val other = if (translation == BibleTranslation.ENGLISH) BibleTranslation.SHONA else BibleTranslation.ENGLISH
+                val other = availableTranslations.firstOrNull { it.code != translation.code }
+                    ?: if (translation.code == BibleTranslation.ENGLISH.code) BibleTranslation.SHONA else BibleTranslation.ENGLISH
                 onSwitchTranslation(other)
             },
             onAutoScrollFromHere = {

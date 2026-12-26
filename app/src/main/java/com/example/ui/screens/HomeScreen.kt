@@ -66,7 +66,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -74,11 +76,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.example.R
 import com.example.model.Hymn
 import com.example.ui.HymnUiState
 import com.example.ui.components.EditorialIconButton
-import com.example.ui.components.WorshipSticker
 import com.example.ui.components.ZafmLogoBadge
 import com.example.ui.navigation.lightTap
 import com.example.ui.theme.LoraFontFamily
@@ -143,136 +145,147 @@ fun HomeScreen(
             .fillMaxSize()
             .background(surfaceColor)
     ) {
-        if (uiState.isLoading) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-            }
-        } else {
-            LazyColumn(
-                state = listState,
+        Column(modifier = Modifier.fillMaxSize()) {
+            val isDark = NeuTheme.colors.isDark
+            val accentGold = if (isDark) gold else MaterialTheme.colorScheme.secondary
+            val accentEmerald = MaterialTheme.colorScheme.primary
+
+            // Fixed sanctuary masthead bar — never scrolls away
+            Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 720.dp)
-                    .align(Alignment.TopCenter),
-                contentPadding = PaddingValues(
-                    top = 0.dp,
-                    bottom = if (floatingBarBottomSpace) 118.dp else 36.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(18.dp)
+                    .fillMaxWidth()
+                    .background(surfaceColor)
+                    .drawBehind {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    accentGold.copy(alpha = if (isDark) 0.11f else 0.08f),
+                                    Color.Transparent
+                                ),
+                                center = Offset(size.width * 0.90f, 0f),
+                                radius = size.width * 0.68f
+                            ),
+                            radius = size.width * 0.68f,
+                            center = Offset(size.width * 0.90f, 0f)
+                        )
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    accentEmerald.copy(alpha = if (isDark) 0.10f else 0.05f),
+                                    Color.Transparent
+                                ),
+                                center = Offset(size.width * 0.08f, size.height * 0.5f),
+                                radius = size.width * 0.52f
+                            ),
+                            radius = size.width * 0.52f,
+                            center = Offset(size.width * 0.08f, size.height * 0.5f)
+                        )
+                    }
+                    .windowInsetsPadding(WindowInsets.statusBars),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Airy sanctuary editorial masthead + clean typographic Daily Scripture card
-                item(key = "home_canopy") {
-                    val isDark = NeuTheme.colors.isDark
-                    val accentGold = if (isDark) gold else MaterialTheme.colorScheme.secondary
-                    val accentEmerald = MaterialTheme.colorScheme.primary
-                    val verseCardBg = if (isDark) Color(0xFF16231A) else Color(0xFFFAFBF8)
-                    val verseCardBorder = if (isDark) gold.copy(alpha = 0.24f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.90f)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 720.dp)
+                        .padding(horizontal = 20.dp)
+                        .padding(top = 12.dp, bottom = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ZafmLogoBadge(size = 40.dp)
+                    Spacer(modifier = Modifier.width(11.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.app_name).uppercase(),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 1.4.sp,
+                                fontSize = 12.5.sp
+                            ),
+                            color = accentEmerald,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = stringResource(R.string.church_motto),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = LoraFontFamily,
+                                fontStyle = FontStyle.Italic,
+                                fontSize = 11.5.sp
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    }
+                    EditorialIconButton(
+                        icon = Icons.Filled.Search,
+                        contentDescription = stringResource(R.string.search_hymns_desc),
+                        onClick = {
+                            haptics.lightTap()
+                            onOpenSearch()
+                        },
+                        testTag = "home_search_button"
+                    )
+                    EditorialIconButton(
+                        icon = Icons.Filled.Settings,
+                        contentDescription = stringResource(R.string.nav_settings),
+                        onClick = {
+                            haptics.lightTap()
+                            onOpenSettings()
+                        },
+                        testTag = "home_settings_button"
+                    )
+                }
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .drawBehind {
-                                // Whisper-soft radial atmospheric light — no heavy box edge
-                                drawCircle(
-                                    brush = Brush.radialGradient(
-                                        colors = listOf(
-                                            accentGold.copy(alpha = if (isDark) 0.11f else 0.08f),
-                                            Color.Transparent
-                                        ),
-                                        center = Offset(size.width * 0.90f, size.height * 0.06f),
-                                        radius = size.width * 0.72f
-                                    ),
-                                    radius = size.width * 0.72f,
-                                    center = Offset(size.width * 0.90f, size.height * 0.06f)
+                // Delicate emerald-to-gold hairline rule separating fixed header from content
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 720.dp)
+                        .padding(horizontal = 20.dp)
+                        .height(1.dp)
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(
+                                    accentEmerald.copy(alpha = if (isDark) 0.35f else 0.22f),
+                                    accentGold.copy(alpha = if (isDark) 0.32f else 0.26f),
+                                    Color.Transparent
                                 )
-                                drawCircle(
-                                    brush = Brush.radialGradient(
-                                        colors = listOf(
-                                            accentEmerald.copy(alpha = if (isDark) 0.10f else 0.05f),
-                                            Color.Transparent
-                                        ),
-                                        center = Offset(size.width * 0.08f, size.height * 0.22f),
-                                        radius = size.width * 0.55f
-                                    ),
-                                    radius = size.width * 0.55f,
-                                    center = Offset(size.width * 0.08f, size.height * 0.22f)
-                                )
-                            }
-                            .windowInsetsPadding(WindowInsets.statusBars)
-                            .padding(horizontal = 20.dp)
-                            .padding(top = 12.dp, bottom = 6.dp)
-                    ) {
-                        // Clean top brand row: crest + tracked brand title + tonal search/settings circles
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            ZafmLogoBadge(size = 40.dp)
-                            Spacer(modifier = Modifier.width(11.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.app_name).uppercase(),
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontWeight = FontWeight.ExtraBold,
-                                        letterSpacing = 1.4.sp,
-                                        fontSize = 12.5.sp
-                                    ),
-                                    color = accentEmerald,
-                                    maxLines = 1
-                                )
-                                Text(
-                                    text = stringResource(R.string.church_motto),
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = LoraFontFamily,
-                                        fontStyle = FontStyle.Italic,
-                                        fontSize = 11.5.sp
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1
-                                )
-                            }
-                            EditorialIconButton(
-                                icon = Icons.Filled.Search,
-                                contentDescription = stringResource(R.string.search_hymns_desc),
-                                onClick = {
-                                    haptics.lightTap()
-                                    onOpenSearch()
-                                },
-                                testTag = "home_search_button"
                             )
-                            EditorialIconButton(
-                                icon = Icons.Filled.Settings,
-                                contentDescription = stringResource(R.string.nav_settings),
-                                onClick = {
-                                    haptics.lightTap()
-                                    onOpenSettings()
-                                },
-                                testTag = "home_settings_button"
-                            )
-                        }
+                        )
+                )
+            }
 
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        // Delicate emerald-to-gold hairline rule separating masthead from greeting
-                        Box(
+            if (uiState.isLoading) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                }
+            } else {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .widthIn(max = 720.dp)
+                        .align(Alignment.CenterHorizontally),
+                    contentPadding = PaddingValues(
+                        top = 14.dp,
+                        bottom = if (floatingBarBottomSpace) 118.dp else 36.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                ) {
+                    // Editorial photographic greeting + Daily Scripture hero
+                    item(key = "home_canopy") {
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(1.dp)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        colors = listOf(
-                                            accentEmerald.copy(alpha = if (isDark) 0.35f else 0.22f),
-                                            accentGold.copy(alpha = if (isDark) 0.32f else 0.26f),
-                                            Color.Transparent
-                                        )
-                                    )
-                                )
-                        )
-
-                        Spacer(modifier = Modifier.height(18.dp))
+                                .padding(horizontal = 20.dp)
+                                .padding(bottom = 6.dp)
+                        ) {
 
                         // Refined editorial greeting
                         Row(
@@ -311,25 +324,26 @@ fun HomeScreen(
 
                         Spacer(modifier = Modifier.height(18.dp))
 
-                        // Swipeable typographic Daily Scripture card — crisp, calm, zero noisy photo overlay
+                        // Editorial Photographic Daily Scripture Hero (real sunrise worship art)
                         val verseCardInteraction = remember { MutableInteractionSource() }
+                        val sunrisePreview = if (LocalInspectionMode.current) {
+                            painterResource(id = R.drawable.img_worship_sunrise)
+                        } else null
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(148.dp)
+                                .height(186.dp)
                                 .neuPressScale(verseCardInteraction, pressedScale = 0.985f)
                                 .neumorphicRaised(
-                                    cornerRadius = 22.dp,
-                                    offset = 4.dp,
-                                    blurRadius = 11.dp,
-                                    surfaceColor = verseCardBg
+                                    cornerRadius = 26.dp,
+                                    offset = 5.dp,
+                                    blurRadius = 13.dp
                                 )
-                                .clip(RoundedCornerShape(22.dp))
-                                .background(verseCardBg)
+                                .clip(RoundedCornerShape(26.dp))
                                 .border(
                                     width = 0.9.dp,
-                                    color = verseCardBorder,
-                                    shape = RoundedCornerShape(22.dp)
+                                    color = gold.copy(alpha = 0.42f),
+                                    shape = RoundedCornerShape(26.dp)
                                 )
                                 .clickable(
                                     interactionSource = verseCardInteraction,
@@ -340,32 +354,27 @@ fun HomeScreen(
                                 }
                                 .testTag("home_featured_verse_banner")
                         ) {
-                            // Subtle vertical emerald-to-gold spine bar on the leading edge
+                            AsyncImage(
+                                model = R.drawable.img_worship_sunrise,
+                                contentDescription = null,
+                                placeholder = sunrisePreview,
+                                error = sunrisePreview,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.matchParentSize()
+                            )
+                            // Architectural deep-emerald scrim keeps serif copy luminous & legible
                             Box(
                                 modifier = Modifier
-                                    .align(Alignment.CenterStart)
-                                    .fillMaxHeight()
-                                    .width(4.5.dp)
+                                    .matchParentSize()
                                     .background(
                                         Brush.verticalGradient(
-                                            colors = listOf(accentEmerald, accentGold)
+                                            colors = listOf(
+                                                Color(0x45052010),
+                                                Color(0xA6052010),
+                                                Color(0xE8041A0C)
+                                            )
                                         )
                                     )
-                            )
-
-                            // Oversized whisper-soft editorial quotation mark watermark
-                            Text(
-                                text = "\u201C",
-                                style = MaterialTheme.typography.displayLarge.copy(
-                                    fontFamily = PlayfairDisplayFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 108.sp,
-                                    lineHeight = 108.sp
-                                ),
-                                color = accentGold.copy(alpha = if (isDark) 0.14f else 0.16f),
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .offset(x = (-14).dp, y = (-18).dp)
                             )
 
                             HorizontalPager(
@@ -376,55 +385,67 @@ fun HomeScreen(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .padding(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 30.dp),
-                                    verticalArrangement = Arrangement.Center
+                                        .padding(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 34.dp),
+                                    verticalArrangement = Arrangement.Bottom
                                 ) {
-                                    Text(
-                                        text = "DAILY SCRIPTURE",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 9.5.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            letterSpacing = 1.4.sp
-                                        ),
-                                        color = accentEmerald
-                                    )
-                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .width(16.dp)
+                                                .height(1.5.dp)
+                                                .background(gold)
+                                        )
+                                        Text(
+                                            text = "DAILY SCRIPTURE",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = 9.5.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                letterSpacing = 1.6.sp
+                                            ),
+                                            color = gold
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(8.dp))
                                     Text(
                                         text = verse.quote,
-                                        style = MaterialTheme.typography.bodyLarge.copy(
-                                            fontFamily = LoraFontFamily,
+                                        style = MaterialTheme.typography.headlineSmall.copy(
+                                            fontFamily = PlayfairDisplayFontFamily,
                                             fontStyle = FontStyle.Italic,
-                                            fontWeight = FontWeight.Medium,
-                                            fontSize = 15.5.sp,
-                                            lineHeight = 22.sp
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 19.sp,
+                                            lineHeight = 25.sp
                                         ),
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        color = Color.White,
                                         maxLines = 3,
                                         overflow = TextOverflow.Ellipsis
                                     )
-                                    Spacer(modifier = Modifier.height(7.dp))
+                                    Spacer(modifier = Modifier.height(6.dp))
                                     Text(
                                         text = "— ${verse.reference}",
                                         style = MaterialTheme.typography.labelMedium.copy(
-                                            fontWeight = FontWeight.Bold
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 0.4.sp
                                         ),
-                                        color = accentGold
+                                        color = gold
                                     )
                                 }
                             }
 
-                            // Pager indicator dots with fluid width & color transitions
+                            // Fluid pager dots on dark emerald scrim
                             Row(
                                 modifier = Modifier
                                     .align(Alignment.BottomStart)
-                                    .padding(start = 22.dp, bottom = 12.dp),
+                                    .padding(start = 22.dp, bottom = 14.dp),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 repeat(HOME_FEATURED_VERSES.size) { idx ->
                                     val isCurrent = pagerState.currentPage == idx
                                     val dotWidth by animateDpAsState(
-                                        targetValue = if (isCurrent) 20.dp else 5.dp,
+                                        targetValue = if (isCurrent) 22.dp else 5.dp,
                                         animationSpec = spring(
                                             dampingRatio = 0.78f,
                                             stiffness = Spring.StiffnessMediumLow
@@ -432,14 +453,14 @@ fun HomeScreen(
                                         label = "verse_dot_width_$idx"
                                     )
                                     val dotColor by animateColorAsState(
-                                        targetValue = if (isCurrent) accentEmerald
-                                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f),
+                                        targetValue = if (isCurrent) gold
+                                        else Color.White.copy(alpha = 0.36f),
                                         animationSpec = tween(200),
                                         label = "verse_dot_color_$idx"
                                     )
                                     Box(
                                         modifier = Modifier
-                                            .height(5.dp)
+                                            .height(4.dp)
                                             .width(dotWidth)
                                             .clip(CircleShape)
                                             .background(dotColor)
@@ -450,21 +471,22 @@ fun HomeScreen(
                             Row(
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
-                                    .padding(end = 18.dp, bottom = 10.dp),
+                                    .padding(end = 18.dp, bottom = 11.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
                                     text = stringResource(R.string.home_banner_read),
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.4.sp
                                     ),
-                                    color = accentEmerald
+                                    color = Color.White.copy(alpha = 0.92f)
                                 )
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                     contentDescription = null,
-                                    tint = accentEmerald,
+                                    tint = gold,
                                     modifier = Modifier.size(13.dp)
                                 )
                             }
@@ -472,7 +494,7 @@ fun HomeScreen(
                     }
                 }
 
-                // 3x2 Jewel-Tone Quick Action Grid matching Reference Screen 2
+                // Asymmetric Sanctuary Photo Bento (replaces generic 3x2 rainbow tile grid)
                 item(key = "home_quick_grid") {
                     Column(
                         modifier = Modifier
@@ -481,45 +503,151 @@ fun HomeScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(206.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            HomeJewelTile(
-                                icon = Icons.Filled.MusicNote,
+                            // Tall Left Feature: Shona Hymnal with real worship hands photograph
+                            EditorialPhotoBentoCard(
+                                imageRes = R.drawable.img_worship_hands,
+                                eyebrow = "HYMNAL",
                                 title = stringResource(R.string.tile_hymns_title),
                                 subtitle = "${uiState.allHymns.size} Shona hymns",
-                                gradientColors = listOf(Color(0xFF158A3A), Color(0xFF064219)),
+                                watermark = "01",
                                 onClick = {
                                     haptics.lightTap()
                                     onOpenAllHymns()
                                 },
                                 modifier = Modifier
-                                    .weight(1f)
+                                    .weight(1.22f)
+                                    .fillMaxHeight()
                                     .testTag("home_tile_hymns")
                             )
-                            HomeJewelTile(
-                                icon = Icons.AutoMirrored.Filled.MenuBook,
-                                title = stringResource(R.string.tile_bible_title),
-                                subtitle = stringResource(R.string.tile_bible_sub),
-                                gradientColors = listOf(Color(0xFF7B3BC4), Color(0xFF421975)),
-                                onClick = {
-                                    haptics.lightTap()
-                                    onOpenBible()
-                                },
+
+                            // Right Column: Holy Bible photo card + architectural Jump-to-Number tile
+                            Column(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .testTag("home_tile_bible")
-                            )
+                                    .fillMaxHeight(),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                EditorialPhotoBentoCard(
+                                    imageRes = R.drawable.img_open_bible,
+                                    eyebrow = "SCRIPTURE",
+                                    title = stringResource(R.string.tile_bible_title),
+                                    subtitle = "EN · SN · Live",
+                                    watermark = null,
+                                    compact = true,
+                                    onClick = {
+                                        haptics.lightTap()
+                                        onOpenBible()
+                                    },
+                                    modifier = Modifier
+                                        .weight(1.2f)
+                                        .fillMaxWidth()
+                                        .testTag("home_tile_bible")
+                                )
+
+                                // Sculpted Emerald Index Tile — Jump to Hymn #
+                                val jumpInteraction = remember { MutableInteractionSource() }
+                                Box(
+                                    modifier = Modifier
+                                        .weight(0.95f)
+                                        .fillMaxWidth()
+                                        .neuPressScale(jumpInteraction, pressedScale = 0.96f)
+                                        .neumorphicRaised(cornerRadius = 22.dp, offset = 4.dp, blurRadius = 11.dp)
+                                        .clip(RoundedCornerShape(22.dp))
+                                        .background(
+                                            Brush.linearGradient(
+                                                colors = listOf(Color(0xFF0E5326), Color(0xFF062912))
+                                            )
+                                        )
+                                        .border(
+                                            width = 0.85.dp,
+                                            color = gold.copy(alpha = 0.40f),
+                                            shape = RoundedCornerShape(22.dp)
+                                        )
+                                        .clickable(
+                                            interactionSource = jumpInteraction,
+                                            indication = null
+                                        ) {
+                                            haptics.lightTap()
+                                            onOpenJumpDialog()
+                                        }
+                                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                                        .testTag("home_tile_jump")
+                                ) {
+                                    Text(
+                                        text = "#",
+                                        style = MaterialTheme.typography.displayMedium.copy(
+                                            fontFamily = PlayfairDisplayFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 54.sp
+                                        ),
+                                        color = gold.copy(alpha = 0.16f),
+                                        modifier = Modifier
+                                            .align(Alignment.BottomEnd)
+                                            .offset(x = 4.dp, y = 10.dp)
+                                    )
+                                    Column(
+                                        modifier = Modifier.align(Alignment.CenterStart),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Dialpad,
+                                                contentDescription = null,
+                                                tint = gold,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Text(
+                                                text = "QUICK OPEN",
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontSize = 8.5.sp,
+                                                    letterSpacing = 1.1.sp,
+                                                    fontWeight = FontWeight.Bold
+                                                ),
+                                                color = gold
+                                            )
+                                        }
+                                        Text(
+                                            text = stringResource(R.string.tile_jump_title),
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontFamily = PlayfairDisplayFontFamily,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 15.5.sp
+                                            ),
+                                            color = Color.White,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
                         }
+
+                        // Quiet Editorial Ledger Bar (Programs · Audio · Saved) with hairline dividers
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .neumorphicRaised(cornerRadius = 20.dp, offset = 3.5.dp, blurRadius = 10.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .border(
+                                    width = 0.75.dp,
+                                    color = if (isDark) gold.copy(alpha = 0.22f)
+                                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f),
+                                    shape = RoundedCornerShape(20.dp)
+                                )
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            HomeJewelTile(
+                            EditorialLedgerAction(
                                 icon = Icons.Filled.CalendarMonth,
                                 title = stringResource(R.string.tile_programs_title),
-                                subtitle = stringResource(R.string.tile_programs_sub),
-                                gradientColors = listOf(Color(0xFFD99A14), Color(0xFF8C5B04)),
+                                caption = "Gatherings",
                                 onClick = {
                                     haptics.lightTap()
                                     onOpenPrograms()
@@ -528,15 +656,16 @@ fun HomeScreen(
                                     .weight(1f)
                                     .testTag("home_tile_programs")
                             )
-                            HomeJewelTile(
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(34.dp)
+                                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                            )
+                            EditorialLedgerAction(
                                 icon = Icons.Filled.Headphones,
                                 title = stringResource(R.string.tile_audio_title),
-                                subtitle = if (audioHymns.isNotEmpty()) {
-                                    "${audioHymns.size} offline tracks"
-                                } else {
-                                    stringResource(R.string.tile_audio_sub)
-                                },
-                                gradientColors = listOf(Color(0xFF1E60B8), Color(0xFF0E346E)),
+                                caption = if (audioHymns.isNotEmpty()) "${audioHymns.size} tracks" else "Offline",
                                 onClick = {
                                     haptics.lightTap()
                                     onOpenAudioHymns()
@@ -545,20 +674,16 @@ fun HomeScreen(
                                     .weight(1f)
                                     .testTag("home_tile_audio")
                             )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            HomeJewelTile(
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(34.dp)
+                                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                            )
+                            EditorialLedgerAction(
                                 icon = Icons.Filled.Favorite,
                                 title = stringResource(R.string.tile_favorites_title),
-                                subtitle = if (uiState.favoriteHymns.isNotEmpty()) {
-                                    "${uiState.favoriteHymns.size} saved"
-                                } else {
-                                    stringResource(R.string.tile_favorites_sub)
-                                },
-                                gradientColors = listOf(Color(0xFFC22E5A), Color(0xFF7A1535)),
+                                caption = if (uiState.favoriteHymns.isNotEmpty()) "${uiState.favoriteHymns.size} saved" else "Empty",
                                 onClick = {
                                     haptics.lightTap()
                                     onOpenFavorites()
@@ -566,19 +691,6 @@ fun HomeScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .testTag("home_tile_favorites")
-                            )
-                            HomeJewelTile(
-                                icon = Icons.Filled.Dialpad,
-                                title = stringResource(R.string.tile_jump_title),
-                                subtitle = stringResource(R.string.tile_jump_sub),
-                                gradientColors = listOf(Color(0xFF147E96), Color(0xFF0A4759)),
-                                onClick = {
-                                    haptics.lightTap()
-                                    onOpenJumpDialog()
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("home_tile_jump")
                             )
                         }
                     }
@@ -600,22 +712,45 @@ fun HomeScreen(
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Headphones,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.more_offline_audio).uppercase(),
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            letterSpacing = 1.0.sp,
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
+                                    val audioPreview = if (LocalInspectionMode.current) {
+                                        painterResource(id = R.drawable.img_3d_audio_headphones)
+                                    } else null
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .border(
+                                                0.9.dp,
+                                                NeuTheme.colors.goldHighlight.copy(alpha = 0.55f),
+                                                RoundedCornerShape(12.dp)
+                                            )
+                                    ) {
+                                        AsyncImage(
+                                            model = R.drawable.img_3d_audio_headphones,
+                                            contentDescription = stringResource(R.string.more_offline_audio),
+                                            placeholder = audioPreview,
+                                            error = audioPreview,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                    }
+                                    Column {
+                                        Text(
+                                            text = stringResource(R.string.more_offline_audio).uppercase(),
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                letterSpacing = 1.0.sp,
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        Text(
+                                            text = "${audioHymns.size} bundled offline tracks",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
                                 Box(
                                     modifier = Modifier
@@ -703,7 +838,7 @@ fun HomeScreen(
                     }
                 }
 
-                // Interactive Worship Sticker Emblems Showcase
+                // Sanctuary Highlights — dual editorial visual feature cards (replaces sticker strip)
                 item(key = "home_worship_stickers") {
                     Column(
                         modifier = Modifier
@@ -712,43 +847,23 @@ fun HomeScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = stringResource(R.string.home_sticker_section).uppercase(),
+                            text = "EXPLORE SANCTUARY",
                             style = MaterialTheme.typography.labelMedium.copy(
-                                letterSpacing = 1.0.sp,
+                                letterSpacing = 1.2.sp,
                                 fontWeight = FontWeight.Bold
                             ),
                             color = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.padding(horizontal = 2.dp)
                         )
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .neumorphicRaised(cornerRadius = 24.dp, offset = 5.dp, blurRadius = 12.dp)
-                                .border(
-                                    width = 0.85.dp,
-                                    color = gold.copy(alpha = if (NeuTheme.colors.isDark) 0.28f else 0.34f),
-                                    shape = RoundedCornerShape(24.dp)
-                                )
-                                .padding(horizontal = 10.dp, vertical = 14.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
-                            verticalAlignment = Alignment.Top
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            StickerShortcutBadge(
-                                drawableRes = R.drawable.img_sticker_hymnal_dove,
-                                label = stringResource(R.string.sticker_hymnal),
-                                imageScale = 1.24f,
-                                onClick = {
-                                    haptics.lightTap()
-                                    onOpenAllHymns()
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("home_sticker_hymnal")
-                            )
-                            StickerShortcutBadge(
-                                drawableRes = R.drawable.img_sticker_bible_lamp,
-                                label = stringResource(R.string.sticker_scripture),
-                                imageScale = 1.20f,
+                            SanctuaryHighlightCard(
+                                imageRes = R.drawable.img_3d_bible_downloads,
+                                tag = "LANGUAGES",
+                                title = "Global Bibles",
+                                subtitle = "Ndebele, Zulu & more",
                                 onClick = {
                                     haptics.lightTap()
                                     onOpenBible()
@@ -757,22 +872,11 @@ fun HomeScreen(
                                     .weight(1f)
                                     .testTag("home_sticker_scripture")
                             )
-                            StickerShortcutBadge(
-                                drawableRes = R.drawable.img_sticker_worship_heart,
-                                label = stringResource(R.string.sticker_favorites),
-                                imageScale = 1.28f,
-                                onClick = {
-                                    haptics.lightTap()
-                                    onOpenFavorites()
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("home_sticker_favorites")
-                            )
-                            StickerShortcutBadge(
-                                drawableRes = R.drawable.img_sticker_calendar_faith,
-                                label = stringResource(R.string.sticker_programs),
-                                imageScale = 1.26f,
+                            SanctuaryHighlightCard(
+                                imageRes = R.drawable.img_3d_ministry_community,
+                                tag = "FELLOWSHIP",
+                                title = "Church Life",
+                                subtitle = "Services & gatherings",
                                 onClick = {
                                     haptics.lightTap()
                                     onOpenPrograms()
@@ -786,98 +890,34 @@ fun HomeScreen(
                 }
             }
         }
+        }
     }
 }
 
 @Composable
-private fun StickerShortcutBadge(
-    drawableRes: Int,
-    label: String,
-    imageScale: Float,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    Column(
-        modifier = modifier
-            .neuPressScale(interactionSource, pressedScale = 0.94f)
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick
-            )
-            .padding(vertical = 4.dp, horizontal = 2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(7.dp)
-    ) {
-        WorshipSticker(
-            drawableRes = drawableRes,
-            contentDescription = label,
-            size = 64.dp,
-            imageScale = imageScale
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = 11.sp
-            ),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
-        )
-    }
-}
-
-@Composable
-private fun HomeJewelTile(
-    icon: ImageVector,
+private fun EditorialPhotoBentoCard(
+    imageRes: Int,
+    eyebrow: String,
     title: String,
     subtitle: String,
-    gradientColors: List<Color>,
+    watermark: String?,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
 ) {
-    val shape = RoundedCornerShape(22.dp)
+    val gold = NeuTheme.colors.goldHighlight
+    val shape = RoundedCornerShape(24.dp)
     val interactionSource = remember { MutableInteractionSource() }
+    val preview = if (LocalInspectionMode.current) painterResource(id = imageRes) else null
+
     Box(
         modifier = modifier
-            .height(108.dp)
-            .neuPressScale(interactionSource, pressedScale = 0.96f)
-            .neumorphicRaised(cornerRadius = 22.dp, offset = 4.dp, blurRadius = 11.dp)
+            .neuPressScale(interactionSource, pressedScale = 0.965f)
+            .neumorphicRaised(cornerRadius = 24.dp, offset = 4.5.dp, blurRadius = 12.dp)
             .clip(shape)
-            .background(Brush.linearGradient(colors = gradientColors))
-            .drawBehind {
-                // Soft upper-left glass highlight glow
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = 0.20f),
-                            Color.Transparent
-                        ),
-                        center = Offset(size.width * 0.16f, size.height * 0.12f),
-                        radius = size.width * 0.65f
-                    ),
-                    radius = size.width * 0.65f,
-                    center = Offset(size.width * 0.16f, size.height * 0.12f)
-                )
-                // Delicate lower-right translucent medallion ring
-                drawCircle(
-                    color = Color.White.copy(alpha = 0.06f),
-                    radius = size.height * 0.52f,
-                    center = Offset(size.width * 0.92f, size.height * 0.95f)
-                )
-            }
             .border(
                 width = 0.9.dp,
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = 0.34f),
-                        Color.White.copy(alpha = 0.08f)
-                    )
-                ),
+                color = gold.copy(alpha = 0.36f),
                 shape = shape
             )
             .clickable(
@@ -885,47 +925,230 @@ private fun HomeJewelTile(
                 indication = null,
                 onClick = onClick
             )
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        contentAlignment = Alignment.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(13.dp))
-                    .background(Color.White.copy(alpha = 0.16f))
-                    .border(
-                        width = 0.75.dp,
-                        color = Color.White.copy(alpha = 0.28f),
-                        shape = RoundedCornerShape(13.dp)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(22.dp)
+        AsyncImage(
+            model = imageRes,
+            contentDescription = title,
+            placeholder = preview,
+            error = preview,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.matchParentSize()
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0x28052010),
+                            Color(0x88052010),
+                            Color(0xEC03180B)
+                        )
+                    )
                 )
+        )
+        if (!watermark.isNullOrBlank()) {
+            Text(
+                text = watermark,
+                style = MaterialTheme.typography.displayLarge.copy(
+                    fontFamily = PlayfairDisplayFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 64.sp,
+                    lineHeight = 64.sp
+                ),
+                color = Color.White.copy(alpha = 0.14f),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 6.dp, end = 12.dp)
+            )
+        }
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(horizontal = 15.dp, vertical = if (compact) 12.dp else 15.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = eyebrow,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 8.5.sp,
+                    letterSpacing = 1.3.sp,
+                    fontWeight = FontWeight.ExtraBold
+                ),
+                color = gold
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = PlayfairDisplayFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = if (compact) 17.sp else 21.sp,
+                            lineHeight = if (compact) 20.sp else 24.sp
+                        ),
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                        color = Color.White.copy(alpha = 0.86f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (!compact) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(gold.copy(alpha = 0.22f))
+                            .border(0.75.dp, gold.copy(alpha = 0.6f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            tint = gold,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
             }
-            Spacer(modifier = Modifier.height(7.dp))
+        }
+    }
+}
+
+@Composable
+private fun EditorialLedgerAction(
+    icon: ImageVector,
+    title: String,
+    caption: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Column(
+        modifier = modifier
+            .heightIn(min = 66.dp)
+            .neuPressScale(interactionSource, pressedScale = 0.95f)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
+            .padding(vertical = 10.dp, horizontal = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = title,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(19.dp)
+        )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = caption,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun SanctuaryHighlightCard(
+    imageRes: Int,
+    tag: String,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val gold = NeuTheme.colors.goldHighlight
+    val shape = RoundedCornerShape(22.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val preview = if (LocalInspectionMode.current) painterResource(id = imageRes) else null
+
+    Column(
+        modifier = modifier
+            .neuPressScale(interactionSource, pressedScale = 0.965f)
+            .neumorphicRaised(cornerRadius = 22.dp, offset = 4.dp, blurRadius = 11.dp)
+            .clip(shape)
+            .border(
+                width = 0.8.dp,
+                color = gold.copy(alpha = 0.30f),
+                shape = shape
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(92.dp)
+                .clip(RoundedCornerShape(15.dp))
+        ) {
+            AsyncImage(
+                model = imageRes,
+                contentDescription = title,
+                placeholder = preview,
+                error = preview,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        Column(
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp)
+        ) {
+            Text(
+                text = tag,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 8.5.sp,
+                    letterSpacing = 1.2.sp,
+                    fontWeight = FontWeight.ExtraBold
+                ),
+                color = if (NeuTheme.colors.isDark) gold else Color(0xFF8C5B04)
+            )
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = PlayfairDisplayFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
+                    fontSize = 15.5.sp
                 ),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                color = Color.White.copy(alpha = 0.88f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

@@ -67,6 +67,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,6 +79,7 @@ import com.example.R
 import com.example.model.Hymn
 import com.example.ui.navigation.lightTap
 import com.example.ui.navigation.shortcutPress
+import com.example.ui.theme.LoraFontFamily
 import com.example.ui.theme.NeuTheme
 import com.example.ui.theme.PlayfairDisplayFontFamily
 import com.example.ui.theme.neuPressScale
@@ -356,53 +358,63 @@ fun HymnListRowCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Soft mint rounded number pill (001, 002, 003) with crisp border accent
-                Box(
-                    modifier = Modifier
-                        .width(56.dp)
-                        .height(40.dp)
-                        .clip(RoundedCornerShape(13.dp))
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    NeuTheme.colors.numberBadgeBg,
-                                    NeuTheme.colors.numberBadgeBg.copy(alpha = 0.78f)
-                                )
-                            )
-                        )
-                        .border(
-                            width = 0.8.dp,
-                            color = if (isFavorite) {
-                                NeuTheme.colors.goldHighlight.copy(alpha = 0.55f)
-                            } else {
-                                NeuTheme.colors.brandStart.copy(alpha = 0.16f)
-                            },
-                            shape = RoundedCornerShape(13.dp)
-                        ),
-                    contentAlignment = Alignment.Center
+                // Editorial hymnal folio number with delicate emerald-to-gold hairline rule
+                Column(
+                    modifier = Modifier.width(50.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
                         text = "%03d".format(hymn.pageNumber),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 0.5.sp,
-                            fontSize = 15.sp
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = PlayfairDisplayFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            letterSpacing = 0.2.sp
                         ),
-                        color = if (NeuTheme.colors.isDark) {
+                        color = if (isFavorite) {
                             NeuTheme.colors.goldHighlight
+                        } else if (NeuTheme.colors.isDark) {
+                            NeuTheme.colors.goldHighlight.copy(alpha = 0.90f)
                         } else {
                             NeuTheme.colors.brandEnd
                         }
                     )
+                    Text(
+                        text = "PAGE",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.1.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                    )
                 }
 
-                Spacer(modifier = Modifier.width(13.dp))
+                Spacer(modifier = Modifier.width(10.dp))
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(42.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    if (isFavorite) NeuTheme.colors.goldHighlight.copy(alpha = 0.65f)
+                                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                )
+                Spacer(modifier = Modifier.width(12.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = hymn.title,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontSize = 17.sp,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = PlayfairDisplayFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.5.sp,
                             lineHeight = 22.sp
                         ),
                         color = MaterialTheme.colorScheme.onSurface,
@@ -412,68 +424,64 @@ fun HymnListRowCard(
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = hymn.previewLine,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = 13.sp
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = LoraFontFamily,
+                            fontStyle = FontStyle.Italic,
+                            fontSize = 12.5.sp
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(5.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
-                        ) {
-                            Text(
-                                text = hymn.category.uppercase(),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.6.sp,
-                                    fontSize = 10.sp
-                                ),
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                            )
-                        }
-                        if (hymn.hasAudio) {
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = NeuTheme.colors.limeAccent.copy(alpha = if (NeuTheme.colors.isDark) 0.22f else 0.20f)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.MusicNote,
-                                        contentDescription = stringResource(R.string.audio_badge),
-                                        tint = if (NeuTheme.colors.isDark) NeuTheme.colors.limeAccent else NeuTheme.colors.brandStart,
-                                        modifier = Modifier.size(11.dp)
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.audio_badge).uppercase(),
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            letterSpacing = 0.5.sp,
-                                            fontSize = 10.sp
-                                        ),
-                                        color = if (NeuTheme.colors.isDark) NeuTheme.colors.limeAccent else NeuTheme.colors.brandStart
-                                    )
-                                }
-                            }
-                        }
+                        Text(
+                            text = hymn.category.uppercase(),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.9.sp,
+                                fontSize = 9.5.sp
+                            ),
+                            color = MaterialTheme.colorScheme.secondary,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = "·",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                        )
                         Text(
                             text = hymn.verseCountLabel,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.secondary,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                        if (hymn.hasAudio) {
+                            Text(
+                                text = "·",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                            )
+                            Icon(
+                                imageVector = Icons.Filled.MusicNote,
+                                contentDescription = stringResource(R.string.audio_badge),
+                                tint = if (NeuTheme.colors.isDark) NeuTheme.colors.goldHighlight else MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(12.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.audio_badge).uppercase(),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 0.6.sp,
+                                    fontSize = 9.sp
+                                ),
+                                color = if (NeuTheme.colors.isDark) NeuTheme.colors.goldHighlight else MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                 }
 

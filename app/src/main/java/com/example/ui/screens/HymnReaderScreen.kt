@@ -244,7 +244,7 @@ fun HymnReaderScreen(
                                 Brush.horizontalGradient(
                                     colors = listOf(
                                         NeuTheme.colors.brandStart,
-                                        NeuTheme.colors.limeAccent
+                                        NeuTheme.colors.goldHighlight
                                     )
                                 )
                             )
@@ -657,15 +657,13 @@ private fun HymnWorshipSheetPage(
 ) {
     val haptics = LocalHapticFeedback.current
     val scrollState = rememberScrollState()
-    val lime = NeuTheme.colors.limeAccent
-    val limeInk = NeuTheme.colors.limeInk
     val gold = NeuTheme.colors.goldHighlight
     val favBg by animateColorAsState(
-        targetValue = if (isFavorite) lime else Color.White.copy(alpha = 0.16f),
+        targetValue = if (isFavorite) gold else Color.White.copy(alpha = 0.14f),
         label = "worship_fav_bg"
     )
     val favTint by animateColorAsState(
-        targetValue = if (isFavorite) limeInk else Color.White,
+        targetValue = if (isFavorite) Color(0xFF0A2814) else Color.White,
         label = "worship_fav_tint"
     )
 
@@ -703,6 +701,19 @@ private fun HymnWorshipSheetPage(
                     )
                 }
         ) {
+            Text(
+                text = "%03d".format(hymn.pageNumber),
+                style = MaterialTheme.typography.displayLarge.copy(
+                    fontFamily = PlayfairDisplayFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 112.sp,
+                    lineHeight = 112.sp
+                ),
+                color = gold.copy(alpha = 0.08f),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 12.dp, bottom = 6.dp)
+            )
 
             Column(
                 modifier = Modifier
@@ -761,7 +772,7 @@ private fun HymnWorshipSheetPage(
                             .background(favBg)
                             .border(
                                 width = 1.dp,
-                                color = if (isFavorite) lime else Color.White.copy(alpha = 0.35f),
+                                color = if (isFavorite) gold else Color.White.copy(alpha = 0.35f),
                                 shape = CircleShape
                             )
                             .clickable {

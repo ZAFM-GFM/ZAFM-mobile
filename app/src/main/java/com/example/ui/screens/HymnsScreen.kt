@@ -38,8 +38,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Dialpad
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.FilterList
@@ -60,15 +62,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.example.R
 import com.example.model.HymnBookContent
 import com.example.model.SortMode
@@ -76,14 +83,15 @@ import com.example.ui.HymnUiState
 import com.example.ui.components.EditorialIconButton
 import com.example.ui.components.EditorialSubScreenHeader
 import com.example.ui.components.HymnListRowCard
-import com.example.ui.components.WorshipSticker
 import com.example.ui.navigation.BottomSearchDock
 import com.example.ui.navigation.lightTap
 import com.example.ui.navigation.rememberReduceMotion
+import com.example.ui.theme.LoraFontFamily
 import com.example.ui.theme.NeuTheme
 import com.example.ui.theme.PlayfairDisplayFontFamily
 import com.example.ui.theme.neuPressScale
 import com.example.ui.theme.neumorphicRaised
+import java.util.Calendar
 
 @Composable
 fun HymnsScreen(
@@ -205,62 +213,37 @@ fun HymnsScreen(
                     )
                 },
                 belowBar = {
-                    // Soft sculpted neumorphic category chips on the editorial canvas
+                    // Minimal typographic category tabs with animated antique-gold underline rule
+                    val gold = NeuTheme.colors.goldHighlight
                     LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 2.dp)
                     ) {
                         items(HymnBookContent.categories, key = { it }) { category ->
                             val selected = uiState.selectedCategory == category
                             val chipInteraction = remember { MutableInteractionSource() }
-                            val chipBg by animateColorAsState(
-                                targetValue = if (selected) MaterialTheme.colorScheme.primary else NeuTheme.colors.surface,
-                                animationSpec = tween(if (reduceMotion) 0 else 180),
-                                label = "hymn_chip_bg_$category"
+                            val underlineWidth by animateDpAsState(
+                                targetValue = if (selected) 24.dp else 0.dp,
+                                animationSpec = spring(
+                                    dampingRatio = 0.78f,
+                                    stiffness = Spring.StiffnessMediumLow
+                                ),
+                                label = "hymn_tab_underline_$category"
                             )
-                            val chipFg by animateColorAsState(
+                            val labelColor by animateColorAsState(
                                 targetValue = if (selected) {
-                                    MaterialTheme.colorScheme.onPrimary
+                                    MaterialTheme.colorScheme.primary
                                 } else {
-                                    MaterialTheme.colorScheme.onSurface
+                                    MaterialTheme.colorScheme.onSurfaceVariant
                                 },
                                 animationSpec = tween(if (reduceMotion) 0 else 180),
-                                label = "hymn_chip_fg_$category"
+                                label = "hymn_tab_fg_$category"
                             )
-                            Box(
+                            Column(
                                 modifier = Modifier
                                     .height(48.dp)
-                                    .padding(vertical = 5.dp)
                                     .neuPressScale(chipInteraction, pressedScale = 0.94f)
-                                    .neumorphicRaised(
-                                        cornerRadius = 999.dp,
-                                        offset = if (selected) 2.5.dp else 2.dp,
-                                        blurRadius = if (selected) 6.dp else 5.dp,
-                                        surfaceColor = chipBg
-                                    )
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .background(
-                                        if (selected) {
-                                            Brush.verticalGradient(
-                                                colors = listOf(
-                                                    Color(0xFF168A39),
-                                                    NeuTheme.colors.brandStart,
-                                                    NeuTheme.colors.brandEnd
-                                                )
-                                            )
-                                        } else {
-                                            Brush.verticalGradient(listOf(chipBg, chipBg))
-                                        }
-                                    )
-                                    .border(
-                                        width = if (selected) 0.8.dp else 0.6.dp,
-                                        color = if (selected) {
-                                            NeuTheme.colors.goldHighlight.copy(alpha = 0.50f)
-                                        } else {
-                                            Color.Transparent
-                                        },
-                                        shape = RoundedCornerShape(999.dp)
-                                    )
+                                    .clip(RoundedCornerShape(12.dp))
                                     .clickable(
                                         interactionSource = chipInteraction,
                                         indication = null
@@ -268,9 +251,10 @@ fun HymnsScreen(
                                         haptics.lightTap()
                                         onCategorySelected(category)
                                     }
-                                    .padding(horizontal = 16.dp)
+                                    .padding(horizontal = 12.dp)
                                     .testTag("category_chip_${category.lowercase()}"),
-                                contentAlignment = Alignment.Center
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -281,22 +265,31 @@ fun HymnsScreen(
                                             imageVector = Icons.Filled.MusicNote,
                                             contentDescription = null,
                                             tint = if (selected) {
-                                                MaterialTheme.colorScheme.onPrimary
+                                                if (isDark) gold else MaterialTheme.colorScheme.primary
                                             } else {
-                                                MaterialTheme.colorScheme.primary
+                                                MaterialTheme.colorScheme.onSurfaceVariant
                                             },
-                                            modifier = Modifier.size(14.dp)
+                                            modifier = Modifier.size(13.dp)
                                         )
                                     }
                                     Text(
                                         text = category,
                                         style = MaterialTheme.typography.labelLarge.copy(
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                                            fontSize = 13.sp
+                                            fontFamily = if (selected) PlayfairDisplayFontFamily else MaterialTheme.typography.labelLarge.fontFamily,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            fontSize = if (selected) 15.sp else 13.5.sp
                                         ),
-                                        color = chipFg
+                                        color = labelColor
                                     )
                                 }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .width(underlineWidth)
+                                        .height(2.dp)
+                                        .clip(CircleShape)
+                                        .background(if (isDark) gold else MaterialTheme.colorScheme.secondary)
+                                )
                             }
                         }
                     }
@@ -364,34 +357,251 @@ fun HymnsScreen(
                         }
                     }
 
-                    // Compact count & Sort toggle row
+                    // Featured Hymn of the Day banner (editorial photography + serif typography)
+                    if (!hasActiveFilter && uiState.loadError == null && uiState.allHymns.isNotEmpty()) {
+                        item(key = "hymn_of_the_day") {
+                            val featuredHymn = remember(uiState.allHymns) {
+                                val day = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+                                uiState.allHymns[day % uiState.allHymns.size]
+                            }
+                            val gold = NeuTheme.colors.goldHighlight
+                            val bannerInteraction = remember { MutableInteractionSource() }
+                            val handsPreview = if (LocalInspectionMode.current) {
+                                painterResource(id = R.drawable.img_worship_hands)
+                            } else null
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp)
+                                    .height(126.dp)
+                                    .neuPressScale(bannerInteraction, pressedScale = 0.985f)
+                                    .neumorphicRaised(cornerRadius = 24.dp, offset = 4.5.dp, blurRadius = 12.dp)
+                                    .clip(RoundedCornerShape(24.dp))
+                                    .border(0.85.dp, gold.copy(alpha = 0.42f), RoundedCornerShape(24.dp))
+                                    .clickable(
+                                        interactionSource = bannerInteraction,
+                                        indication = null
+                                    ) {
+                                        haptics.lightTap()
+                                        onHymnClick(featuredHymn.id)
+                                    }
+                                    .testTag("hymn_of_the_day_banner")
+                            ) {
+                                AsyncImage(
+                                    model = R.drawable.img_worship_hands,
+                                    contentDescription = featuredHymn.title,
+                                    placeholder = handsPreview,
+                                    error = handsPreview,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.matchParentSize()
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .matchParentSize()
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                colors = listOf(
+                                                    Color(0xEB041B0D),
+                                                    Color(0xBA062B14),
+                                                    Color(0x45062B14)
+                                                )
+                                            )
+                                        )
+                                )
+                                Text(
+                                    text = "%03d".format(featuredHymn.pageNumber),
+                                    style = MaterialTheme.typography.displayMedium.copy(
+                                        fontFamily = PlayfairDisplayFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 56.sp
+                                    ),
+                                    color = Color.White.copy(alpha = 0.12f),
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(end = 14.dp, top = 4.dp)
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .width(14.dp)
+                                                    .height(1.5.dp)
+                                                    .background(gold)
+                                            )
+                                            Text(
+                                                text = "HYMN OF THE DAY · NO. %03d".format(featuredHymn.pageNumber),
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontSize = 9.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    letterSpacing = 1.2.sp
+                                                ),
+                                                color = gold
+                                            )
+                                        }
+                                        Text(
+                                            text = featuredHymn.title,
+                                            style = MaterialTheme.typography.titleLarge.copy(
+                                                fontFamily = PlayfairDisplayFontFamily,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 19.sp
+                                            ),
+                                            color = Color.White,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = featuredHymn.previewLine,
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontFamily = LoraFontFamily,
+                                                fontStyle = FontStyle.Italic
+                                            ),
+                                            color = Color.White.copy(alpha = 0.84f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(gold.copy(alpha = 0.22f))
+                                            .border(0.8.dp, gold.copy(alpha = 0.65f), CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                            contentDescription = "Open hymn",
+                                            tint = gold,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (audioTrackCount > 0) {
+                            item(key = "hymns_audio_strip") {
+                                val gold = NeuTheme.colors.goldHighlight
+                                val audioInteraction = remember { MutableInteractionSource() }
+                                val headphonesPreview = if (LocalInspectionMode.current) {
+                                    painterResource(id = R.drawable.img_3d_audio_headphones)
+                                } else null
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp)
+                                        .neuPressScale(audioInteraction, pressedScale = 0.985f)
+                                        .neumorphicRaised(cornerRadius = 18.dp, offset = 3.dp, blurRadius = 9.dp)
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .border(0.75.dp, gold.copy(alpha = 0.30f), RoundedCornerShape(18.dp))
+                                        .clickable(
+                                            interactionSource = audioInteraction,
+                                            indication = null
+                                        ) {
+                                            haptics.lightTap()
+                                            onCategorySelected("Audio")
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                                        .testTag("hymns_audio_banner"),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(42.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .border(0.8.dp, gold.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                                    ) {
+                                        AsyncImage(
+                                            model = R.drawable.img_3d_audio_headphones,
+                                            contentDescription = stringResource(R.string.more_offline_audio),
+                                            placeholder = headphonesPreview,
+                                            error = headphonesPreview,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                    }
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "SING ALONG OFFLINE",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = 8.5.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                letterSpacing = 1.1.sp
+                                            ),
+                                            color = if (isDark) gold else Color(0xFF8C5B04)
+                                        )
+                                        Text(
+                                            text = "$audioTrackCount bundled worship recordings",
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontFamily = PlayfairDisplayFontFamily,
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1
+                                        )
+                                    }
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Editorial ledger index count & Sort toggle row
                     item(key = "count_header") {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 18.dp, vertical = 2.dp),
+                                .padding(horizontal = 20.dp, vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text(
-                                text = stringResource(R.string.hymn_count_format, uiState.displayedHymns.size),
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontWeight = FontWeight.Bold
+                                text = "INDEX · ${stringResource(R.string.hymn_count_format, uiState.displayedHymns.size).uppercase()}",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.2.sp,
+                                    fontSize = 10.sp
                                 ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(1.dp)
+                                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
                             )
                             val sortInteraction = remember { MutableInteractionSource() }
                             Box(
                                 modifier = Modifier
                                     .height(48.dp)
-                                    .padding(vertical = 5.dp)
+                                    .padding(vertical = 7.dp)
                                     .neuPressScale(sortInteraction, pressedScale = 0.94f)
                                     .neumorphicRaised(
-                                        cornerRadius = 14.dp,
+                                        cornerRadius = 12.dp,
                                         offset = 2.5.dp,
                                         blurRadius = 6.dp
                                     )
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .clickable(
                                         interactionSource = sortInteraction,
                                         indication = null
@@ -399,23 +609,23 @@ fun HymnsScreen(
                                         haptics.lightTap()
                                         onToggleSortMode()
                                     }
-                                    .padding(horizontal = 12.dp)
+                                    .padding(horizontal = 11.dp)
                                     .testTag("sort_toggle_button"),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.SortByAlpha,
                                         contentDescription = "Toggle sort mode",
-                                        modifier = Modifier.size(16.dp),
+                                        modifier = Modifier.size(15.dp),
                                         tint = MaterialTheme.colorScheme.primary
                                     )
                                     Text(
                                         text = sortLabel,
-                                        style = MaterialTheme.typography.labelMedium.copy(
+                                        style = MaterialTheme.typography.labelSmall.copy(
                                             fontWeight = FontWeight.Bold
                                         ),
                                         color = MaterialTheme.colorScheme.primary
@@ -436,13 +646,24 @@ fun HymnsScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    WorshipSticker(
-                                        drawableRes = R.drawable.img_sticker_hymnal_dove,
-                                        contentDescription = stringResource(R.string.search_empty_title),
-                                        size = 128.dp,
-                                        imageScale = 1.24f,
-                                        animateFloatMotion = true
-                                    )
+                                    val sunrisePreview = if (LocalInspectionMode.current) {
+                                        painterResource(id = R.drawable.img_worship_sunrise)
+                                    } else null
+                                    Box(
+                                        modifier = Modifier
+                                            .size(104.dp)
+                                            .clip(RoundedCornerShape(24.dp))
+                                            .border(1.dp, NeuTheme.colors.goldHighlight.copy(alpha = 0.5f), RoundedCornerShape(24.dp))
+                                    ) {
+                                        AsyncImage(
+                                            model = R.drawable.img_worship_sunrise,
+                                            contentDescription = stringResource(R.string.search_empty_title),
+                                            placeholder = sunrisePreview,
+                                            error = sunrisePreview,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                    }
                                     Spacer(modifier = Modifier.height(18.dp))
                                     Text(
                                         text = stringResource(R.string.search_empty_title),

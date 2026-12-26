@@ -997,6 +997,7 @@ private fun NumberGridPicker(
 @Composable
 internal fun BibleVerseActionSheet(
     translation: BibleTranslation,
+    availableTranslations: List<BibleTranslation> = BibleTranslation.BUNDLED,
     book: BibleBook,
     verse: BibleVerse,
     isBookmarked: Boolean,
@@ -1009,7 +1010,8 @@ internal fun BibleVerseActionSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val haptics = LocalHapticFeedback.current
-    val otherTranslation = if (translation == BibleTranslation.ENGLISH) BibleTranslation.SHONA else BibleTranslation.ENGLISH
+    val otherTranslation = availableTranslations.firstOrNull { it.code != translation.code }
+        ?: if (translation.code == BibleTranslation.ENGLISH.code) BibleTranslation.SHONA else BibleTranslation.ENGLISH
     val gold = NeuTheme.colors.goldHighlight
 
     ModalBottomSheet(

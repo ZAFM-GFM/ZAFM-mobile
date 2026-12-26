@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,8 +63,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -71,6 +75,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.UserPreferences
 import com.example.model.Hymn
@@ -129,28 +134,29 @@ fun SettingsScreen(
             .fillMaxSize()
             .background(NeuTheme.colors.surface)
     ) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .widthIn(max = 720.dp)
-                .align(Alignment.TopCenter),
-            contentPadding = PaddingValues(
-                top = 0.dp,
-                bottom = if (floatingBarBottomSpace) 118.dp else 36.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // Clean sanctuary editorial header
-            item(key = "settings_header") {
-                EditorialSubScreenHeader(
-                    eyebrow = stringResource(R.string.church_name),
-                    title = stringResource(R.string.nav_settings),
-                    subtitle = stringResource(R.string.church_motto),
-                    onBack = onBackToHome,
-                    backTestTag = "more_back_home_button"
-                )
-            }
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Fixed sanctuary editorial header — stays pinned while scrolling
+            EditorialSubScreenHeader(
+                eyebrow = stringResource(R.string.church_name),
+                title = stringResource(R.string.nav_settings),
+                subtitle = stringResource(R.string.church_motto),
+                onBack = onBackToHome,
+                backTestTag = "more_back_home_button"
+            )
+
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .widthIn(max = 720.dp)
+                    .align(Alignment.CenterHorizontally),
+                contentPadding = PaddingValues(
+                    top = 14.dp,
+                    bottom = if (floatingBarBottomSpace) 118.dp else 36.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
 
             // Refined Ministry Identity Card sitting calmly on the canvas
             item(key = "settings_profile_card") {
@@ -262,22 +268,27 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(bottom = 8.dp)
                         ) {
+                            val headphonesPreview = if (LocalInspectionMode.current) {
+                                painterResource(id = R.drawable.img_3d_audio_headphones)
+                            } else null
                             Box(
                                 modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(RoundedCornerShape(11.dp))
-                                    .background(
-                                        Brush.linearGradient(
-                                            colors = listOf(Color(0xFF147E96), Color(0xFF0A4759))
-                                        )
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .border(
+                                        0.9.dp,
+                                        NeuTheme.colors.goldHighlight.copy(alpha = 0.55f),
+                                        RoundedCornerShape(12.dp)
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Headphones,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(20.dp)
+                                AsyncImage(
+                                    model = R.drawable.img_3d_audio_headphones,
+                                    contentDescription = stringResource(R.string.more_offline_audio),
+                                    placeholder = headphonesPreview,
+                                    error = headphonesPreview,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
                                 )
                             }
                             Spacer(modifier = Modifier.width(12.dp))
@@ -502,6 +513,7 @@ fun SettingsScreen(
                         .padding(horizontal = 18.dp, vertical = 4.dp)
                 )
             }
+        }
         }
 
         SnackbarHost(
