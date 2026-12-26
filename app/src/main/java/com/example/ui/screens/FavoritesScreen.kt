@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,9 +49,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -58,18 +63,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.example.R
 import com.example.ui.HymnUiState
-import com.example.ui.components.EditorialBadgePill
-import com.example.ui.components.EditorialSubScreenHeader
 import com.example.ui.components.HymnListRowCard
-import com.example.ui.components.WorshipSticker
 import com.example.ui.navigation.lightTap
 import com.example.ui.theme.LoraFontFamily
 import com.example.ui.theme.NeuTheme
 import com.example.ui.theme.PlayfairDisplayFontFamily
 import com.example.ui.theme.neumorphicInset
-import com.example.ui.theme.neumorphicRaised
 import kotlinx.coroutines.launch
 
 private const val FAVORITES_SEARCH_THRESHOLD = 8
@@ -90,6 +92,7 @@ fun FavoritesScreen(
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
     val haptics = LocalHapticFeedback.current
+    val gold = NeuTheme.colors.goldHighlight
     val undoLabel = stringResource(R.string.undo)
 
     BackHandler(onBack = onBackToHome)
@@ -104,24 +107,80 @@ fun FavoritesScreen(
             .background(NeuTheme.colors.surface)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Clean sanctuary editorial header
-            EditorialSubScreenHeader(
-                eyebrow = stringResource(R.string.app_name),
-                title = stringResource(R.string.favorites_title),
-                subtitle = stringResource(R.string.favorites_subtitle),
-                onBack = onBackToHome,
-                backTestTag = "favorites_back_home_button",
-                trailing = if (uiState.favoriteHymns.isNotEmpty()) {
-                    {
-                        EditorialBadgePill(
-                            text = stringResource(R.string.hymn_count_format, uiState.favoriteHymns.size),
-                            modifier = Modifier.padding(end = 10.dp)
+            // Pinned editorial masthead matching Home, Hymns & Bible
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(NeuTheme.colors.surface)
+                    .windowInsetsPadding(WindowInsets.statusBars)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 720.dp)
+                        .align(Alignment.CenterHorizontally)
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    IconButton(
+                        onClick = {
+                            haptics.lightTap()
+                            onBackToHome()
+                        },
+                        modifier = Modifier.testTag("favorites_back_home_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.navigate_back),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(22.dp)
                         )
                     }
-                } else {
-                    null
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "YOUR SANCTUARY",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                letterSpacing = 1.6.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp
+                            ),
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                        Text(
+                            text = stringResource(R.string.favorites_title),
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontFamily = PlayfairDisplayFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                lineHeight = 26.sp
+                            ),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    if (uiState.favoriteHymns.isNotEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .padding(end = 12.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+                                .border(0.75.dp, gold.copy(alpha = 0.42f), RoundedCornerShape(10.dp))
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.hymn_count_format, uiState.favoriteHymns.size),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
                 }
-            )
+                HorizontalDivider(
+                    thickness = 0.75.dp,
+                    color = gold.copy(alpha = 0.35f)
+                )
+            }
 
             LazyColumn(
                 state = listState,
@@ -134,16 +193,17 @@ fun FavoritesScreen(
                     top = 14.dp,
                     bottom = if (floatingBarBottomSpace) 118.dp else 36.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (showSearchBar) {
                     item(key = "fav_search_bar") {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
+                                .padding(horizontal = 18.dp)
+                                .padding(bottom = 4.dp)
                                 .height(48.dp)
-                                .neumorphicInset(cornerRadius = 16.dp)
+                                .neumorphicInset(cornerRadius = 14.dp)
                                 .padding(start = 14.dp, end = 4.dp),
                             contentAlignment = Alignment.CenterStart
                         ) {
@@ -154,7 +214,7 @@ fun FavoritesScreen(
                                 Icon(
                                     imageVector = Icons.Filled.Search,
                                     contentDescription = stringResource(R.string.favorites_search_hint),
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = MaterialTheme.colorScheme.secondary,
                                     modifier = Modifier.size(19.dp)
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
@@ -203,126 +263,174 @@ fun FavoritesScreen(
 
                 if (uiState.favoriteHymns.isEmpty()) {
                     item(key = "fav_empty") {
-                        Box(
+                        val preview = if (LocalInspectionMode.current) {
+                            painterResource(R.drawable.img_3d_saved_bookmarks)
+                        } else null
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = 16.dp, end = 16.dp, top = 12.dp)
-                                .neumorphicRaised(cornerRadius = 26.dp, offset = 6.dp, blurRadius = 14.dp)
-                                .padding(vertical = 48.dp, horizontal = 24.dp),
-                            contentAlignment = Alignment.Center
+                                .padding(horizontal = 18.dp, vertical = 14.dp)
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.34f))
+                                .border(0.75.dp, gold.copy(alpha = 0.32f), RoundedCornerShape(24.dp))
+                                .padding(vertical = 40.dp, horizontal = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                WorshipSticker(
-                                    drawableRes = R.drawable.img_sticker_worship_heart,
+                            Box(
+                                modifier = Modifier
+                                    .size(116.dp)
+                                    .clip(RoundedCornerShape(24.dp))
+                                    .border(1.dp, gold.copy(alpha = 0.50f), RoundedCornerShape(24.dp))
+                            ) {
+                                AsyncImage(
+                                    model = R.drawable.img_3d_saved_bookmarks,
                                     contentDescription = stringResource(R.string.favorites_empty_title),
-                                    size = 128.dp,
-                                    imageScale = 1.28f,
-                                    animateFloatMotion = true
+                                    placeholder = preview,
+                                    error = preview,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
                                 )
-                                Spacer(modifier = Modifier.height(20.dp))
-                                Text(
-                                    text = stringResource(R.string.favorites_empty_title),
-                                    style = MaterialTheme.typography.headlineSmall.copy(
-                                        fontFamily = PlayfairDisplayFontFamily,
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    textAlign = TextAlign.Center
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = stringResource(R.string.favorites_empty_body),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center
-                                )
-                                Spacer(modifier = Modifier.height(24.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .height(48.dp)
-                                        .neumorphicRaised(
-                                            cornerRadius = 15.dp,
-                                            offset = 4.dp,
-                                            blurRadius = 9.dp
-                                        )
-                                        .clip(RoundedCornerShape(15.dp))
-                                        .background(
-                                            Brush.linearGradient(
-                                                colors = listOf(
-                                                    NeuTheme.colors.brandStart,
-                                                    NeuTheme.colors.brandEnd
-                                                )
+                            }
+                            Spacer(modifier = Modifier.height(22.dp))
+                            Text(
+                                text = stringResource(R.string.favorites_empty_title),
+                                style = MaterialTheme.typography.headlineSmall.copy(
+                                    fontFamily = PlayfairDisplayFontFamily,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = stringResource(R.string.favorites_empty_body),
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = LoraFontFamily,
+                                    fontStyle = FontStyle.Italic
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(24.dp))
+                            Box(
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(
+                                        Brush.linearGradient(
+                                            colors = listOf(
+                                                NeuTheme.colors.brandStart,
+                                                NeuTheme.colors.brandEnd
                                             )
                                         )
-                                        .testTag("browse_hymns_cta")
-                                        .clickable {
-                                            haptics.lightTap()
-                                            onBrowseHymns()
-                                        }
-                                        .padding(horizontal = 24.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.browse_hymns),
-                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                        color = Color.White
                                     )
-                                }
+                                    .border(0.75.dp, gold.copy(alpha = 0.48f), RoundedCornerShape(14.dp))
+                                    .testTag("browse_hymns_cta")
+                                    .clickable {
+                                        haptics.lightTap()
+                                        onBrowseHymns()
+                                    }
+                                    .padding(horizontal = 24.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.browse_hymns),
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = Color.White
+                                )
                             }
                         }
                     }
                 } else if (displayedFavorites.isEmpty()) {
                     item(key = "fav_search_empty") {
-                        Box(
+                        val preview = if (LocalInspectionMode.current) {
+                            painterResource(R.drawable.img_worship_sunrise)
+                        } else null
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = 16.dp, end = 16.dp, top = 12.dp)
-                                .neumorphicRaised(cornerRadius = 22.dp)
+                                .padding(horizontal = 18.dp, vertical = 14.dp)
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.34f))
+                                .border(0.75.dp, gold.copy(alpha = 0.30f), RoundedCornerShape(22.dp))
                                 .padding(vertical = 32.dp, horizontal = 20.dp),
-                            contentAlignment = Alignment.Center
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                WorshipSticker(
-                                    drawableRes = R.drawable.img_sticker_worship_heart,
+                            Box(
+                                modifier = Modifier
+                                    .size(92.dp)
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .border(0.9.dp, gold.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
+                            ) {
+                                AsyncImage(
+                                    model = R.drawable.img_worship_sunrise,
                                     contentDescription = stringResource(R.string.search_empty_title),
-                                    size = 86.dp,
-                                    imageScale = 1.28f
+                                    placeholder = preview,
+                                    error = preview,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
                                 )
-                                Spacer(modifier = Modifier.height(14.dp))
+                            }
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(
+                                text = stringResource(R.string.search_empty_title),
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontFamily = PlayfairDisplayFontFamily,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Box(
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                                    .border(0.75.dp, gold.copy(alpha = 0.42f), RoundedCornerShape(14.dp))
+                                    .testTag("favorites_empty_clear_button")
+                                    .clickable {
+                                        haptics.lightTap()
+                                        onSearchQueryChange("")
+                                    }
+                                    .padding(horizontal = 22.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
                                 Text(
-                                    text = stringResource(R.string.search_empty_title),
-                                    style = MaterialTheme.typography.titleLarge.copy(
-                                        fontFamily = PlayfairDisplayFontFamily,
+                                    text = stringResource(R.string.clear_search),
+                                    style = MaterialTheme.typography.labelLarge.copy(
                                         fontWeight = FontWeight.Bold
                                     ),
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.primary
                                 )
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .height(48.dp)
-                                        .neumorphicRaised(cornerRadius = 14.dp, offset = 3.dp, blurRadius = 7.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .testTag("favorites_empty_clear_button")
-                                        .clickable {
-                                            haptics.lightTap()
-                                            onSearchQueryChange("")
-                                        }
-                                        .padding(horizontal = 20.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.clear_search),
-                                        style = MaterialTheme.typography.labelLarge.copy(
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
                             }
                         }
                     }
                 } else {
+                    item(key = "favorites_index_header") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 18.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = "SAVED HYMNS · ${displayedFavorites.size}",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    letterSpacing = 1.4.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 10.sp
+                                ),
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(0.7.dp)
+                                    .background(gold.copy(alpha = 0.40f))
+                            )
+                        }
+                    }
                     items(
                         items = displayedFavorites,
                         key = { it.id }
@@ -346,7 +454,7 @@ fun FavoritesScreen(
                                     }
                                 }
                             },
-                            modifier = Modifier.padding(horizontal = 16.dp)
+                            modifier = Modifier.padding(horizontal = 18.dp)
                         )
                     }
                 }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -32,10 +33,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -61,16 +62,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
-import com.example.ui.components.EditorialBadgePill
-import com.example.ui.components.EditorialSegmentedTabs
-import com.example.ui.components.EditorialSubScreenHeader
-import com.example.ui.components.WorshipSticker
 import com.example.ui.navigation.lightTap
 import com.example.ui.theme.LoraFontFamily
 import com.example.ui.theme.NeuTheme
 import com.example.ui.theme.PlayfairDisplayFontFamily
 import com.example.ui.theme.neuPressScale
-import com.example.ui.theme.neumorphicRaised
 import java.util.Calendar
 import java.util.Locale
 
@@ -99,7 +95,6 @@ fun ProgramsScreen(
 ) {
     val haptics = LocalHapticFeedback.current
     val gold = NeuTheme.colors.goldHighlight
-    val isDark = NeuTheme.colors.isDark
 
     var selectedBucket by remember { mutableStateOf(ProgramBucket.UPCOMING) }
     var selectedCategory by remember { mutableStateOf("All") }
@@ -132,33 +127,130 @@ fun ProgramsScreen(
             .background(NeuTheme.colors.surface)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Fixed sanctuary editorial header — stays pinned while scrolling
-            EditorialSubScreenHeader(
-                eyebrow = stringResource(R.string.programs_subtitle),
-                title = stringResource(R.string.programs_title),
-                onBack = onBackToHome,
-                backTestTag = "programs_back_home_button",
-                trailing = {
-                    EditorialBadgePill(
-                        text = stringResource(R.string.programs_offline_badge),
-                        goldTone = true,
-                        modifier = Modifier.padding(end = 10.dp)
-                    )
-                },
-                belowBar = {
-                    EditorialSegmentedTabs(
-                        items = ProgramBucket.entries,
-                        selectedItem = selectedBucket,
-                        labelFor = { it.label },
-                        testTagFor = { "programs_tab_${it.name.lowercase()}" },
-                        onSelect = { bucket ->
+            // Pinned editorial masthead + underline tabs
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(NeuTheme.colors.surface)
+                    .windowInsetsPadding(WindowInsets.statusBars)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 720.dp)
+                        .align(Alignment.CenterHorizontally)
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    IconButton(
+                        onClick = {
                             haptics.lightTap()
-                            selectedBucket = bucket
+                            onBackToHome()
                         },
-                        modifier = Modifier.padding(horizontal = 18.dp)
-                    )
+                        modifier = Modifier.testTag("programs_back_home_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.navigate_back),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.programs_subtitle).uppercase(Locale.ROOT),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                letterSpacing = 1.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp
+                            ),
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                        Text(
+                            text = stringResource(R.string.programs_title),
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontFamily = PlayfairDisplayFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                lineHeight = 26.sp
+                            ),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .padding(end = 12.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(gold.copy(alpha = if (NeuTheme.colors.isDark) 0.14f else 0.16f))
+                            .border(0.75.dp, gold.copy(alpha = 0.50f), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.programs_offline_badge),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp
+                            ),
+                            color = if (NeuTheme.colors.isDark) gold else Color(0xFF7D5804)
+                        )
+                    }
                 }
-            )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 720.dp)
+                        .align(Alignment.CenterHorizontally)
+                        .padding(horizontal = 18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ProgramBucket.entries.forEach { bucket ->
+                        val selected = selectedBucket == bucket
+                        val labelColor by animateColorAsState(
+                            targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            label = "prog_tab_color"
+                        )
+                        val indicatorColor by animateColorAsState(
+                            targetValue = if (selected) gold else Color.Transparent,
+                            label = "prog_tab_indicator"
+                        )
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .clickable {
+                                    haptics.lightTap()
+                                    selectedBucket = bucket
+                                }
+                                .testTag("programs_tab_${bucket.name.lowercase(Locale.ROOT)}"),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = bucket.label,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = if (selected) PlayfairDisplayFontFamily else MaterialTheme.typography.labelLarge.fontFamily,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                ),
+                                color = labelColor,
+                                maxLines = 1
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.62f)
+                                    .height(2.5.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(indicatorColor)
+                            )
+                        }
+                    }
+                }
+                HorizontalDivider(
+                    thickness = 0.75.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                )
+            }
 
             LazyColumn(
                 state = listState,
@@ -168,207 +260,197 @@ fun ProgramsScreen(
                     .widthIn(max = 720.dp)
                     .align(Alignment.CenterHorizontally),
                 contentPadding = PaddingValues(
-                    top = 14.dp,
+                    top = 16.dp,
                     bottom = if (floatingBarBottomSpace) 120.dp else 36.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-
-            // Interactive weekly calendar strip with Month/Year label
-            item(key = "programs_calendar_strip") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 22.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
-                        Box(
+                // Refined weekly calendar strip
+                item(key = "programs_calendar_strip") {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
                             modifier = Modifier
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(gold)
-                        )
-                        Text(
-                            text = currentMonthLabel,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                letterSpacing = 1.1.sp,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = MaterialTheme.colorScheme.secondary
-                        )
-                    }
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(horizontal = 18.dp)
-                    ) {
-                    items(weekDays, key = { it.offsetDays }) { day ->
-                        val isSelected = selectedDayOffset == day.offsetDays
-                        val dayInteraction = remember { MutableInteractionSource() }
-                        Column(
-                            modifier = Modifier
-                                .width(52.dp)
-                                .height(72.dp)
-                                .neuPressScale(dayInteraction, pressedScale = 0.93f)
-                                .then(
-                                    if (isSelected) {
-                                        Modifier
-                                            .neumorphicRaised(
-                                                cornerRadius = 18.dp,
-                                                offset = 3.dp,
-                                                blurRadius = 8.dp,
-                                                surfaceColor = NeuTheme.colors.brandStart
-                                            )
-                                            .clip(RoundedCornerShape(18.dp))
-                                            .background(
-                                                Brush.verticalGradient(
-                                                    colors = listOf(
-                                                        Color(0xFF158A3A),
-                                                        NeuTheme.colors.brandEnd
-                                                    )
-                                                )
-                                            )
-                                            .border(
-                                                width = 1.dp,
-                                                color = gold.copy(alpha = 0.6f),
-                                                shape = RoundedCornerShape(18.dp)
-                                            )
-                                    } else {
-                                        Modifier
-                                            .neumorphicRaised(cornerRadius = 18.dp, offset = 3.dp, blurRadius = 8.dp)
-                                            .clip(RoundedCornerShape(18.dp))
-                                    }
-                                )
-                                .clickable(
-                                    interactionSource = dayInteraction,
-                                    indication = null
-                                ) {
-                                    haptics.lightTap()
-                                    selectedDayOffset = day.offsetDays
-                                }
-                                .testTag("programs_day_${day.offsetDays}"),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                                .fillMaxWidth()
+                                .padding(horizontal = 18.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = day.dayShort.uppercase(),
+                                text = currentMonthLabel,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold
+                                    letterSpacing = 1.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 10.sp
                                 ),
-                                color = if (isSelected) gold else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.secondary
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = day.dateNumber,
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.ExtraBold
-                                ),
-                                color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(0.7.dp)
+                                    .background(gold.copy(alpha = 0.40f))
                             )
-                            if (day.isToday) {
-                                Spacer(modifier = Modifier.height(3.dp))
-                                Box(
+                        }
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = PaddingValues(horizontal = 18.dp)
+                        ) {
+                            items(weekDays, key = { it.offsetDays }) { day ->
+                                val isSelected = selectedDayOffset == day.offsetDays
+                                val dayInteraction = remember { MutableInteractionSource() }
+                                Column(
                                     modifier = Modifier
-                                        .size(5.dp)
-                                        .clip(CircleShape)
-                                        .background(if (isSelected) gold else MaterialTheme.colorScheme.primary)
+                                        .width(52.dp)
+                                        .height(72.dp)
+                                        .neuPressScale(dayInteraction, pressedScale = 0.94f)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(
+                                            if (isSelected) {
+                                                Brush.verticalGradient(
+                                                    listOf(NeuTheme.colors.brandStart, NeuTheme.colors.canopyDark)
+                                                )
+                                            } else {
+                                                Brush.verticalGradient(
+                                                    listOf(
+                                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.34f),
+                                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f)
+                                                    )
+                                                )
+                                            }
+                                        )
+                                        .border(
+                                            width = if (isSelected) 0.9.dp else 0.7.dp,
+                                            color = if (isSelected) gold.copy(alpha = 0.65f)
+                                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                                            shape = RoundedCornerShape(16.dp)
+                                        )
+                                        .clickable(
+                                            interactionSource = dayInteraction,
+                                            indication = null
+                                        ) {
+                                            haptics.lightTap()
+                                            selectedDayOffset = day.offsetDays
+                                        }
+                                        .testTag("programs_day_${day.offsetDays}"),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Text(
+                                        text = day.dayShort.uppercase(Locale.getDefault()),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = if (isSelected) gold else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = day.dateNumber,
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontFamily = PlayfairDisplayFontFamily,
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface
+                                    )
+                                    if (day.isToday) {
+                                        Spacer(modifier = Modifier.height(3.dp))
+                                        Box(
+                                            modifier = Modifier
+                                                .size(5.dp)
+                                                .clip(CircleShape)
+                                                .background(if (isSelected) gold else MaterialTheme.colorScheme.primary)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Minimal category filter chips
+                item(key = "programs_categories") {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(horizontal = 18.dp)
+                    ) {
+                        items(PROGRAM_CATEGORIES, key = { it }) { cat ->
+                            val isSelected = selectedCategory == cat
+                            val chipInteraction = remember { MutableInteractionSource() }
+                            val fgColor by animateColorAsState(
+                                targetValue = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                animationSpec = tween(160),
+                                label = "prog_chip_fg_$cat"
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .padding(vertical = 5.dp)
+                                    .neuPressScale(chipInteraction, pressedScale = 0.95f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(
+                                        if (isSelected) NeuTheme.colors.brandEnd
+                                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.36f)
+                                    )
+                                    .border(
+                                        width = if (isSelected) 0.85.dp else 0.7.dp,
+                                        color = if (isSelected) gold.copy(alpha = 0.55f)
+                                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                    .clickable(
+                                        interactionSource = chipInteraction,
+                                        indication = null
+                                    ) {
+                                        haptics.lightTap()
+                                        selectedCategory = cat
+                                    }
+                                    .padding(horizontal = 16.dp)
+                                    .testTag("programs_chip_${cat.lowercase(Locale.ROOT)}"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = cat,
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    color = fgColor
                                 )
                             }
                         }
                     }
                 }
-                }
-            }
 
-            // Category chips
-            item(key = "programs_categories") {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(horizontal = 18.dp)
-                ) {
-                    items(PROGRAM_CATEGORIES, key = { it }) { cat ->
-                        val isSelected = selectedCategory == cat
-                        val chipInteraction = remember { MutableInteractionSource() }
-                        val chipBg by animateColorAsState(
-                            targetValue = if (isSelected) NeuTheme.colors.brandStart else NeuTheme.colors.surface,
-                            animationSpec = tween(180),
-                            label = "prog_chip_bg_$cat"
-                        )
-                        val chipFg by animateColorAsState(
-                            targetValue = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface,
-                            animationSpec = tween(180),
-                            label = "prog_chip_fg_$cat"
-                        )
+                // Editorial framed empty state (zero cartoon stickers)
+                item(key = "programs_empty_card") {
+                    val sunrisePreview = if (LocalInspectionMode.current) {
+                        painterResource(id = R.drawable.img_worship_sunrise)
+                    } else null
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.34f))
+                            .border(0.75.dp, gold.copy(alpha = 0.32f), RoundedCornerShape(24.dp))
+                            .padding(28.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
                         Box(
                             modifier = Modifier
-                                .height(48.dp)
-                                .padding(vertical = 4.dp)
-                                .neuPressScale(chipInteraction, pressedScale = 0.94f)
-                                .neumorphicRaised(
-                                    cornerRadius = 999.dp,
-                                    offset = if (isSelected) 2.5.dp else 2.dp,
-                                    blurRadius = if (isSelected) 6.dp else 5.dp,
-                                    surfaceColor = chipBg
-                                )
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(
-                                    if (isSelected) {
-                                        Brush.verticalGradient(
-                                            colors = listOf(Color(0xFF168A39), NeuTheme.colors.brandEnd)
-                                        )
-                                    } else {
-                                        Brush.verticalGradient(listOf(chipBg, chipBg))
-                                    }
-                                )
-                                .border(
-                                    width = if (isSelected) 0.8.dp else 0.dp,
-                                    color = if (isSelected) gold.copy(alpha = 0.50f) else Color.Transparent,
-                                    shape = RoundedCornerShape(999.dp)
-                                )
-                                .clickable(
-                                    interactionSource = chipInteraction,
-                                    indication = null
-                                ) {
-                                    haptics.lightTap()
-                                    selectedCategory = cat
-                                }
-                                .padding(horizontal = 18.dp)
-                                .testTag("programs_chip_${cat.lowercase()}"),
-                            contentAlignment = Alignment.Center
+                                .size(104.dp)
+                                .clip(RoundedCornerShape(22.dp))
+                                .border(1.dp, gold.copy(alpha = 0.50f), RoundedCornerShape(22.dp))
                         ) {
-                            Text(
-                                text = cat,
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                                ),
-                                color = chipFg
+                            AsyncImage(
+                                model = R.drawable.img_worship_sunrise,
+                                contentDescription = stringResource(R.string.programs_empty_title),
+                                placeholder = sunrisePreview,
+                                error = sunrisePreview,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
                             )
                         }
-                    }
-                }
-            }
-
-            // Honest empty state (no fabricated official church dates or venues)
-            item(key = "programs_empty_card") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 18.dp)
-                        .neumorphicRaised(cornerRadius = 24.dp, offset = 5.dp, blurRadius = 12.dp)
-                        .padding(28.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        WorshipSticker(
-                            drawableRes = R.drawable.img_sticker_calendar_faith,
-                            contentDescription = stringResource(R.string.programs_empty_title),
-                            size = 120.dp,
-                            imageScale = 1.26f,
-                            animateFloatMotion = true
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(18.dp))
                         Text(
                             text = if (selectedCategory == "All") {
                                 "${selectedBucket.label}: ${stringResource(R.string.programs_empty_title)}"
@@ -385,7 +467,10 @@ fun ProgramsScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = stringResource(R.string.programs_empty_body),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = LoraFontFamily,
+                                fontStyle = FontStyle.Italic
+                            ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
@@ -399,6 +484,7 @@ fun ProgramsScreen(
                                         colors = listOf(NeuTheme.colors.brandStart, NeuTheme.colors.brandEnd)
                                     )
                                 )
+                                .border(0.75.dp, gold.copy(alpha = 0.48f), RoundedCornerShape(14.dp))
                                 .testTag("programs_open_settings_button")
                                 .clickable {
                                     haptics.lightTap()
@@ -417,93 +503,90 @@ fun ProgramsScreen(
                         }
                     }
                 }
-            }
 
-            // Atmospheric "Join a Ministry" worship banner matching Reference Screen 6
-            item(key = "programs_ministry_banner") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(156.dp)
-                        .padding(horizontal = 18.dp)
-                        .neumorphicRaised(cornerRadius = 24.dp, offset = 5.dp, blurRadius = 12.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .clickable {
-                            haptics.lightTap()
-                            onOpenSettings()
-                        }
-                        .testTag("programs_ministry_banner")
-                ) {
+                // Refined Ministry Banner with antique-gold focal button
+                item(key = "programs_ministry_banner") {
                     val ministryPreview = if (LocalInspectionMode.current) {
                         painterResource(id = R.drawable.img_3d_ministry_community)
-                    } else {
-                        null
-                    }
-                    AsyncImage(
-                        model = R.drawable.img_3d_ministry_community,
-                        contentDescription = null,
-                        placeholder = ministryPreview,
-                        error = ministryPreview,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.matchParentSize()
-                    )
+                    } else null
                     Box(
                         modifier = Modifier
-                            .matchParentSize()
-                            .background(
-                                Brush.horizontalGradient(
-                                    colors = listOf(
-                                        Color(0xD8042410),
-                                        Color(0x88063417),
-                                        Color(0x28063417)
-                                    )
-                                )
-                            )
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 20.dp, vertical = 18.dp),
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                            .fillMaxWidth()
+                            .height(152.dp)
+                            .padding(horizontal = 18.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .border(0.85.dp, gold.copy(alpha = 0.45f), RoundedCornerShape(22.dp))
+                            .clickable {
+                                haptics.lightTap()
+                                onOpenSettings()
+                            }
+                            .testTag("programs_ministry_banner")
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.programs_ministry_title),
-                                style = MaterialTheme.typography.headlineSmall.copy(
-                                    fontFamily = PlayfairDisplayFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 23.sp
-                                ),
-                                color = Color.White
-                            )
-                            Text(
-                                text = stringResource(R.string.programs_ministry_sub),
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = LoraFontFamily,
-                                    fontStyle = FontStyle.Italic
-                                ),
-                                color = gold
-                            )
-                        }
+                        AsyncImage(
+                            model = R.drawable.img_3d_ministry_community,
+                            contentDescription = stringResource(R.string.programs_ministry_title),
+                            placeholder = ministryPreview,
+                            error = ministryPreview,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.matchParentSize()
+                        )
                         Box(
                             modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(NeuTheme.colors.limeAccent),
-                            contentAlignment = Alignment.Center
+                                .matchParentSize()
+                                .background(
+                                    Brush.horizontalGradient(
+                                        colors = listOf(
+                                            Color(0xDC042410),
+                                            Color(0x94063417),
+                                            Color(0x30063417)
+                                        )
+                                    )
+                                )
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 20.dp, vertical = 18.dp),
+                            verticalAlignment = Alignment.Bottom,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                contentDescription = stringResource(R.string.programs_ministry_title),
-                                tint = NeuTheme.colors.limeInk,
-                                modifier = Modifier.size(24.dp)
-                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.programs_ministry_title),
+                                    style = MaterialTheme.typography.headlineSmall.copy(
+                                        fontFamily = PlayfairDisplayFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 22.sp
+                                    ),
+                                    color = Color.White
+                                )
+                                Text(
+                                    text = stringResource(R.string.programs_ministry_sub),
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = LoraFontFamily,
+                                        fontStyle = FontStyle.Italic
+                                    ),
+                                    color = gold
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .background(gold),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                    contentDescription = stringResource(R.string.programs_ministry_title),
+                                    tint = Color(0xFF0A2814),
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
                         }
                     }
                 }
             }
-        }
         }
     }
 }

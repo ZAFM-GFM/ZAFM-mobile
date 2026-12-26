@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -75,6 +77,7 @@ import com.example.R
 import com.example.data.BibleBook
 import com.example.data.BibleTranslation
 import com.example.data.BibleVerse
+import com.example.ui.components.NeuSheetGrabber
 import com.example.ui.navigation.lightTap
 import com.example.ui.theme.LoraFontFamily
 import com.example.ui.theme.NeuTheme
@@ -207,7 +210,7 @@ internal fun BibleAutoScrollBar(
                         .background(
                             Brush.linearGradient(
                                 colors = if (isPlaying) listOf(gold, Color(0xFFD99A14))
-                                else listOf(Color(0xFF1A9D43), Color(0xFF0E6A2C))
+                                else listOf(NeuTheme.colors.brandStart, NeuTheme.colors.brandEnd)
                             )
                         )
                         .clickable {
@@ -293,7 +296,7 @@ internal fun BibleAutoScrollBar(
                         .heightIn(min = 38.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(
-                            if (autoAdvanceChapter) Color(0xFF158A3A).copy(alpha = 0.45f)
+                            if (autoAdvanceChapter) NeuTheme.colors.brandStart.copy(alpha = 0.45f)
                             else Color.White.copy(alpha = 0.08f)
                         )
                         .border(
@@ -394,6 +397,7 @@ internal fun BibleReadingSettingsSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        dragHandle = { NeuSheetGrabber() },
         containerColor = NeuTheme.colors.surface,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
@@ -670,7 +674,7 @@ private fun SheetOptionPill(
                     .clip(RoundedCornerShape(13.dp))
                     .background(
                         Brush.horizontalGradient(
-                            colors = listOf(Color(0xFF158A3A), NeuTheme.colors.brandEnd)
+                            colors = listOf(NeuTheme.colors.brandStart, NeuTheme.colors.brandEnd)
                         )
                     )
                     .border(0.75.dp, NeuTheme.colors.goldHighlight.copy(alpha = 0.45f), RoundedCornerShape(13.dp))
@@ -758,6 +762,7 @@ internal fun BibleQuickJumpSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        dragHandle = { NeuSheetGrabber() },
         containerColor = NeuTheme.colors.surface,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
@@ -816,7 +821,7 @@ internal fun BibleQuickJumpSheet(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(44.dp)
+                            .height(48.dp)
                             .clip(RoundedCornerShape(11.dp))
                             .background(if (active) MaterialTheme.colorScheme.primary else Color.Transparent)
                             .clickable {
@@ -1017,6 +1022,7 @@ internal fun BibleVerseActionSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        dragHandle = { NeuSheetGrabber() },
         containerColor = NeuTheme.colors.surface,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
@@ -1028,35 +1034,50 @@ internal fun BibleVerseActionSheet(
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Scripture quote preview
-            Column(
+            // Scripture quote preview with gold-to-emerald leading spine
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .height(IntrinsicSize.Min)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(gold.copy(alpha = if (NeuTheme.colors.isDark) 0.14f else 0.16f))
-                    .border(0.8.dp, gold.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f))
+                    .border(0.8.dp, gold.copy(alpha = 0.38f), RoundedCornerShape(18.dp))
             ) {
-                Text(
-                    text = "${book.nameFor(translation)} ${verse.chapter}:${verse.verse} · ${translation.shortLabel}",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.6.sp
-                    ),
-                    color = if (NeuTheme.colors.isDark) gold else Color(0xFF7D5804)
+                Box(
+                    modifier = Modifier
+                        .width(4.dp)
+                        .fillMaxHeight()
+                        .background(
+                            Brush.verticalGradient(listOf(gold, NeuTheme.colors.brandStart))
+                        )
                 )
-                Text(
-                    text = "\"${verse.text}\"",
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = LoraFontFamily,
-                        fontStyle = FontStyle.Italic,
-                        lineHeight = 22.sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 5,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "${book.nameFor(translation)} ${verse.chapter}:${verse.verse} · ${translation.shortLabel}",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = PlayfairDisplayFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.4.sp
+                        ),
+                        color = if (NeuTheme.colors.isDark) gold else Color(0xFF7D5804)
+                    )
+                    Text(
+                        text = "“${verse.text}”",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = LoraFontFamily,
+                            fontStyle = FontStyle.Italic,
+                            lineHeight = 23.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 5,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
             // Action row 1: Bookmark, Copy, Share
@@ -1120,7 +1141,7 @@ internal fun BibleVerseActionSheet(
                 VerseSheetActionTile(
                     icon = Icons.Filled.AutoAwesome,
                     label = stringResource(R.string.bible_scroll_from_here),
-                    tint = Color(0xFF158A3A),
+                    tint = NeuTheme.colors.brandStart,
                     onClick = {
                         haptics.lightTap()
                         onAutoScrollFromHere()

@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,7 +31,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -46,8 +44,6 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -61,8 +57,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -76,22 +70,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.BuildConfig
 import com.example.R
 import com.example.data.UserPreferences
 import com.example.model.Hymn
 import com.example.model.ThemeMode
-import com.example.ui.components.EditorialSegmentedTabs
-import com.example.ui.components.EditorialSubScreenHeader
 import com.example.ui.components.FontSizeStepperSlider
 import com.example.ui.components.NeuSheetGrabber
-import com.example.ui.components.WorshipSticker
 import com.example.ui.components.ZafmLogoBadge
 import com.example.ui.navigation.lightTap
 import com.example.ui.theme.LoraFontFamily
 import com.example.ui.theme.NeuTheme
 import com.example.ui.theme.PlayfairDisplayFontFamily
-import com.example.ui.theme.neumorphicInset
-import com.example.ui.theme.neumorphicRaised
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -114,6 +104,10 @@ fun SettingsScreen(
     onSetKeepScreenOn: (Boolean) -> Unit,
     onSetHighlightChorus: (Boolean) -> Unit,
     onSetCenterLyrics: (Boolean) -> Unit,
+    onSetBibleLineSpacing: (Float) -> Unit,
+    onSetBibleReaderTone: (String) -> Unit,
+    onSetBibleParagraphMode: (Boolean) -> Unit,
+    onSetBibleAutoAdvanceChapter: (Boolean) -> Unit,
     onClearRecents: () -> Unit,
     onRestoreRecents: (List<Int>) -> Unit,
     modifier: Modifier = Modifier
@@ -121,6 +115,16 @@ fun SettingsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
+    val gold = NeuTheme.colors.goldHighlight
+    val emerald = NeuTheme.colors.brandStart
+    val isDark = NeuTheme.colors.isDark
+    val iconEmerald = if (isDark) Color(0xFF66C783) else emerald
+    val iconGold = if (isDark) gold else Color(0xFF9C6D07)
+    val activeTranslationLabel = when (preferences.bibleLastTranslation.lowercase()) {
+        "en" -> "KJV"
+        "sn" -> "SHONA"
+        else -> preferences.bibleLastTranslation.uppercase()
+    }
     var showClearActionSheet by remember { mutableStateOf(false) }
     var showAboutSheet by remember { mutableStateOf(false) }
 
@@ -135,14 +139,64 @@ fun SettingsScreen(
             .background(NeuTheme.colors.surface)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Fixed sanctuary editorial header — stays pinned while scrolling
-            EditorialSubScreenHeader(
-                eyebrow = stringResource(R.string.church_name),
-                title = stringResource(R.string.nav_settings),
-                subtitle = stringResource(R.string.church_motto),
-                onBack = onBackToHome,
-                backTestTag = "more_back_home_button"
-            )
+            // Pinned editorial masthead matching Home, Hymns & Bible
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(NeuTheme.colors.surface)
+                    .windowInsetsPadding(WindowInsets.statusBars)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 720.dp)
+                        .align(Alignment.CenterHorizontally)
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    IconButton(
+                        onClick = {
+                            haptics.lightTap()
+                            onBackToHome()
+                        },
+                        modifier = Modifier.testTag("more_back_home_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.navigate_back),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.church_name).uppercase(),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                letterSpacing = 1.4.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp
+                            ),
+                            color = MaterialTheme.colorScheme.secondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = stringResource(R.string.nav_settings),
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontFamily = PlayfairDisplayFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                lineHeight = 26.sp
+                            ),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                HorizontalDivider(
+                    thickness = 0.75.dp,
+                    color = gold.copy(alpha = 0.35f)
+                )
+            }
 
             LazyColumn(
                 state = listState,
@@ -157,363 +211,373 @@ fun SettingsScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-
-            // Refined Ministry Identity Card sitting calmly on the canvas
-            item(key = "settings_profile_card") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 18.dp)
-                        .neumorphicRaised(cornerRadius = 22.dp, offset = 4.dp, blurRadius = 11.dp)
-                        .padding(horizontal = 18.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    ZafmLogoBadge(size = 56.dp)
-                    Spacer(modifier = Modifier.width(14.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontFamily = PlayfairDisplayFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 20.sp
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "$hymnCount Shona hymns · ${stringResource(R.string.more_member_sub)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = stringResource(R.string.church_motto),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = LoraFontFamily,
-                                fontStyle = FontStyle.Italic,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            color = MaterialTheme.colorScheme.secondary
-                        )
-                    }
-                }
-            }
-
-            // Grouped Worship Library Menu Card (Favourites + Real Offline Recordings)
-            item(key = "quick_library_menu") {
-                NeuSettingsCard(title = stringResource(R.string.section_quick_menu)) {
-                    MoreMenuRow(
-                        icon = Icons.Filled.Favorite,
-                        iconBg = listOf(Color(0xFFC22E5A), Color(0xFF7A1535)),
-                        title = stringResource(R.string.favorites_title),
-                        subtitle = if (favoriteCount > 0) {
-                            "$favoriteCount saved hymns"
-                        } else {
-                            stringResource(R.string.more_favorites_sub)
-                        },
-                        onClick = {
+                item(key = "settings_identity_card") {
+                    SanctuaryIdentityCard(
+                        hymnCount = hymnCount,
+                        favoriteCount = favoriteCount,
+                        bookmarkCount = preferences.bibleBookmarkKeys.size,
+                        onOpenFavorites = {
                             haptics.lightTap()
                             onOpenFavorites()
                         },
-                        testTag = "more_favorites_row"
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-                    Spacer(modifier = Modifier.height(6.dp))
-                    MoreMenuRow(
-                        icon = Icons.AutoMirrored.Filled.MenuBook,
-                        iconBg = listOf(Color(0xFF7B3BC4), Color(0xFF421975)),
-                        title = stringResource(R.string.tile_bible_title),
-                        subtitle = stringResource(R.string.tile_bible_sub),
-                        onClick = {
+                        onOpenBible = {
                             haptics.lightTap()
                             onOpenBible()
-                        },
-                        testTag = "more_bible_row"
+                        }
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-                    Spacer(modifier = Modifier.height(6.dp))
-                    MoreMenuRow(
-                        icon = Icons.Filled.CalendarMonth,
-                        iconBg = listOf(Color(0xFFD99A14), Color(0xFF8C5B04)),
-                        title = stringResource(R.string.tile_programs_title),
-                        subtitle = stringResource(R.string.tile_programs_sub),
-                        onClick = {
-                            haptics.lightTap()
-                            onOpenPrograms()
-                        },
-                        testTag = "more_programs_row"
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-                    Spacer(modifier = Modifier.height(6.dp))
-                    MoreMenuRow(
-                        icon = Icons.Filled.Info,
-                        iconBg = listOf(Color(0xFF158A3A), Color(0xFF0A5522)),
-                        title = stringResource(R.string.about_zafm_title),
-                        subtitle = stringResource(R.string.about_zafm_sub),
-                        onClick = {
-                            haptics.lightTap()
-                            showAboutSheet = true
-                        },
-                        testTag = "more_about_row"
-                    )
+                }
 
-                    if (audioHymns.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
-                        Spacer(modifier = Modifier.height(10.dp))
+                item(key = "appearance") {
+                    SanctuarySettingsCard(title = stringResource(R.string.section_appearance)) {
+                        ThemeSwatchGrid(
+                            selectedMode = preferences.themeMode,
+                            onSelect = onSetThemeMode
+                        )
+                    }
+                }
 
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(bottom = 8.dp)
+                item(key = "reading_studio") {
+                    SanctuarySettingsCard(title = stringResource(R.string.section_reading)) {
+                        ReadingLivePreviewCard(
+                            fontSizeSp = preferences.fontSizeSp,
+                            lineSpacingMultiplier = preferences.bibleLineSpacing,
+                            readerToneKey = preferences.bibleReaderTone,
+                            highlightChorus = preferences.highlightChorus,
+                            centerLyrics = preferences.centerLyrics
+                        )
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        FontSizeStepperSlider(
+                            fontSizeSp = preferences.fontSizeSp,
+                            onSetFontSize = onSetFontSize,
+                            testTagPrefix = "font_size"
+                        )
+
+                        Spacer(modifier = Modifier.height(14.dp))
+                        PaperToneSelector(
+                            selectedToneKey = preferences.bibleReaderTone,
+                            onSelectTone = onSetBibleReaderTone
+                        )
+
+                        Spacer(modifier = Modifier.height(14.dp))
+                        LineSpacingSelector(
+                            lineSpacingMultiplier = preferences.bibleLineSpacing,
+                            onSelectSpacing = onSetBibleLineSpacing
+                        )
+
+                        Spacer(modifier = Modifier.height(16.dp))
+                        HorizontalDivider(
+                            thickness = 0.6.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        SanctuarySubsectionLabel(stringResource(R.string.settings_section_hymn_lyrics))
+                        SanctuaryToggleRow(
+                            title = stringResource(R.string.keep_screen_on_label),
+                            subtitle = stringResource(R.string.keep_screen_on_desc),
+                            checked = preferences.keepScreenOn,
+                            onCheckedChange = onSetKeepScreenOn,
+                            testTag = "toggle_keep_screen_on"
+                        )
+                        SanctuaryToggleRow(
+                            title = stringResource(R.string.highlight_chorus_label),
+                            subtitle = stringResource(R.string.highlight_chorus_desc),
+                            checked = preferences.highlightChorus,
+                            onCheckedChange = onSetHighlightChorus,
+                            testTag = "toggle_highlight_chorus"
+                        )
+                        SanctuaryToggleRow(
+                            title = stringResource(R.string.center_lyrics_label),
+                            subtitle = stringResource(R.string.center_lyrics_desc),
+                            checked = preferences.centerLyrics,
+                            onCheckedChange = onSetCenterLyrics,
+                            testTag = "toggle_center_lyrics"
+                        )
+
+                        Spacer(modifier = Modifier.height(6.dp))
+                        HorizontalDivider(
+                            thickness = 0.6.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        SanctuarySubsectionLabel(stringResource(R.string.settings_section_scripture))
+                        SanctuaryToggleRow(
+                            title = stringResource(R.string.settings_paragraph_mode_label),
+                            subtitle = stringResource(R.string.settings_paragraph_mode_desc),
+                            checked = preferences.bibleParagraphMode,
+                            onCheckedChange = onSetBibleParagraphMode,
+                            testTag = "toggle_bible_paragraph_mode"
+                        )
+                        SanctuaryToggleRow(
+                            title = stringResource(R.string.bible_auto_advance),
+                            subtitle = stringResource(R.string.bible_auto_advance_desc),
+                            checked = preferences.bibleAutoAdvanceChapter,
+                            onCheckedChange = onSetBibleAutoAdvanceChapter,
+                            testTag = "toggle_bible_auto_advance"
+                        )
+                    }
+                }
+
+                item(key = "quick_library_menu") {
+                    SanctuarySettingsCard(title = stringResource(R.string.section_quick_menu)) {
+                        SanctuaryMenuRow(
+                            icon = Icons.Filled.Favorite,
+                            iconTint = iconGold,
+                            title = stringResource(R.string.favorites_title),
+                            subtitle = stringResource(R.string.more_favorites_sub),
+                            badgeText = if (favoriteCount > 0) {
+                                stringResource(R.string.settings_library_saved_format, favoriteCount)
+                            } else {
+                                null
+                            },
+                            onClick = {
+                                haptics.lightTap()
+                                onOpenFavorites()
+                            },
+                            testTag = "more_favorites_row"
+                        )
+                        HorizontalDivider(
+                            thickness = 0.6.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f),
+                            modifier = Modifier.padding(vertical = 3.dp)
+                        )
+                        SanctuaryMenuRow(
+                            icon = Icons.AutoMirrored.Filled.MenuBook,
+                            iconTint = iconEmerald,
+                            title = stringResource(R.string.tile_bible_title),
+                            subtitle = stringResource(
+                                R.string.settings_library_bible_sub,
+                                activeTranslationLabel,
+                                preferences.bibleBookmarkKeys.size
+                            ),
+                            badgeText = activeTranslationLabel,
+                            onClick = {
+                                haptics.lightTap()
+                                onOpenBible()
+                            },
+                            testTag = "more_bible_row"
+                        )
+                        HorizontalDivider(
+                            thickness = 0.6.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f),
+                            modifier = Modifier.padding(vertical = 3.dp)
+                        )
+                        SanctuaryMenuRow(
+                            icon = Icons.Filled.CalendarMonth,
+                            iconTint = iconEmerald,
+                            title = stringResource(R.string.tile_programs_title),
+                            subtitle = stringResource(R.string.tile_programs_sub),
+                            onClick = {
+                                haptics.lightTap()
+                                onOpenPrograms()
+                            },
+                            testTag = "more_programs_row"
+                        )
+                        HorizontalDivider(
+                            thickness = 0.6.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f),
+                            modifier = Modifier.padding(vertical = 3.dp)
+                        )
+                        SanctuaryMenuRow(
+                            icon = Icons.Filled.Info,
+                            iconTint = iconGold,
+                            title = stringResource(R.string.about_zafm_title),
+                            subtitle = stringResource(R.string.about_zafm_sub),
+                            onClick = {
+                                haptics.lightTap()
+                                showAboutSheet = true
+                            },
+                            testTag = "more_about_row"
+                        )
+                    }
+                }
+
+                if (audioHymns.isNotEmpty()) {
+                    item(key = "offline_audio_recordings") {
+                        SanctuarySettingsCard(
+                            title = stringResource(R.string.more_offline_audio),
+                            trailingBadge = stringResource(R.string.settings_track_count_format, audioHymns.size)
                         ) {
-                            val headphonesPreview = if (LocalInspectionMode.current) {
-                                painterResource(id = R.drawable.img_3d_audio_headphones)
-                            } else null
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(bottom = 12.dp)
+                            ) {
+                                val headphonesPreview = if (LocalInspectionMode.current) {
+                                    painterResource(id = R.drawable.img_3d_audio_headphones)
+                                } else {
+                                    null
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .border(0.9.dp, gold.copy(alpha = 0.50f), RoundedCornerShape(14.dp)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    AsyncImage(
+                                        model = R.drawable.img_3d_audio_headphones,
+                                        contentDescription = stringResource(R.string.more_offline_audio),
+                                        placeholder = headphonesPreview,
+                                        error = headphonesPreview,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(
+                                    text = stringResource(R.string.more_offline_audio_sub),
+                                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                audioHymns.forEach { hymn ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 56.dp)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f))
+                                            .border(0.7.dp, gold.copy(alpha = 0.28f), RoundedCornerShape(14.dp))
+                                            .clickable {
+                                                haptics.lightTap()
+                                                onOpenHymn(hymn.id)
+                                            }
+                                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                                            .testTag("more_audio_track_${hymn.id}"),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(36.dp)
+                                                .clip(CircleShape)
+                                                .background(gold),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.PlayArrow,
+                                                contentDescription = stringResource(R.string.audio_play),
+                                                tint = Color(0xFF0A2814),
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = hymn.title,
+                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                    fontFamily = PlayfairDisplayFontFamily,
+                                                    fontWeight = FontWeight.Bold
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = "Page ${hymn.pageNumber} · ${stringResource(R.string.audio_offline_label)}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        Text(
+                                            text = "%03d".format(hymn.pageNumber),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = PlayfairDisplayFontFamily,
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            color = MaterialTheme.colorScheme.secondary
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item(key = "history") {
+                    SanctuarySettingsCard(title = stringResource(R.string.settings_section_storage)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 56.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable(enabled = recentCount > 0) {
+                                    haptics.lightTap()
+                                    showClearActionSheet = true
+                                }
+                                .padding(horizontal = 4.dp, vertical = 6.dp)
+                                .testTag("clear_recents_button"),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Box(
                                 modifier = Modifier
-                                    .size(44.dp)
+                                    .size(40.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .border(
-                                        0.9.dp,
-                                        NeuTheme.colors.goldHighlight.copy(alpha = 0.55f),
-                                        RoundedCornerShape(12.dp)
+                                    .background(
+                                        if (recentCount > 0) {
+                                            MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                        }
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
-                                AsyncImage(
-                                    model = R.drawable.img_3d_audio_headphones,
-                                    contentDescription = stringResource(R.string.more_offline_audio),
-                                    placeholder = headphonesPreview,
-                                    error = headphonesPreview,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
+                                Icon(
+                                    imageVector = Icons.Outlined.DeleteOutline,
+                                    contentDescription = null,
+                                    tint = if (recentCount > 0) {
+                                        MaterialTheme.colorScheme.error
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.42f)
+                                    },
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = stringResource(R.string.more_offline_audio),
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    text = stringResource(R.string.clear_recent_label),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = if (recentCount > 0) {
+                                        MaterialTheme.colorScheme.onSurface
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.62f)
+                                    }
                                 )
                                 Text(
-                                    text = stringResource(R.string.more_offline_audio_sub),
+                                    text = if (recentCount > 0) {
+                                        stringResource(R.string.settings_clear_count_format, recentCount)
+                                    } else {
+                                        stringResource(R.string.settings_clear_none)
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
-
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            audioHymns.forEach { hymn ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 56.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(NeuTheme.colors.numberBadgeBg.copy(alpha = if (NeuTheme.colors.isDark) 0.55f else 0.50f))
-                                        .clickable {
-                                            haptics.lightTap()
-                                            onOpenHymn(hymn.id)
-                                        }
-                                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                                        .testTag("more_audio_track_${hymn.id}"),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(34.dp)
-                                            .clip(CircleShape)
-                                            .background(NeuTheme.colors.limeAccent),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.PlayArrow,
-                                            contentDescription = stringResource(R.string.audio_play),
-                                            tint = NeuTheme.colors.limeInk,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = hymn.title,
-                                            style = MaterialTheme.typography.titleSmall.copy(
-                                                fontWeight = FontWeight.Bold
-                                            ),
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = "Page ${hymn.pageNumber} · ${stringResource(R.string.audio_offline_label)}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    Surface(
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = NeuTheme.colors.brandStart.copy(alpha = if (NeuTheme.colors.isDark) 0.4f else 0.14f)
-                                    ) {
-                                        Text(
-                                            text = "%03d".format(hymn.pageNumber),
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontWeight = FontWeight.ExtraBold
-                                            ),
-                                            color = if (NeuTheme.colors.isDark) NeuTheme.colors.goldHighlight else NeuTheme.colors.brandEnd,
-                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
-                        }
                     }
                 }
-            }
 
-            item(key = "appearance") {
-                NeuSettingsCard(title = stringResource(R.string.section_appearance)) {
-                    val labels = mapOf(
-                        ThemeMode.SYSTEM to stringResource(R.string.theme_system),
-                        ThemeMode.LIGHT to stringResource(R.string.theme_light),
-                        ThemeMode.DARK to stringResource(R.string.theme_dark)
-                    )
-                    EditorialSegmentedTabs(
-                        items = ThemeMode.entries,
-                        selectedItem = preferences.themeMode,
-                        labelFor = { labels[it] ?: it.name },
-                        testTagFor = { "theme_option_${it.name.lowercase()}" },
-                        onSelect = { mode ->
-                            haptics.lightTap()
-                            onSetThemeMode(mode)
-                        },
-                        modifier = Modifier.testTag("theme_selector")
-                    )
-                }
-            }
-
-            item(key = "reading") {
-                NeuSettingsCard(title = stringResource(R.string.section_reading)) {
-                    FontSizeStepperSlider(
-                        fontSizeSp = preferences.fontSizeSp,
-                        onSetFontSize = onSetFontSize,
-                        testTagPrefix = "font_size"
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Box(
+                item(key = "brand_wave_footer") {
+                    SanctuaryBrandFooter(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .neumorphicInset(cornerRadius = 16.dp)
-                            .padding(14.dp)
-                    ) {
-                        Text(
-                            text = "Ishe Taungana\nMuno Mumba Yenyu",
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                fontFamily = LoraFontFamily,
-                                fontSize = preferences.fontSizeSp.sp,
-                                lineHeight = (preferences.fontSizeSp * 1.45f).sp
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    SettingsToggleItem(
-                        title = stringResource(R.string.keep_screen_on_label),
-                        subtitle = stringResource(R.string.keep_screen_on_desc),
-                        checked = preferences.keepScreenOn,
-                        onCheckedChange = onSetKeepScreenOn,
-                        testTag = "toggle_keep_screen_on"
-                    )
-                    SettingsToggleItem(
-                        title = stringResource(R.string.highlight_chorus_label),
-                        subtitle = stringResource(R.string.highlight_chorus_desc),
-                        checked = preferences.highlightChorus,
-                        onCheckedChange = onSetHighlightChorus,
-                        testTag = "toggle_highlight_chorus"
-                    )
-                    SettingsToggleItem(
-                        title = stringResource(R.string.center_lyrics_label),
-                        subtitle = stringResource(R.string.center_lyrics_desc),
-                        checked = preferences.centerLyrics,
-                        onCheckedChange = onSetCenterLyrics,
-                        testTag = "toggle_center_lyrics"
+                            .padding(horizontal = 18.dp, vertical = 4.dp)
                     )
                 }
             }
-
-            item(key = "history") {
-                NeuSettingsCard(title = stringResource(R.string.section_history)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable(enabled = recentCount > 0) {
-                                haptics.lightTap()
-                                showClearActionSheet = true
-                            }
-                            .padding(horizontal = 4.dp)
-                            .testTag("clear_recents_button"),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.DeleteOutline,
-                            contentDescription = null,
-                            tint = if (recentCount > 0) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                            }
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.clear_recent_label),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = if (recentCount > 0) {
-                                    MaterialTheme.colorScheme.onSurface
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                                }
-                            )
-                            Text(
-                                text = if (recentCount > 0) {
-                                    "$recentCount recently sung hymn(s) saved"
-                                } else {
-                                    "No recent history"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Emerald-and-gold decorative wave footer matching Reference Screen 8
-            item(key = "brand_wave_footer") {
-                BrandWaveFooter(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 4.dp)
-                )
-            }
-        }
         }
 
         SnackbarHost(
@@ -542,7 +606,10 @@ fun SettingsScreen(
             ) {
                 Text(
                     text = stringResource(R.string.clear_recents_sheet_title),
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontFamily = PlayfairDisplayFontFamily,
+                        fontWeight = FontWeight.Bold
+                    ),
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
                 )
@@ -557,9 +624,8 @@ fun SettingsScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
-                        .neumorphicRaised(cornerRadius = 16.dp, offset = 3.dp, blurRadius = 8.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .heightIn(min = 50.dp)
+                        .clip(RoundedCornerShape(14.dp))
                         .background(MaterialTheme.colorScheme.error)
                         .clickable {
                             haptics.lightTap()
@@ -590,16 +656,17 @@ fun SettingsScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
-                        .neumorphicRaised(cornerRadius = 16.dp, offset = 3.dp, blurRadius = 7.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .heightIn(min = 50.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                        .border(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
                         .clickable { showClearActionSheet = false }
                         .testTag("cancel_clear_recents_button"),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = stringResource(R.string.cancel),
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -623,7 +690,16 @@ fun SettingsScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                ZafmLogoBadge(size = 72.dp)
+                Box(
+                    modifier = Modifier
+                        .size(84.dp)
+                        .clip(CircleShape)
+                        .background(emerald.copy(alpha = if (isDark) 0.22f else 0.08f))
+                        .border(1.dp, gold.copy(alpha = 0.55f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ZafmLogoBadge(size = 66.dp)
+                }
                 Text(
                     text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.headlineSmall.copy(
@@ -645,54 +721,56 @@ fun SettingsScreen(
                     ),
                     color = MaterialTheme.colorScheme.secondary
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.settings_version_format, BuildConfig.VERSION_NAME),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.6.sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .width(120.dp)
+                        .padding(vertical = 4.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(0.8.dp)
+                            .background(gold.copy(alpha = 0.45f))
+                    )
+                    Text(text = "✦", fontSize = 10.sp, color = gold)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(0.8.dp)
+                            .background(gold.copy(alpha = 0.45f))
+                    )
+                }
                 Text(
                     text = stringResource(R.string.about_zafm_body),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = LoraFontFamily,
+                        lineHeight = 22.sp
+                    ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 6.dp, bottom = 4.dp)
-                ) {
-                    WorshipSticker(
-                        drawableRes = R.drawable.img_sticker_hymnal_dove,
-                        contentDescription = null,
-                        size = 44.dp,
-                        imageScale = 1.24f
-                    )
-                    WorshipSticker(
-                        drawableRes = R.drawable.img_sticker_bible_lamp,
-                        contentDescription = null,
-                        size = 44.dp,
-                        imageScale = 1.20f
-                    )
-                    WorshipSticker(
-                        drawableRes = R.drawable.img_sticker_worship_heart,
-                        contentDescription = null,
-                        size = 44.dp,
-                        imageScale = 1.28f
-                    )
-                    WorshipSticker(
-                        drawableRes = R.drawable.img_sticker_calendar_faith,
-                        contentDescription = null,
-                        size = 44.dp,
-                        imageScale = 1.26f
-                    )
-                }
                 Spacer(modifier = Modifier.height(6.dp))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(
                             Brush.horizontalGradient(
                                 colors = listOf(NeuTheme.colors.brandStart, NeuTheme.colors.brandEnd)
                             )
                         )
+                        .border(0.75.dp, gold.copy(alpha = 0.48f), RoundedCornerShape(14.dp))
                         .testTag("about_close_button")
                         .clickable { showAboutSheet = false },
                     contentAlignment = Alignment.Center
@@ -705,197 +783,5 @@ fun SettingsScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun MoreMenuRow(
-    icon: ImageVector,
-    iconBg: List<Color>,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-    testTag: String
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .testTag(testTag)
-            .clickable(onClick = onClick)
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Brush.linearGradient(colors = iconBg)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(21.dp)
-            )
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-        )
-    }
-}
-
-@Composable
-private fun BrandWaveFooter(modifier: Modifier = Modifier) {
-    val gold = NeuTheme.colors.goldHighlight
-    val emeraldStart = NeuTheme.colors.brandStart
-    val emeraldEnd = NeuTheme.colors.canopyDark
-
-    Box(
-        modifier = modifier
-            .height(142.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(emeraldStart, emeraldEnd)
-                )
-            )
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-
-            // Radiant gold ribbon sweeping across the mountains
-            val goldRibbon = Path().apply {
-                moveTo(0f, h * 0.42f)
-                cubicTo(w * 0.28f, h * 0.08f, w * 0.65f, h * 0.72f, w, h * 0.28f)
-                lineTo(w, h * 0.42f)
-                cubicTo(w * 0.62f, h * 0.86f, w * 0.28f, h * 0.22f, 0f, h * 0.56f)
-                close()
-            }
-            drawPath(goldRibbon, color = gold.copy(alpha = 0.36f))
-
-            // Stylized emerald mountain peaks matching "Faith Moves Mountains"
-            val mountainPath = Path().apply {
-                moveTo(0f, h)
-                lineTo(0f, h * 0.72f)
-                lineTo(w * 0.24f, h * 0.52f)
-                lineTo(w * 0.42f, h * 0.68f)
-                lineTo(w * 0.62f, h * 0.46f)
-                lineTo(w * 0.82f, h * 0.66f)
-                lineTo(w, h * 0.55f)
-                lineTo(w, h)
-                close()
-            }
-            drawPath(mountainPath, color = Color(0xFF0A4D20).copy(alpha = 0.72f))
-        }
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            ZafmLogoBadge(size = 54.dp)
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = stringResource(R.string.church_name),
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.2.sp
-                ),
-                color = Color.White,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text = stringResource(R.string.church_motto),
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = LoraFontFamily,
-                    fontStyle = FontStyle.Italic,
-                    fontWeight = FontWeight.SemiBold
-                ),
-                color = gold,
-                textAlign = TextAlign.Center
-            )
-        }
-    }
-}
-
-@Composable
-private fun NeuSettingsCard(
-    title: String,
-    content: @Composable () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 18.dp)
-            .neumorphicRaised(cornerRadius = 24.dp, offset = 6.dp, blurRadius = 14.dp)
-            .padding(20.dp)
-    ) {
-        Column {
-            Text(
-                text = title.uppercase(),
-                style = MaterialTheme.typography.labelMedium.copy(
-                    letterSpacing = 1.1.sp,
-                    fontWeight = FontWeight.Bold
-                ),
-                color = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.padding(bottom = 12.dp)
-            )
-            content()
-        }
-    }
-}
-
-@Composable
-private fun SettingsToggleItem(
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    testTag: String
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .clickable { onCheckedChange(!checked) }
-            .padding(vertical = 8.dp)
-            .testTag(testTag),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

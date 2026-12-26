@@ -222,4 +222,23 @@
     <string name="bible_downloads_ndebele_note">Searching Ndebele? Open-license editions from HelloAO &amp; Bolls.life appear above when available. For Biblica® Open Ndebele Contemporary Bible™ (CC BY-SA 4.0) offline editions, visit open.bible or ebible.org.</string>
     <string name="bible_switch_sheet_title">Choose Translation</string>
     <string name="bible_manage_downloads">Download More Translations</string>
+    <string name="settings_stat_hymns">Hymns</string>
+    <string name="settings_stat_saved">Saved</string>
+    <string name="settings_stat_bookmarks">Bookmarks</string>
+    <string name="settings_section_hymn_lyrics">Hymn Lyrics</string>
+    <string name="settings_section_scripture">Scripture Reader</string>
+    <string name="settings_section_storage">History &amp; Storage</string>
+    <string name="settings_live_preview">Live Preview</string>
+    <string name="settings_paragraph_mode_label">Continuous Chapters</string>
+    <string name="settings_paragraph_mode_desc">Read Bible chapters as flowing paragraphs without verse breaks</string>
+    <string name="settings_version_format">Version %1$s · Offline Ready</string>
+    <string name="settings_library_saved_format">%1$d saved</string>
+    <string name="settings_library_bible_sub">%1$s · %2$d bookmarked verses</string>
+    <string name="settings_track_count_format">%1$d tracks</string>
+    <string name="settings_theme_system_sub">Match device</string>
+    <string name="settings_theme_light_sub">Warm daylight</string>
+    <string name="settings_theme_dark_sub">Quiet evening</string>
+    <string name="settings_clear_none">No recent history saved yet</string>
+    <string name="settings_clear_count_format">%1$d recently sung hymn(s) saved</string>
+    <string name="settings_colophon_attribution">Offline KJV &amp; Biblica® Open Shona Contemporary Bible™ (CC BY-SA 4.0) · Live downloadable translations</string>
 </resources>

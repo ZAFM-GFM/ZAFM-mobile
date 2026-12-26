@@ -7,6 +7,7 @@ import android.content.Intent
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -60,6 +61,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -76,6 +78,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -89,9 +92,12 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -101,6 +107,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.example.R
 import com.example.audio.HymnAudioState
 import com.example.audio.formatDurationMs
@@ -112,7 +119,6 @@ import com.example.model.SectionType
 import com.example.model.ThemeMode
 import com.example.ui.components.FontSizeStepperSlider
 import com.example.ui.components.NeuSheetGrabber
-import com.example.ui.components.WorshipSticker
 import com.example.ui.components.ZafmLogoBadge
 import com.example.ui.navigation.lightTap
 import com.example.ui.theme.LoraFontFamily
@@ -160,6 +166,7 @@ fun HymnReaderScreen(
     var showTextSheet by remember { mutableStateOf(false) }
     var overflowExpanded by remember { mutableStateOf(false) }
     var activeTab by remember { mutableStateOf(ReaderSheetTab.LYRICS) }
+    var isHeaderElevated by remember { mutableStateOf(false) }
     val copiedMessage = stringResource(R.string.lyrics_copied)
 
     val initialIndex = remember(hymns, initialHymnId) {
@@ -179,6 +186,7 @@ fun HymnReaderScreen(
     }
 
     LaunchedEffect(pagerState.currentPage) {
+        isHeaderElevated = false
         hymns.getOrNull(pagerState.currentPage)?.let { current ->
             onPageChanged(current.id)
         }
@@ -225,8 +233,14 @@ fun HymnReaderScreen(
                 modifier = Modifier
                     .background(NeuTheme.colors.surface)
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
+                HorizontalDivider(
+                    thickness = 0.75.dp,
+                    color = NeuTheme.colors.goldHighlight.copy(alpha = 0.28f)
+                )
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                ) {
                 val progress = (pagerState.currentPage + 1).toFloat() / hymns.size.coerceAtLeast(1)
                 Box(
                     modifier = Modifier
@@ -367,6 +381,7 @@ fun HymnReaderScreen(
                         }
                     }
                 }
+                }
             }
         }
     ) { innerPadding ->
@@ -384,6 +399,7 @@ fun HymnReaderScreen(
                 val pageIsFav = pageHymn.id in preferences.favoriteIds
                 HymnWorshipSheetPage(
                     hymn = pageHymn,
+                    isCurrentPage = pageIndex == pagerState.currentPage,
                     isFavorite = pageIsFav,
                     activeTab = activeTab,
                     onSelectTab = { activeTab = it },
@@ -394,95 +410,149 @@ fun HymnReaderScreen(
                     onSkipAudio = onSkipAudio,
                     onShare = { shareHymn(pageHymn) },
                     onCopy = { copyHymn(pageHymn) },
+                    onScrolledPastHero = { elevated ->
+                        if (pageIndex == pagerState.currentPage) {
+                            isHeaderElevated = elevated
+                        }
+                    },
                     fontSizeSp = preferences.fontSizeSp,
                     highlightChorus = preferences.highlightChorus,
                     centerLyrics = preferences.centerLyrics
                 )
             }
 
-            // Floating transparent top chrome over the atmospheric worship hands hero
-            Row(
+            // Pinned editorial top bar: seamless over the emerald stage, solid with title & gold hairline when scrolled
+            val topBarBg by animateColorAsState(
+                targetValue = if (isHeaderElevated) NeuTheme.colors.canopyDark.copy(alpha = 0.96f) else Color.Transparent,
+                label = "reader_topbar_bg"
+            )
+            val topBarDividerAlpha = if (isHeaderElevated) 0.35f else 0f
+            val topChipBg by animateColorAsState(
+                targetValue = if (isHeaderElevated) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.28f),
+                label = "reader_topchip_bg"
+            )
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(horizontal = 8.dp, vertical = 6.dp)
-                    .align(Alignment.TopCenter),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .background(topBarBg)
+                    .align(Alignment.TopCenter)
             ) {
-                IconButton(
-                    onClick = {
-                        haptics.lightTap()
-                        onBack()
-                    },
-                    modifier = Modifier.testTag("reader_back_button")
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.statusBars)
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(Color.Black.copy(alpha = 0.36f))
-                            .border(0.75.dp, Color.White.copy(alpha = 0.24f), CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.navigate_back),
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(
                         onClick = {
                             haptics.lightTap()
-                            showTextSheet = true
+                            onBack()
                         },
-                        modifier = Modifier.testTag("reader_text_settings_button")
+                        modifier = Modifier.testTag("reader_back_button")
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(CircleShape)
-                                .background(Color.Black.copy(alpha = 0.36f))
-                                .border(0.75.dp, Color.White.copy(alpha = 0.24f), CircleShape),
+                                .background(topChipBg)
+                                .border(0.75.dp, Color.White.copy(alpha = 0.22f), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.FormatSize,
-                                contentDescription = stringResource(R.string.text_settings),
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.navigate_back),
                                 tint = Color.White,
-                                modifier = Modifier.size(19.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
 
-                    Box {
+                    AnimatedVisibility(
+                        visible = isHeaderElevated,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 8.dp)
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "HYMN %03d".format(currentHymn.pageNumber),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.2.sp,
+                                    fontSize = 10.sp
+                                ),
+                                color = NeuTheme.colors.goldHighlight,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = currentHymn.title,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = PlayfairDisplayFontFamily,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    if (!isHeaderElevated) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
                             onClick = {
                                 haptics.lightTap()
-                                overflowExpanded = true
+                                showTextSheet = true
                             },
-                            modifier = Modifier.testTag("reader_overflow_button")
+                            modifier = Modifier.testTag("reader_text_settings_button")
                         ) {
                             Box(
                                 modifier = Modifier
                                     .size(38.dp)
                                     .clip(CircleShape)
-                                    .background(Color.Black.copy(alpha = 0.36f))
-                                    .border(0.75.dp, Color.White.copy(alpha = 0.24f), CircleShape),
+                                    .background(topChipBg)
+                                    .border(0.75.dp, Color.White.copy(alpha = 0.22f), CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.MoreVert,
-                                    contentDescription = stringResource(R.string.more_options),
+                                    imageVector = Icons.Filled.FormatSize,
+                                    contentDescription = stringResource(R.string.text_settings),
                                     tint = Color.White,
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(19.dp)
                                 )
                             }
                         }
+
+                        Box {
+                            IconButton(
+                                onClick = {
+                                    haptics.lightTap()
+                                    overflowExpanded = true
+                                },
+                                modifier = Modifier.testTag("reader_overflow_button")
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(CircleShape)
+                                        .background(topChipBg)
+                                        .border(0.75.dp, Color.White.copy(alpha = 0.22f), CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.MoreVert,
+                                        contentDescription = stringResource(R.string.more_options),
+                                        tint = Color.White,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
                         DropdownMenu(
                             expanded = overflowExpanded,
                             onDismissRequest = { overflowExpanded = false },
@@ -540,6 +610,11 @@ fun HymnReaderScreen(
                         }
                     }
                 }
+                }
+                HorizontalDivider(
+                    thickness = 0.75.dp,
+                    color = NeuTheme.colors.goldHighlight.copy(alpha = topBarDividerAlpha)
+                )
             }
         }
     }
@@ -641,6 +716,7 @@ fun HymnReaderScreen(
 @Composable
 private fun HymnWorshipSheetPage(
     hymn: Hymn,
+    isCurrentPage: Boolean,
     isFavorite: Boolean,
     activeTab: ReaderSheetTab,
     onSelectTab: (ReaderSheetTab) -> Unit,
@@ -651,12 +727,19 @@ private fun HymnWorshipSheetPage(
     onSkipAudio: (Int) -> Unit,
     onShare: () -> Unit,
     onCopy: () -> Unit,
+    onScrolledPastHero: (Boolean) -> Unit,
     fontSizeSp: Float,
     highlightChorus: Boolean,
     centerLyrics: Boolean
 ) {
     val haptics = LocalHapticFeedback.current
     val scrollState = rememberScrollState()
+    val scrolledPastHero by remember { derivedStateOf { scrollState.value > 150 } }
+    LaunchedEffect(isCurrentPage, scrolledPastHero) {
+        if (isCurrentPage) {
+            onScrolledPastHero(scrolledPastHero)
+        }
+    }
     val gold = NeuTheme.colors.goldHighlight
     val favBg by animateColorAsState(
         targetValue = if (isFavorite) gold else Color.White.copy(alpha = 0.14f),
@@ -764,7 +847,7 @@ private fun HymnWorshipSheetPage(
                         )
                     }
 
-                    // Iconic circular lime-green Heart button (exact inspiration focal point!)
+                    // Sculpted antique-gold circular Favorite action
                     Box(
                         modifier = Modifier
                             .size(50.dp)
@@ -831,54 +914,67 @@ private fun HymnWorshipSheetPage(
                     .align(Alignment.CenterHorizontally)
                     .padding(horizontal = 20.dp, vertical = 18.dp)
             ) {
-                // Segmented Lyrics | Info | Notes pill switcher inspired by Screen 4
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    val tabs = listOf(
-                        ReaderSheetTab.LYRICS to stringResource(R.string.reader_tab_lyrics),
-                        ReaderSheetTab.INFO to stringResource(R.string.reader_tab_info),
-                        ReaderSheetTab.NOTES to stringResource(R.string.reader_tab_notes)
-                    )
-                    tabs.forEach { (tab, label) ->
-                        val selected = activeTab == tab
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                                .clip(RoundedCornerShape(24.dp))
-                                .then(
-                                    if (selected) {
-                                        Modifier.background(
-                                            Brush.linearGradient(
-                                                colors = listOf(Color(0xFF147D33), NeuTheme.colors.brandEnd)
-                                            )
-                                        )
-                                    } else {
-                                        Modifier
-                                            .neumorphicInset(cornerRadius = 24.dp)
-                                    }
-                                )
-                                .clickable {
-                                    haptics.lightTap()
-                                    onSelectTab(tab)
-                                }
-                                .testTag("reader_tab_${tab.name.lowercase()}"),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
-                                ),
-                                color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                // Editorial typographic underline tab switcher matching the hymnal aesthetic
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val tabs = listOf(
+                            ReaderSheetTab.LYRICS to stringResource(R.string.reader_tab_lyrics),
+                            ReaderSheetTab.INFO to stringResource(R.string.reader_tab_info),
+                            ReaderSheetTab.NOTES to stringResource(R.string.reader_tab_notes)
+                        )
+                        tabs.forEach { (tab, label) ->
+                            val selected = activeTab == tab
+                            val labelColor by animateColorAsState(
+                                targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                label = "reader_tab_color"
                             )
+                            val indicatorColor by animateColorAsState(
+                                targetValue = if (selected) gold else Color.Transparent,
+                                label = "reader_tab_indicator"
+                            )
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .clickable {
+                                        haptics.lightTap()
+                                        onSelectTab(tab)
+                                    }
+                                    .testTag("reader_tab_${tab.name.lowercase()}"),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = if (selected) PlayfairDisplayFontFamily else MaterialTheme.typography.labelLarge.fontFamily,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        letterSpacing = if (selected) 0.2.sp else 0.4.sp
+                                    ),
+                                    color = labelColor,
+                                    maxLines = 1
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.68f)
+                                        .height(2.5.dp)
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(indicatorColor)
+                                )
+                            }
                         }
                     }
+                    HorizontalDivider(
+                        thickness = 0.75.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                    )
                 }
 
-                Spacer(modifier = Modifier.height(22.dp))
+                Spacer(modifier = Modifier.height(26.dp))
 
                 AnimatedContent(
                     targetState = activeTab,
@@ -965,7 +1061,6 @@ private fun InlineWorshipAudioConsole(
     val durationMs = if (isCurrentTrack) audioState.durationMs else 0
     val positionMs = if (isCurrentTrack) audioState.positionMs else 0
     val errorMsg = if (isCurrentTrack) audioState.errorMessage else null
-    val lime = NeuTheme.colors.limeAccent
     val gold = NeuTheme.colors.goldHighlight
 
     var isScrubbing by remember(hymn.id) { mutableStateOf(false) }
@@ -1000,8 +1095,8 @@ private fun InlineWorshipAudioConsole(
                 .fillMaxWidth()
                 .testTag("audio_seek_slider"),
             colors = SliderDefaults.colors(
-                thumbColor = lime,
-                activeTrackColor = lime,
+                thumbColor = gold,
+                activeTrackColor = gold,
                 inactiveTrackColor = Color.White.copy(alpha = 0.28f),
                 disabledThumbColor = Color.White.copy(alpha = 0.6f),
                 disabledInactiveTrackColor = Color.White.copy(alpha = 0.22f)
@@ -1176,7 +1271,21 @@ private fun LyricsTabBody(
                 textAlign = align
             )
             if (sectionIndex < hymn.sections.lastIndex) {
-                Spacer(modifier = Modifier.height(22.dp))
+                val nextIsChorus = hymn.sections[sectionIndex + 1].type == SectionType.CHORUS
+                if (section.type == SectionType.VERSE && !nextIsChorus) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Text(
+                        text = "·",
+                        fontFamily = PlayfairDisplayFontFamily,
+                        fontSize = 18.sp,
+                        color = NeuTheme.colors.goldHighlight.copy(alpha = 0.65f),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                } else {
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
             }
         }
     }
@@ -1190,30 +1299,52 @@ private fun InfoTabBody(
 ) {
     val verses = hymn.sections.count { it.type == SectionType.VERSE }
     val choruses = hymn.sections.count { it.type == SectionType.CHORUS }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val gold = NeuTheme.colors.goldHighlight
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .neumorphicRaised(cornerRadius = 20.dp, offset = 4.dp, blurRadius = 10.dp)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .border(
+                    width = 0.75.dp,
+                    color = gold.copy(alpha = 0.28f),
+                    shape = RoundedCornerShape(20.dp)
+                )
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            WorshipSticker(
-                drawableRes = R.drawable.img_sticker_worship_heart,
-                contentDescription = hymn.title,
-                size = 54.dp,
-                imageScale = 1.28f
-            )
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(NeuTheme.colors.brandStart, NeuTheme.colors.canopyDark)
+                        )
+                    )
+                    .border(1.dp, gold.copy(alpha = 0.6f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "%03d".format(hymn.pageNumber),
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = PlayfairDisplayFontFamily,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = gold
+                )
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "HYMN %03d".format(hymn.pageNumber),
                     style = MaterialTheme.typography.labelSmall.copy(
-                        letterSpacing = 1.0.sp,
+                        letterSpacing = 1.1.sp,
                         fontWeight = FontWeight.Bold
                     ),
                     color = MaterialTheme.colorScheme.secondary
                 )
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = hymn.title,
                     style = MaterialTheme.typography.titleMedium.copy(
@@ -1226,26 +1357,43 @@ private fun InfoTabBody(
                 )
             }
         }
-        InfoMetricRow(label = "Page Number", value = "Page ${hymn.pageNumber}")
-        InfoMetricRow(label = "Category", value = hymn.category)
-        InfoMetricRow(
-            label = "Structure",
-            value = buildString {
-                append("$verses verse")
-                if (verses != 1) append("s")
-                if (choruses > 0) append(" · $choruses chorus")
-            }
-        )
-        InfoMetricRow(
-            label = "Audio",
-            value = when {
-                hymn.isOfflineAudio -> "Included (plays offline)"
-                hymn.hasAudio -> "Available online"
-                else -> "Lyrics only"
-            }
-        )
 
-        Spacer(modifier = Modifier.height(6.dp))
+        // Consolidated editorial ledger card separated by crisp hairlines
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .neumorphicRaised(cornerRadius = 20.dp, offset = 3.dp, blurRadius = 8.dp)
+                .border(
+                    width = 0.75.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                    shape = RoundedCornerShape(20.dp)
+                )
+                .padding(horizontal = 18.dp, vertical = 4.dp)
+        ) {
+            InfoMetricRow(label = "Page Number", value = "Page ${hymn.pageNumber}")
+            HorizontalDivider(thickness = 0.6.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+            InfoMetricRow(label = "Category", value = hymn.category)
+            HorizontalDivider(thickness = 0.6.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+            InfoMetricRow(
+                label = "Structure",
+                value = buildString {
+                    append("$verses verse")
+                    if (verses != 1) append("s")
+                    if (choruses > 0) append(" · $choruses chorus")
+                }
+            )
+            HorizontalDivider(thickness = 0.6.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+            InfoMetricRow(
+                label = "Audio",
+                value = when {
+                    hymn.isOfflineAudio -> "Included (plays offline)"
+                    hymn.hasAudio -> "Available online"
+                    else -> "Lyrics only"
+                }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(2.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -1305,8 +1453,7 @@ private fun InfoMetricRow(label: String, value: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .neumorphicRaised(cornerRadius = 16.dp, offset = 3.dp, blurRadius = 7.dp)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1317,7 +1464,10 @@ private fun InfoMetricRow(label: String, value: String) {
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontFamily = PlayfairDisplayFontFamily,
+                fontWeight = FontWeight.Bold
+            ),
             color = MaterialTheme.colorScheme.primary,
             textAlign = TextAlign.End
         )
@@ -1329,25 +1479,56 @@ private fun NotesTabBody(hymn: Hymn) {
     val scripture = remember(hymn.id) {
         HymnBookContent.scriptureNotes[hymn.id % HymnBookContent.scriptureNotes.size]
     }
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Box(
+    val gold = NeuTheme.colors.goldHighlight
+    val isPreview = LocalInspectionMode.current
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .height(IntrinsicSize.Min)
                 .neumorphicRaised(cornerRadius = 20.dp, offset = 4.dp, blurRadius = 10.dp)
-                .padding(18.dp)
+                .border(
+                    width = 0.75.dp,
+                    color = gold.copy(alpha = 0.30f),
+                    shape = RoundedCornerShape(20.dp)
+                )
+                .clip(RoundedCornerShape(20.dp))
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .fillMaxHeight()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(gold, NeuTheme.colors.brandStart)
+                        )
+                    )
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    WorshipSticker(
-                        drawableRes = R.drawable.img_sticker_hymnal_dove,
-                        contentDescription = "Worship Scripture",
-                        size = 52.dp,
-                        imageScale = 1.24f,
-                        animateFloatMotion = true
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(54.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .border(0.8.dp, gold.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                    ) {
+                        AsyncImage(
+                            model = R.drawable.img_open_bible,
+                            contentDescription = "Worship Scripture",
+                            contentScale = ContentScale.Crop,
+                            placeholder = if (isPreview) painterResource(R.drawable.img_open_bible) else null,
+                            error = if (isPreview) painterResource(R.drawable.img_open_bible) else null,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                     Column {
                         Text(
                             text = "WORSHIP SCRIPTURE",
@@ -1357,19 +1538,23 @@ private fun NotesTabBody(hymn: Hymn) {
                             ),
                             color = MaterialTheme.colorScheme.secondary
                         )
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "— ${scripture.reference}",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            text = scripture.reference,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = PlayfairDisplayFontFamily,
+                                fontWeight = FontWeight.Bold
+                            ),
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
                 Text(
-                    text = scripture.quote,
+                    text = "“${scripture.quote}”",
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontFamily = LoraFontFamily,
                         fontStyle = FontStyle.Italic,
-                        lineHeight = 24.sp
+                        lineHeight = 25.sp
                     ),
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -1377,13 +1562,20 @@ private fun NotesTabBody(hymn: Hymn) {
         }
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = NeuTheme.colors.numberBadgeBg.copy(alpha = 0.7f),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+            border = androidx.compose.foundation.BorderStroke(
+                0.75.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            ),
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
                 text = "From the ZAFM Global Faith Ministries Hymn Book (Page ${hymn.pageNumber}). Lift your voice in faith and unity.",
-                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = LoraFontFamily,
+                    lineHeight = 20.sp
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(14.dp)
             )
         }
@@ -1429,16 +1621,51 @@ private fun HymnSectionBlock(
                     )
                 }
             } else if (verseNumber != null) {
-                Text(
-                    text = "VERSE $verseNumber",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.4.sp,
-                        fontSize = 10.sp
-                    ),
-                    color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.85f),
-                    modifier = Modifier.padding(bottom = 2.dp)
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (centerLyrics) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(0.6.dp)
+                                .background(
+                                    Brush.horizontalGradient(
+                                        colors = listOf(
+                                            Color.Transparent,
+                                            NeuTheme.colors.goldHighlight.copy(alpha = 0.45f)
+                                        )
+                                    )
+                                )
+                        )
+                    }
+                    Text(
+                        text = "VERSE $verseNumber",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.6.sp,
+                            fontSize = 10.sp
+                        ),
+                        color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.9f)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(0.6.dp)
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(
+                                        NeuTheme.colors.goldHighlight.copy(alpha = 0.45f),
+                                        Color.Transparent
+                                    )
+                                )
+                            )
+                    )
+                }
             }
 
             if (useDropCap && section.lines.first().isNotEmpty()) {
@@ -1449,21 +1676,32 @@ private fun HymnSectionBlock(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .padding(end = 10.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(NeuTheme.colors.numberBadgeBg)
-                            .padding(horizontal = 11.dp, vertical = 3.dp),
-                        contentAlignment = Alignment.Center
+                    Row(
+                        modifier = Modifier.padding(end = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .width(2.5.dp)
+                                .height((fontSizeSp * 1.42f).dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors = listOf(
+                                            NeuTheme.colors.goldHighlight,
+                                            NeuTheme.colors.brandStart
+                                        )
+                                    )
+                                )
+                        )
                         Text(
                             text = dropLetter,
                             style = MaterialTheme.typography.displayLarge.copy(
                                 fontFamily = PlayfairDisplayFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = (fontSizeSp * 1.5f).sp,
-                                lineHeight = (fontSizeSp * 1.55f).sp
+                                fontSize = (fontSizeSp * 1.85f).sp,
+                                lineHeight = (fontSizeSp * 1.85f).sp
                             ),
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -1503,17 +1741,17 @@ private fun HymnSectionBlock(
     }
 
     if (styledChorus) {
-        val chorusShape = RoundedCornerShape(20.dp)
+        val chorusShape = RoundedCornerShape(18.dp)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .neumorphicRaised(cornerRadius = 20.dp, offset = 4.dp, blurRadius = 10.dp)
+                .clip(chorusShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f))
                 .border(
-                    width = 0.9.dp,
-                    color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.32f),
+                    width = 0.85.dp,
+                    color = NeuTheme.colors.goldHighlight.copy(alpha = 0.34f),
                     shape = chorusShape
                 )
-                .clip(chorusShape)
         ) {
             Row(
                 modifier = Modifier
@@ -1522,14 +1760,12 @@ private fun HymnSectionBlock(
             ) {
                 Box(
                     modifier = Modifier
-                        .width(4.5.dp)
+                        .width(4.dp)
                         .fillMaxHeight()
-                        .padding(vertical = 12.dp)
-                        .clip(RoundedCornerShape(3.dp))
                         .background(
                             Brush.verticalGradient(
                                 colors = listOf(
-                                    NeuTheme.colors.limeAccent,
+                                    NeuTheme.colors.goldHighlight,
                                     NeuTheme.colors.brandStart
                                 )
                             )

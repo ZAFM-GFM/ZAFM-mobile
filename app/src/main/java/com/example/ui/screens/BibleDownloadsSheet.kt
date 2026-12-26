@@ -366,7 +366,7 @@ fun BibleDownloadsSheet(
                             .background(
                                 if (selected) {
                                     Brush.verticalGradient(
-                                        listOf(Color(0xFF168A39), NeuTheme.colors.brandEnd)
+                                        listOf(NeuTheme.colors.brandStart, NeuTheme.colors.brandEnd)
                                     )
                                 } else {
                                     Brush.verticalGradient(listOf(bgColor, bgColor))
@@ -580,14 +580,14 @@ private fun TranslationDownloadCard(
         modifier = Modifier
             .fillMaxWidth()
             .neuPressScale(interaction, pressedScale = 0.985f)
-            .neumorphicRaised(cornerRadius = 18.dp, offset = 3.5.dp, blurRadius = 9.dp)
             .clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isActive) 0.48f else 0.28f))
             .border(
-                width = if (isActive) 1.2.dp else if (BibleTranslationCatalog.isNdebele(item)) 0.9.dp else 0.dp,
+                width = if (isActive) 1.2.dp else 0.75.dp,
                 color = when {
                     isActive -> MaterialTheme.colorScheme.primary
-                    BibleTranslationCatalog.isNdebele(item) -> gold.copy(alpha = 0.7f)
-                    else -> Color.Transparent
+                    BibleTranslationCatalog.isNdebele(item) -> gold.copy(alpha = 0.72f)
+                    else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
                 },
                 shape = RoundedCornerShape(18.dp)
             )
@@ -613,7 +613,7 @@ private fun TranslationDownloadCard(
                     .background(
                         if (isInstalled) {
                             Brush.linearGradient(
-                                listOf(Color(0xFF158A3A), NeuTheme.colors.brandEnd)
+                                listOf(NeuTheme.colors.brandStart, NeuTheme.colors.brandEnd)
                             )
                         } else if (BibleTranslationCatalog.isNdebele(item) || BibleTranslationCatalog.isAfricanTranslation(item)) {
                             Brush.linearGradient(
@@ -771,7 +771,7 @@ private fun TranslationDownloadCard(
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(
                                     Brush.horizontalGradient(
-                                        listOf(Color(0xFF158A3A), NeuTheme.colors.brandEnd)
+                                        listOf(NeuTheme.colors.brandStart, NeuTheme.colors.brandEnd)
                                     )
                                 )
                                 .clickable(onClick = onDownload)

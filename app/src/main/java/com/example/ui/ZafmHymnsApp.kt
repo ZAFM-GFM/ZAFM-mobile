@@ -541,6 +541,10 @@ private fun TabContentHost(
                 onSetKeepScreenOn = viewModel::setKeepScreenOn,
                 onSetHighlightChorus = viewModel::setHighlightChorus,
                 onSetCenterLyrics = viewModel::setCenterLyrics,
+                onSetBibleLineSpacing = viewModel::setBibleLineSpacing,
+                onSetBibleReaderTone = viewModel::setBibleReaderTone,
+                onSetBibleParagraphMode = viewModel::setBibleParagraphMode,
+                onSetBibleAutoAdvanceChapter = viewModel::setBibleAutoAdvanceChapter,
                 onClearRecents = viewModel::clearRecents,
                 onRestoreRecents = viewModel::restoreRecents
             )

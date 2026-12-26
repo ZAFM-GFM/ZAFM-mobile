@@ -14,10 +14,12 @@ import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -801,7 +803,7 @@ internal fun BibleChapterReaderView(
                                 .height(2.5.dp)
                                 .background(
                                     Brush.horizontalGradient(
-                                        colors = listOf(Color(0xFF28B857), gold)
+                                        colors = listOf(NeuTheme.colors.brandStart, gold)
                                     )
                                 )
                         )
@@ -824,7 +826,7 @@ internal fun BibleChapterReaderView(
                             .height(3.dp)
                             .background(
                                 Brush.horizontalGradient(
-                                    colors = listOf(Color(0xFF158A3A), gold)
+                                    colors = listOf(NeuTheme.colors.brandStart, gold)
                                 )
                             )
                     )
@@ -889,50 +891,75 @@ internal fun BibleChapterReaderView(
                         }
                     }
                 } else {
-                    // Decorative Chapter Ornament
+                    // Architectural Fine-Print Chapter Masthead
                     item(key = "reader_chapter_ornament") {
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(0.75.dp)
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            colors = listOf(Color.Transparent, gold.copy(alpha = 0.55f))
-                                        )
-                                    )
-                            )
-                            Text(
-                                text = "${book.nameFor(translation).uppercase()} · CH. $chapter · ${verses.size} ${if (verses.size == 1) "VERSE" else "VERSES"}",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 9.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.0.sp
-                                ),
-                                color = accentGold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.clickable {
+                                .clickable {
                                     haptics.lightTap()
                                     jumpSheetInitialTab = 2
                                     showJumpSheet = true
                                 }
+                                .padding(horizontal = 24.dp, vertical = 14.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "${book.nameFor(translation).uppercase()} · ${if (book.isOldTestament) "OLD TESTAMENT" else "NEW TESTAMENT"}",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.6.sp
+                                ),
+                                color = accentGold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(0.75.dp)
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            colors = listOf(gold.copy(alpha = 0.55f), Color.Transparent)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(0.75.dp)
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                colors = listOf(Color.Transparent, gold.copy(alpha = 0.55f))
+                                            )
                                         )
-                                    )
+                                )
+                                Text(
+                                    text = chapter.toString(),
+                                    style = MaterialTheme.typography.displayMedium.copy(
+                                        fontFamily = PlayfairDisplayFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 44.sp,
+                                        lineHeight = 48.sp
+                                    ),
+                                    color = inkPrimary
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(0.75.dp)
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                colors = listOf(gold.copy(alpha = 0.55f), Color.Transparent)
+                                            )
+                                        )
+                                )
+                            }
+                            Text(
+                                text = "${verses.size} ${if (verses.size == 1) "verse" else "verses"} · Tap any verse to save or share",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = LoraFontFamily,
+                                    fontStyle = FontStyle.Italic,
+                                    fontSize = 11.5.sp
+                                ),
+                                color = inkMuted.copy(alpha = 0.85f)
                             )
                         }
                     }
@@ -941,6 +968,7 @@ internal fun BibleChapterReaderView(
                         // Whole-Chapter continuous reading layout
                         item(key = "reader_whole_chapter_${book.number}_$chapter") {
                             val queryTrimmed = chapterQuery.trim()
+                            val brandStart = NeuTheme.colors.brandStart
                             val paragraphText = remember(
                                 verses,
                                 translation,
@@ -949,7 +977,8 @@ internal fun BibleChapterReaderView(
                                 highlightVerse,
                                 queryTrimmed,
                                 accentGold,
-                                gold
+                                gold,
+                                brandStart
                             ) {
                                 buildAnnotatedString {
                                     verses.forEachIndexed { idx, v ->
@@ -967,7 +996,7 @@ internal fun BibleChapterReaderView(
                                             append("${v.verse} ")
                                         }
                                         val verseBg = when {
-                                            isHighlight -> Color(0xFF158A3A).copy(alpha = 0.22f)
+                                            isHighlight -> brandStart.copy(alpha = 0.22f)
                                             isSaved -> gold.copy(alpha = 0.22f)
                                             else -> Color.Transparent
                                         }
@@ -996,7 +1025,7 @@ internal fun BibleChapterReaderView(
                             )
                         }
                     } else {
-                        // Classic Verse-by-Verse scannable layout
+                        // Serene Fine-Print Verse-by-Verse Layout (clean left margin numerals + gold ribbon when saved)
                         val queryTrimmed = chapterQuery.trim()
                         items(
                             items = verses,
@@ -1007,24 +1036,14 @@ internal fun BibleChapterReaderView(
                             val isHighlighted = highlightVerse == verse.verse ||
                                 (matchingVerseNumbers.getOrNull(activeMatchCursor) == verse.verse && queryTrimmed.length >= 2)
                             val rowBg = when {
-                                isHighlighted -> MaterialTheme.colorScheme.primary.copy(alpha = if (NeuTheme.colors.isDark || tone == BibleReaderTone.NIGHT) 0.24f else 0.14f)
-                                isSaved -> gold.copy(alpha = if (NeuTheme.colors.isDark || tone == BibleReaderTone.NIGHT) 0.16f else 0.20f)
+                                isHighlighted -> NeuTheme.colors.brandStart.copy(alpha = if (NeuTheme.colors.isDark || tone == BibleReaderTone.NIGHT) 0.22f else 0.10f)
+                                isSaved -> gold.copy(alpha = if (NeuTheme.colors.isDark || tone == BibleReaderTone.NIGHT) 0.14f else 0.15f)
                                 else -> Color.Transparent
                             }
-                            val rowBorderColor = when {
-                                isHighlighted -> MaterialTheme.colorScheme.primary.copy(alpha = 0.48f)
-                                isSaved -> gold.copy(alpha = 0.50f)
-                                else -> Color.Transparent
-                            }
-                            val badgeBg = when {
-                                isHighlighted -> MaterialTheme.colorScheme.primary
-                                isSaved -> gold.copy(alpha = if (NeuTheme.colors.isDark || tone == BibleReaderTone.NIGHT) 0.30f else 0.36f)
-                                else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                            }
-                            val badgeTextColor = when {
-                                isHighlighted -> Color.White
-                                isSaved -> if (NeuTheme.colors.isDark || tone == BibleReaderTone.NIGHT) gold else Color(0xFF6B4702)
-                                else -> if (tone == BibleReaderTone.SEPIA) Color(0xFF14662E) else MaterialTheme.colorScheme.primary
+                            val numeralColor = when {
+                                isHighlighted -> if (tone == BibleReaderTone.NIGHT || NeuTheme.colors.isDark) gold else NeuTheme.colors.brandStart
+                                isSaved -> accentGold
+                                else -> accentGold.copy(alpha = 0.85f)
                             }
 
                             val styledVerse = remember(verse.text, queryTrimmed, gold) {
@@ -1036,20 +1055,10 @@ internal fun BibleChapterReaderView(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .height(IntrinsicSize.Min)
                                     .padding(horizontal = 16.dp)
-                                    .clip(RoundedCornerShape(18.dp))
+                                    .clip(RoundedCornerShape(14.dp))
                                     .background(rowBg)
-                                    .then(
-                                        if (isSaved || isHighlighted) {
-                                            Modifier.border(
-                                                width = if (isHighlighted) 0.9.dp else 0.8.dp,
-                                                color = rowBorderColor,
-                                                shape = RoundedCornerShape(18.dp)
-                                            )
-                                        } else {
-                                            Modifier
-                                        }
-                                    )
                                     .clickable {
                                         if (isFullScreen) {
                                             showFullScreenChrome = !showFullScreenChrome
@@ -1058,67 +1067,57 @@ internal fun BibleChapterReaderView(
                                             selectedVerseForSheet = verse
                                         }
                                     }
-                                    .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)
                                     .testTag("bible_verse_row_${verse.verse}"),
                                 verticalAlignment = Alignment.Top
                             ) {
-                                Box(
+                                if (isSaved || isHighlighted) {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(3.dp)
+                                            .fillMaxHeight()
+                                            .background(if (isHighlighted) NeuTheme.colors.brandStart else gold)
+                                    )
+                                } else {
+                                    Spacer(modifier = Modifier.width(3.dp))
+                                }
+                                Row(
                                     modifier = Modifier
-                                        .padding(top = 3.dp)
-                                        .size(28.dp)
-                                        .clip(CircleShape)
-                                        .background(badgeBg),
-                                    contentAlignment = Alignment.Center
+                                        .weight(1f)
+                                        .padding(start = 10.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+                                    verticalAlignment = Alignment.Top
                                 ) {
                                     Text(
                                         text = verse.verse.toString(),
-                                        style = MaterialTheme.typography.labelSmall.copy(
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontFamily = PlayfairDisplayFontFamily,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 11.sp
+                                            fontSize = (readerSize * 0.72f).coerceIn(11f, 16f).sp
                                         ),
-                                        color = badgeTextColor
+                                        color = numeralColor,
+                                        textAlign = TextAlign.End,
+                                        modifier = Modifier
+                                            .width(28.dp)
+                                            .padding(top = 3.dp)
                                     )
-                                }
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Text(
-                                    text = styledVerse,
-                                    style = MaterialTheme.typography.bodyLarge.copy(
-                                        fontFamily = LoraFontFamily,
-                                        fontSize = readerSize.sp,
-                                        lineHeight = (readerSize * readerSpacing).sp
-                                    ),
-                                    color = inkPrimary,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .padding(top = 2.dp)
-                                )
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    IconButton(
-                                        onClick = {
-                                            haptics.lightTap()
-                                            onToggleBookmark(key)
-                                        },
-                                        modifier = Modifier.testTag("bible_verse_bookmark_${verse.verse}")
-                                    ) {
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text(
+                                        text = styledVerse,
+                                        style = MaterialTheme.typography.bodyLarge.copy(
+                                            fontFamily = LoraFontFamily,
+                                            fontSize = readerSize.sp,
+                                            lineHeight = (readerSize * readerSpacing).sp
+                                        ),
+                                        color = inkPrimary,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    if (isSaved) {
                                         Icon(
-                                            imageVector = if (isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
-                                            contentDescription = if (isSaved) "Remove bookmark" else "Bookmark verse",
-                                            tint = if (isSaved) gold else inkMuted,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                    IconButton(
-                                        onClick = {
-                                            haptics.lightTap()
-                                            shareVerse(verse)
-                                        },
-                                        modifier = Modifier.testTag("bible_verse_share_${verse.verse}")
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Share,
-                                            contentDescription = stringResource(R.string.bible_share_verse),
-                                            tint = inkMuted.copy(alpha = 0.72f),
-                                            modifier = Modifier.size(17.dp)
+                                            imageVector = Icons.Filled.Bookmark,
+                                            contentDescription = "Bookmarked",
+                                            tint = gold,
+                                            modifier = Modifier
+                                                .padding(start = 8.dp, top = 4.dp)
+                                                .size(16.dp)
                                         )
                                     }
                                 }
@@ -1175,21 +1174,45 @@ internal fun BibleChapterReaderView(
                         }
                     }
 
-                    // Translation attribution footer
+                    // Translation attribution colophon
                     item(key = "reader_attribution") {
-                        Text(
-                            text = "${translation.fullName}\n${translation.attribution}",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = LoraFontFamily,
-                                fontStyle = FontStyle.Italic,
-                                lineHeight = 18.sp
-                            ),
-                            color = inkMuted,
-                            textAlign = TextAlign.Center,
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 24.dp, vertical = 8.dp)
-                        )
+                                .padding(horizontal = 24.dp, vertical = 14.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.width(120.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(0.8.dp)
+                                        .background(gold.copy(alpha = 0.45f))
+                                )
+                                Text(text = "✦", fontSize = 10.sp, color = accentGold)
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(0.8.dp)
+                                        .background(gold.copy(alpha = 0.45f))
+                                )
+                            }
+                            Text(
+                                text = "${translation.fullName}\n${translation.attribution}",
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = LoraFontFamily,
+                                    fontStyle = FontStyle.Italic,
+                                    lineHeight = 18.sp
+                                ),
+                                color = inkMuted,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 }
             }
@@ -1508,7 +1531,7 @@ private fun ChapterNavPill(
             )
         )
         isNext == true -> Brush.horizontalGradient(
-            listOf(Color(0xFF158A3A), NeuTheme.colors.brandEnd)
+            listOf(NeuTheme.colors.brandStart, NeuTheme.colors.brandEnd)
         )
         else -> null
     }
