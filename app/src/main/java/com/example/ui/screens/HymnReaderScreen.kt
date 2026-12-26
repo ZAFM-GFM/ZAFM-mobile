@@ -155,6 +155,7 @@ fun HymnReaderScreen(
     onSetKeepScreenOn: (Boolean) -> Unit,
     onSetHighlightChorus: (Boolean) -> Unit,
     onSetCenterLyrics: (Boolean) -> Unit,
+    onSaveHymnNote: (Int, String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     if (hymns.isEmpty()) return
@@ -417,7 +418,9 @@ fun HymnReaderScreen(
                     },
                     fontSizeSp = preferences.fontSizeSp,
                     highlightChorus = preferences.highlightChorus,
-                    centerLyrics = preferences.centerLyrics
+                    centerLyrics = preferences.centerLyrics,
+                    personalNote = preferences.hymnNotes[pageHymn.id].orEmpty(),
+                    onSavePersonalNote = { note -> onSaveHymnNote(pageHymn.id, note) }
                 )
             }
 
@@ -730,7 +733,9 @@ private fun HymnWorshipSheetPage(
     onScrolledPastHero: (Boolean) -> Unit,
     fontSizeSp: Float,
     highlightChorus: Boolean,
-    centerLyrics: Boolean
+    centerLyrics: Boolean,
+    personalNote: String,
+    onSavePersonalNote: (String) -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
     val scrollState = rememberScrollState()
@@ -993,7 +998,11 @@ private fun HymnWorshipSheetPage(
                             onShare = onShare,
                             onCopy = onCopy
                         )
-                        ReaderSheetTab.NOTES -> NotesTabBody(hymn = hymn)
+                        ReaderSheetTab.NOTES -> NotesTabBody(
+                            hymn = hymn,
+                            savedNote = personalNote,
+                            onSaveNote = onSavePersonalNote
+                        )
                     }
                 }
 
@@ -1475,10 +1484,17 @@ private fun InfoMetricRow(label: String, value: String) {
 }
 
 @Composable
-private fun NotesTabBody(hymn: Hymn) {
+private fun NotesTabBody(
+    hymn: Hymn,
+    savedNote: String,
+    onSaveNote: (String) -> Unit
+) {
     val scripture = remember(hymn.id) {
         HymnBookContent.scriptureNotes[hymn.id % HymnBookContent.scriptureNotes.size]
     }
+    val cleanQuote = remember(scripture.quote) { scripture.quote.trim().trim('"') }
+    var draftNote by remember(hymn.id, savedNote) { mutableStateOf(savedNote) }
+    var justSaved by remember(hymn.id) { mutableStateOf(false) }
     val gold = NeuTheme.colors.goldHighlight
     val isPreview = LocalInspectionMode.current
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -1550,7 +1566,7 @@ private fun NotesTabBody(hymn: Hymn) {
                     }
                 }
                 Text(
-                    text = "“${scripture.quote}”",
+                    text = "“$cleanQuote”",
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontFamily = LoraFontFamily,
                         fontStyle = FontStyle.Italic,
@@ -1560,6 +1576,67 @@ private fun NotesTabBody(hymn: Hymn) {
                 )
             }
         }
+
+        // Personal Reflection & Choir Notes (saved locally via DataStore)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .neumorphicRaised(cornerRadius = 20.dp, offset = 4.dp, blurRadius = 10.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .border(0.75.dp, gold.copy(alpha = 0.28f), RoundedCornerShape(20.dp))
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = "PERSONAL REFLECTION NOTE",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    letterSpacing = 1.2.sp,
+                    fontWeight = FontWeight.Bold
+                ),
+                color = MaterialTheme.colorScheme.primary
+            )
+            androidx.compose.material3.OutlinedTextField(
+                value = draftNote,
+                onValueChange = {
+                    draftNote = it
+                    justSaved = false
+                },
+                placeholder = { Text("Write a reflection, prayer, or choir key note…") },
+                minLines = 3,
+                maxLines = 6,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("reader_personal_note_input")
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = when {
+                        justSaved -> "Saved on this device"
+                        draftNote.trim() == savedNote.trim() && savedNote.isNotBlank() -> "Note saved"
+                        else -> "Stored privately on device"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                androidx.compose.material3.Button(
+                    onClick = {
+                        onSaveNote(draftNote)
+                        justSaved = true
+                    },
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = NeuTheme.colors.brandStart
+                    ),
+                    modifier = Modifier.testTag("reader_save_note_button")
+                ) {
+                    Text("Save Note", color = Color.White)
+                }
+            }
+        }
+
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),

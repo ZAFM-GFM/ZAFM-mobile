@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.model.ThemeMode
 import com.example.ui.HymnViewModel
+import com.example.ui.MinistryViewModel
 import com.example.ui.ZafmHymnsApp
 import com.example.ui.navigation.rememberReduceMotion
 import com.example.ui.screens.ZafmSplashScreen
@@ -34,7 +35,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val hymnViewModel: HymnViewModel = viewModel()
+            val ministryViewModel: MinistryViewModel = viewModel()
             val uiState by hymnViewModel.uiState.collectAsStateWithLifecycle()
+            val ministryState by ministryViewModel.uiState.collectAsStateWithLifecycle()
             val reduceMotion = rememberReduceMotion()
             var showSplash by remember { mutableStateOf(true) }
 
@@ -69,7 +72,9 @@ class MainActivity : ComponentActivity() {
                 Box(modifier = Modifier.fillMaxSize()) {
                     ZafmHymnsApp(
                         uiState = uiState,
-                        viewModel = hymnViewModel
+                        viewModel = hymnViewModel,
+                        ministryState = ministryState,
+                        ministryViewModel = ministryViewModel
                     )
                     AnimatedVisibility(
                         visible = showSplash,

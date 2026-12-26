@@ -29,10 +29,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -127,6 +129,8 @@ fun SettingsScreen(
     }
     var showClearActionSheet by remember { mutableStateOf(false) }
     var showAboutSheet by remember { mutableStateOf(false) }
+    var showLordsPrayerSheet by remember { mutableStateOf(false) }
+    var showWorshipNotesSheet by remember { mutableStateOf(false) }
 
     BackHandler(onBack = onBackToHome)
 
@@ -375,6 +379,38 @@ fun SettingsScreen(
                                 onOpenPrograms()
                             },
                             testTag = "more_programs_row"
+                        )
+                        HorizontalDivider(
+                            thickness = 0.6.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f),
+                            modifier = Modifier.padding(vertical = 3.dp)
+                        )
+                        SanctuaryMenuRow(
+                            icon = Icons.Filled.VolunteerActivism,
+                            iconTint = iconGold,
+                            title = "The Lord's Prayer",
+                            subtitle = "Baba Wedu (ChiShona · Matt 6:9–13)",
+                            onClick = {
+                                haptics.lightTap()
+                                showLordsPrayerSheet = true
+                            },
+                            testTag = "more_lords_prayer_row"
+                        )
+                        HorizontalDivider(
+                            thickness = 0.6.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f),
+                            modifier = Modifier.padding(vertical = 3.dp)
+                        )
+                        SanctuaryMenuRow(
+                            icon = Icons.Filled.AutoAwesome,
+                            iconTint = iconEmerald,
+                            title = "Worship Notes & Foreword",
+                            subtitle = "Ministry preface & 12 scripture notes",
+                            onClick = {
+                                haptics.lightTap()
+                                showWorshipNotesSheet = true
+                            },
+                            testTag = "more_worship_notes_row"
                         )
                         HorizontalDivider(
                             thickness = 0.6.dp,
@@ -783,5 +819,13 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (showLordsPrayerSheet) {
+        LordsPrayerSheet(onDismiss = { showLordsPrayerSheet = false })
+    }
+
+    if (showWorshipNotesSheet) {
+        WorshipNotesLibrarySheet(onDismiss = { showWorshipNotesSheet = false })
     }
 }

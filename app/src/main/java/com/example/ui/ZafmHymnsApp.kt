@@ -117,6 +117,8 @@ private val NAV_ITEMS = listOf(
 fun ZafmHymnsApp(
     uiState: HymnUiState,
     viewModel: HymnViewModel,
+    ministryState: MinistryUiState = MinistryUiState(),
+    ministryViewModel: MinistryViewModel? = null,
     modifier: Modifier = Modifier
 ) {
     val activeReaderId = uiState.activeReaderHymnId
@@ -252,7 +254,7 @@ fun ZafmHymnsApp(
     }
 
     AnimatedContent(
-        targetState = activeReaderId != null,
+        targetState = if (activeReaderId != null) "READER" else "MAIN",
         transitionSpec = {
             if (reduceMotion) {
                 fadeIn(tween(0)) togetherWith fadeOut(tween(0))
@@ -262,8 +264,8 @@ fun ZafmHymnsApp(
         },
         label = "reader_transition",
         modifier = modifier.fillMaxSize()
-    ) { isReading ->
-        if (isReading && activeReaderId != null) {
+    ) { mode ->
+        if (mode == "READER" && activeReaderId != null) {
             HymnReaderScreen(
                 hymns = uiState.activeReaderList,
                 initialHymnId = activeReaderId,
@@ -280,7 +282,8 @@ fun ZafmHymnsApp(
                 onSetThemeMode = viewModel::setThemeMode,
                 onSetKeepScreenOn = viewModel::setKeepScreenOn,
                 onSetHighlightChorus = viewModel::setHighlightChorus,
-                onSetCenterLyrics = viewModel::setCenterLyrics
+                onSetCenterLyrics = viewModel::setCenterLyrics,
+                onSaveHymnNote = viewModel::saveHymnNote
             )
         } else {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -354,6 +357,8 @@ fun ZafmHymnsApp(
                             TabContentHost(
                                 uiState = uiState,
                                 viewModel = viewModel,
+                                ministryState = ministryState,
+                                onRefreshMinistry = { ministryViewModel?.refreshPublic() },
                                 homeListState = homeListState,
                                 hymnsListState = hymnsListState,
                                 bibleListState = bibleListState,
@@ -379,6 +384,8 @@ fun ZafmHymnsApp(
                         TabContentHost(
                             uiState = uiState,
                             viewModel = viewModel,
+                            ministryState = ministryState,
+                            onRefreshMinistry = { ministryViewModel?.refreshPublic() },
                             homeListState = homeListState,
                             hymnsListState = hymnsListState,
                             bibleListState = bibleListState,
@@ -427,6 +434,8 @@ fun ZafmHymnsApp(
 private fun TabContentHost(
     uiState: HymnUiState,
     viewModel: HymnViewModel,
+    ministryState: MinistryUiState,
+    onRefreshMinistry: () -> Unit,
     homeListState: LazyListState,
     hymnsListState: LazyListState,
     bibleListState: LazyListState,
@@ -468,6 +477,7 @@ private fun TabContentHost(
 
             AppTab.HOME.name -> HomeScreen(
                 uiState = uiState,
+                ministryState = ministryState,
                 listState = homeListState,
                 floatingBarBottomSpace = floatingBarBottomSpace,
                 onOpenAllHymns = viewModel::openAllHymns,
@@ -517,10 +527,13 @@ private fun TabContentHost(
             )
 
             AppTab.PROGRAMS.name -> ProgramsScreen(
+                ministryState = ministryState,
+                savedProgramIds = uiState.preferences.savedProgramIds,
                 listState = programsListState,
                 floatingBarBottomSpace = floatingBarBottomSpace,
-                onBackToHome = { viewModel.selectTab(AppTab.HOME) },
-                onOpenSettings = { viewModel.selectTab(AppTab.SETTINGS) }
+                onRefresh = onRefreshMinistry,
+                onToggleSaveProgram = viewModel::toggleSavedProgram,
+                onBackToHome = { viewModel.selectTab(AppTab.HOME) }
             )
 
             else -> SettingsScreen(

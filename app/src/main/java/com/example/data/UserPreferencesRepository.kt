@@ -33,7 +33,9 @@ data class UserPreferences(
     val bibleReaderTone: String = "DEFAULT",
     val bibleAutoScrollSpeed: Float = 1.0f,
     val bibleAutoAdvanceChapter: Boolean = true,
-    val bibleParagraphMode: Boolean = false
+    val bibleParagraphMode: Boolean = false,
+    val savedProgramIds: Set<String> = emptySet(),
+    val hymnNotes: Map<Int, String> = emptyMap()
 )
 
 class UserPreferencesRepository(private val context: Context) {
@@ -57,6 +59,8 @@ class UserPreferencesRepository(private val context: Context) {
         val BIBLE_AUTO_SCROLL_SPEED = floatPreferencesKey("bible_auto_scroll_speed")
         val BIBLE_AUTO_ADVANCE = booleanPreferencesKey("bible_auto_advance_chapter")
         val BIBLE_PARAGRAPH_MODE = booleanPreferencesKey("bible_paragraph_mode")
+        val SAVED_PROGRAM_IDS = stringPreferencesKey("saved_program_ids")
+        val HYMN_NOTES_JSON = stringPreferencesKey("hymn_notes_json")
     }
 
     val preferences: Flow<UserPreferences> = context.hymnDataStore.data.map { prefs ->
@@ -86,6 +90,28 @@ class UserPreferencesRepository(private val context: Context) {
             ?.toSet()
             ?: emptySet()
 
+        val savedPrograms = prefs[Keys.SAVED_PROGRAM_IDS]
+            ?.split(",")
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?.toSet()
+            ?: emptySet()
+
+        val hymnNotes = prefs[Keys.HYMN_NOTES_JSON]?.let { raw ->
+            runCatching {
+                val obj = org.json.JSONObject(raw)
+                buildMap<Int, String> {
+                    val keys = obj.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        val id = k.toIntOrNull() ?: continue
+                        val note = obj.optString(k)
+                        if (note.isNotBlank()) put(id, note)
+                    }
+                }
+            }.getOrDefault(emptyMap())
+        } ?: emptyMap()
+
         UserPreferences(
             favoriteIds = favs,
             recentIds = recents,
@@ -104,7 +130,9 @@ class UserPreferencesRepository(private val context: Context) {
             bibleReaderTone = prefs[Keys.BIBLE_READER_TONE] ?: "DEFAULT",
             bibleAutoScrollSpeed = (prefs[Keys.BIBLE_AUTO_SCROLL_SPEED] ?: 1.0f).coerceIn(0.4f, 3.0f),
             bibleAutoAdvanceChapter = prefs[Keys.BIBLE_AUTO_ADVANCE] ?: true,
-            bibleParagraphMode = prefs[Keys.BIBLE_PARAGRAPH_MODE] ?: false
+            bibleParagraphMode = prefs[Keys.BIBLE_PARAGRAPH_MODE] ?: false,
+            savedProgramIds = savedPrograms,
+            hymnNotes = hymnNotes
         )
     }
 
@@ -243,6 +271,38 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun setBibleParagraphMode(enabled: Boolean) {
         context.hymnDataStore.edit { prefs ->
             prefs[Keys.BIBLE_PARAGRAPH_MODE] = enabled
+        }
+    }
+
+    suspend fun toggleSavedProgram(programId: String) {
+        val clean = programId.trim()
+        if (clean.isEmpty()) return
+        context.hymnDataStore.edit { prefs ->
+            val current = prefs[Keys.SAVED_PROGRAM_IDS]
+                ?.split(",")
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                ?.toMutableSet()
+                ?: mutableSetOf()
+            if (!current.add(clean)) {
+                current.remove(clean)
+            }
+            prefs[Keys.SAVED_PROGRAM_IDS] = current.sorted().joinToString(",")
+        }
+    }
+
+    suspend fun saveHymnNote(hymnId: Int, note: String) {
+        context.hymnDataStore.edit { prefs ->
+            val obj = prefs[Keys.HYMN_NOTES_JSON]?.let { raw ->
+                runCatching { org.json.JSONObject(raw) }.getOrNull()
+            } ?: org.json.JSONObject()
+            val trimmed = note.trim()
+            if (trimmed.isEmpty()) {
+                obj.remove(hymnId.toString())
+            } else {
+                obj.put(hymnId.toString(), trimmed.take(2000))
+            }
+            prefs[Keys.HYMN_NOTES_JSON] = obj.toString()
         }
     }
 

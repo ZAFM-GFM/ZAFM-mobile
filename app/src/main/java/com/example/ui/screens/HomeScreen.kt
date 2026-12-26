@@ -78,8 +78,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.model.AnnouncementPriority
+import com.example.model.DateFormatters
 import com.example.model.Hymn
+import com.example.model.ProgramBucket
 import com.example.ui.HymnUiState
+import com.example.ui.MinistryUiState
 import com.example.ui.components.EditorialIconButton
 import com.example.ui.components.ZafmLogoBadge
 import com.example.ui.navigation.lightTap
@@ -113,6 +117,7 @@ private val HOME_FEATURED_VERSES = listOf(
 @Composable
 fun HomeScreen(
     uiState: HymnUiState,
+    ministryState: MinistryUiState = MinistryUiState(),
     listState: LazyListState,
     floatingBarBottomSpace: Boolean,
     onOpenAllHymns: () -> Unit,
@@ -138,7 +143,34 @@ fun HomeScreen(
         }
     }
 
-    val pagerState = rememberPagerState(pageCount = { HOME_FEATURED_VERSES.size })
+    val featuredVerses = remember(ministryState.appContent) {
+        val remote = ministryState.appContent
+        if (remote != null && remote.dailyVerseQuote.isNotBlank()) {
+            val remoteItem = FeaturedVerse(
+                quote = "\"${remote.dailyVerseQuote.trim().trim('"')}\"",
+                reference = remote.dailyVerseRef.ifBlank { "ZAFM Daily Word" }
+            )
+            listOf(remoteItem) + HOME_FEATURED_VERSES.drop(1)
+        } else {
+            HOME_FEATURED_VERSES
+        }
+    }
+    val nextProgram = remember(ministryState.programs) {
+        val now = System.currentTimeMillis()
+        ministryState.programs
+            .filter {
+                val b = it.bucketAt(now)
+                b == ProgramBucket.ONGOING || b == ProgramBucket.UPCOMING
+            }
+            .minByOrNull { it.startAtMs }
+    }
+    val topAnnouncement = remember(ministryState.announcements) {
+        ministryState.activeAnnouncements.firstOrNull()
+    }
+    val mottoText = ministryState.appContent?.churchMotto?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.church_motto)
+
+    val pagerState = rememberPagerState(pageCount = { featuredVerses.size })
 
     Box(
         modifier = modifier
@@ -206,7 +238,7 @@ fun HomeScreen(
                             maxLines = 1
                         )
                         Text(
-                            text = stringResource(R.string.church_motto),
+                            text = mottoText,
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = LoraFontFamily,
                                 fontStyle = FontStyle.Italic,
@@ -381,7 +413,7 @@ fun HomeScreen(
                                 state = pagerState,
                                 modifier = Modifier.fillMaxSize()
                             ) { page ->
-                                val verse = HOME_FEATURED_VERSES[page]
+                                val verse = featuredVerses[page]
                                 Column(
                                     modifier = Modifier
                                         .fillMaxSize()
@@ -442,7 +474,7 @@ fun HomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                repeat(HOME_FEATURED_VERSES.size) { idx ->
+                                repeat(featuredVerses.size) { idx ->
                                     val isCurrent = pagerState.currentPage == idx
                                     val dotWidth by animateDpAsState(
                                         targetValue = if (isCurrent) 22.dp else 5.dp,
@@ -692,6 +724,128 @@ fun HomeScreen(
                                     .weight(1f)
                                     .testTag("home_tile_favorites")
                             )
+                        }
+                    }
+                }
+
+                // Live Announcement & Next Upcoming Program from Supabase
+                if (topAnnouncement != null || nextProgram != null) {
+                    item(key = "home_live_church_updates") {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 18.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            topAnnouncement?.let { notice ->
+                                val urgent = notice.priority == AnnouncementPriority.URGENT
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(
+                                            if (urgent) MaterialTheme.colorScheme.error.copy(alpha = 0.11f)
+                                            else gold.copy(alpha = if (isDark) 0.14f else 0.16f)
+                                        )
+                                        .border(
+                                            0.8.dp,
+                                            if (urgent) MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
+                                            else gold.copy(alpha = 0.45f),
+                                            RoundedCornerShape(16.dp)
+                                        )
+                                        .clickable {
+                                            haptics.lightTap()
+                                            onOpenPrograms()
+                                        }
+                                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                                        .testTag("home_announcement_card"),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Text(
+                                        text = if (urgent) "URGENT" else "NOTICE",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 9.5.sp,
+                                            letterSpacing = 0.8.sp
+                                        ),
+                                        color = if (urgent) MaterialTheme.colorScheme.error
+                                        else if (isDark) gold else Color(0xFF7D5804)
+                                    )
+                                    Text(
+                                        text = notice.title,
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                            nextProgram?.let { prog ->
+                                val (monthLabel, dayLabel) = DateFormatters.formatMonthDayBadge(prog.startAtMs)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .neumorphicRaised(cornerRadius = 20.dp, offset = 3.5.dp, blurRadius = 10.dp)
+                                        .clip(RoundedCornerShape(20.dp))
+                                        .border(0.75.dp, gold.copy(alpha = 0.34f), RoundedCornerShape(20.dp))
+                                        .clickable {
+                                            haptics.lightTap()
+                                            onOpenPrograms()
+                                        }
+                                        .padding(14.dp)
+                                        .testTag("home_next_program_card"),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .width(50.dp)
+                                            .height(54.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(Brush.verticalGradient(listOf(NeuTheme.colors.brandStart, NeuTheme.colors.brandEnd))),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Text(monthLabel, style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold), color = gold)
+                                        Text(dayLabel, style = MaterialTheme.typography.titleMedium.copy(fontFamily = PlayfairDisplayFontFamily, fontWeight = FontWeight.Bold), color = Color.White)
+                                    }
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "NEXT PROGRAM · ${prog.category.uppercase()}",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.9.sp),
+                                            color = MaterialTheme.colorScheme.secondary
+                                        )
+                                        Text(
+                                            text = prog.title,
+                                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = PlayfairDisplayFontFamily, fontWeight = FontWeight.Bold),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = prog.formattedTimeRange() + if (prog.location.isNotBlank()) " · ${prog.location}" else "",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                        contentDescription = "Open programs",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }

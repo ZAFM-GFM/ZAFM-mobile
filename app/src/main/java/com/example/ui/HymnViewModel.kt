@@ -419,6 +419,18 @@ class HymnViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun toggleSavedProgram(programId: String) {
+        viewModelScope.launch {
+            prefsRepository.toggleSavedProgram(programId)
+        }
+    }
+
+    fun saveHymnNote(hymnId: Int, note: String) {
+        viewModelScope.launch {
+            prefsRepository.saveHymnNote(hymnId, note)
+        }
+    }
+
     private data class LocalFilterState(
         val isLoading: Boolean,
         val hymns: List<Hymn>,

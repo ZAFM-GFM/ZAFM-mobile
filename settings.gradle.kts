@@ -24,4 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "ZAFM Worship"
 
-include(":app")
+include(":app", ":admin")
