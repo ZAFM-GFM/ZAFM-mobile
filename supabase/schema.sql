@@ -1,11 +1,15 @@
 -- ============================================================================
--- ZAFM Worship — Supabase Database Schema & Row Level Security (RLS)
+-- ZAFM Worship & ZAFM Admin — Supabase Schema, Grants & Row Level Security
 -- ============================================================================
--- Run this script once in your Supabase Dashboard -> SQL Editor.
+-- Run this script once in Supabase Dashboard -> SQL Editor.
 --
--- After running this script and creating your admin account in the app
--- (or in Supabase Dashboard -> Authentication -> Users), promote your
--- account to admin with:
+-- If you ALREADY ran an earlier version of this schema and hit
+-- "permission denied for table profiles" (code 42501) or RLS policy errors,
+-- you can run either this updated script OR supabase/fix_permissions.sql.
+-- Both are safe and preserve all existing data.
+--
+-- After creating your admin account in Supabase Authentication -> Users,
+-- promote that account to admin in SQL Editor:
 --
 --   update public.profiles
 --   set role = 'admin'
@@ -13,16 +17,20 @@
 --
 -- Security model:
 --   - Public (anon / authenticated members) can READ only published programs,
---     published announcements, active ministries, and app_content.
+--     published non-expired announcements, active ministries, and app_content.
+--   - Authenticated users can READ only their own profile (or all if admin)
+--     and update only their own full_name (never role/email/id).
 --   - Only authenticated users with profiles.role = 'admin' can INSERT, UPDATE,
---     DELETE, or view draft records.
---   - Users cannot self-escalate their own profiles.role.
+--     DELETE, or read draft/inactive records.
 -- ============================================================================
 
 create extension if not exists "pgcrypto";
 
+grant usage on schema public to anon, authenticated;
+grant all on schema public to service_role;
+
 -- ----------------------------------------------------------------------------
--- 1. Profiles & Admin Role Helper
+-- 1. Profiles & Non-Recursive Role Helpers
 -- ----------------------------------------------------------------------------
 create table if not exists public.profiles (
     id uuid primary key references auth.users (id) on delete cascade,
@@ -40,25 +48,41 @@ returns boolean
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
     select exists (
         select 1
         from public.profiles
-        where id = auth.uid()
+        where id = (select auth.uid())
           and role = 'admin'
     );
+$$;
+
+create or replace function public.current_user_role()
+returns text
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+    select role
+    from public.profiles
+    where id = (select auth.uid())
+    limit 1;
 $$;
 
 revoke all on function public.is_admin() from public;
 grant execute on function public.is_admin() to anon, authenticated;
 
--- Automatically create a member profile whenever a new Supabase Auth user signs up.
+revoke all on function public.current_user_role() from public, anon;
+grant execute on function public.current_user_role() to authenticated;
+
+-- Automatically create a member profile whenever a new Supabase Auth user is created.
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 begin
     insert into public.profiles (id, email, full_name, role)
@@ -75,25 +99,45 @@ begin
 end;
 $$;
 
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
     after insert on auth.users
     for each row execute function public.handle_new_user();
 
+-- Backfill profiles for any auth.users created before this trigger existed.
+insert into public.profiles (id, email, full_name, role)
+select
+    u.id,
+    coalesce(u.email, ''),
+    coalesce(u.raw_user_meta_data ->> 'full_name', ''),
+    'member'
+from auth.users u
+on conflict (id) do nothing;
+
+-- Explicit least-privilege grants for profiles (prevents 42501 & blocks role tampering).
+revoke all on table public.profiles from public, anon, authenticated;
+grant select on table public.profiles to authenticated;
+grant update (full_name) on table public.profiles to authenticated;
+grant all on table public.profiles to service_role;
+
 drop policy if exists "profiles_select_own_or_admin" on public.profiles;
 create policy "profiles_select_own_or_admin"
     on public.profiles
     for select
-    using (auth.uid() = id or public.is_admin());
+    to authenticated
+    using ((select auth.uid()) = id or public.is_admin());
 
 drop policy if exists "profiles_update_own_non_role" on public.profiles;
 create policy "profiles_update_own_non_role"
     on public.profiles
     for update
-    using (auth.uid() = id)
+    to authenticated
+    using ((select auth.uid()) = id)
     with check (
-        auth.uid() = id
-        and role = (select role from public.profiles where id = auth.uid())
+        (select auth.uid()) = id
+        and role = public.current_user_role()
     );
 
 -- ----------------------------------------------------------------------------
@@ -125,22 +169,30 @@ create index if not exists idx_programs_status_start
 
 alter table public.programs enable row level security;
 
+revoke all on table public.programs from public, anon, authenticated;
+grant select on table public.programs to anon, authenticated;
+grant insert, update, delete on table public.programs to authenticated;
+grant all on table public.programs to service_role;
+
 drop policy if exists "programs_select_published_or_admin" on public.programs;
 create policy "programs_select_published_or_admin"
     on public.programs
     for select
+    to anon, authenticated
     using (status = 'published' or public.is_admin());
 
 drop policy if exists "programs_insert_admin" on public.programs;
 create policy "programs_insert_admin"
     on public.programs
     for insert
+    to authenticated
     with check (public.is_admin());
 
 drop policy if exists "programs_update_admin" on public.programs;
 create policy "programs_update_admin"
     on public.programs
     for update
+    to authenticated
     using (public.is_admin())
     with check (public.is_admin());
 
@@ -148,6 +200,7 @@ drop policy if exists "programs_delete_admin" on public.programs;
 create policy "programs_delete_admin"
     on public.programs
     for delete
+    to authenticated
     using (public.is_admin());
 
 -- ----------------------------------------------------------------------------
@@ -167,10 +220,16 @@ create table if not exists public.announcements (
 
 alter table public.announcements enable row level security;
 
+revoke all on table public.announcements from public, anon, authenticated;
+grant select on table public.announcements to anon, authenticated;
+grant insert, update, delete on table public.announcements to authenticated;
+grant all on table public.announcements to service_role;
+
 drop policy if exists "announcements_select_published_or_admin" on public.announcements;
 create policy "announcements_select_published_or_admin"
     on public.announcements
     for select
+    to anon, authenticated
     using (
         (is_published = true and (expires_at is null or expires_at > now()))
         or public.is_admin()
@@ -180,12 +239,14 @@ drop policy if exists "announcements_insert_admin" on public.announcements;
 create policy "announcements_insert_admin"
     on public.announcements
     for insert
+    to authenticated
     with check (public.is_admin());
 
 drop policy if exists "announcements_update_admin" on public.announcements;
 create policy "announcements_update_admin"
     on public.announcements
     for update
+    to authenticated
     using (public.is_admin())
     with check (public.is_admin());
 
@@ -193,6 +254,7 @@ drop policy if exists "announcements_delete_admin" on public.announcements;
 create policy "announcements_delete_admin"
     on public.announcements
     for delete
+    to authenticated
     using (public.is_admin());
 
 -- ----------------------------------------------------------------------------
@@ -213,22 +275,30 @@ create table if not exists public.ministries (
 
 alter table public.ministries enable row level security;
 
+revoke all on table public.ministries from public, anon, authenticated;
+grant select on table public.ministries to anon, authenticated;
+grant insert, update, delete on table public.ministries to authenticated;
+grant all on table public.ministries to service_role;
+
 drop policy if exists "ministries_select_active_or_admin" on public.ministries;
 create policy "ministries_select_active_or_admin"
     on public.ministries
     for select
+    to anon, authenticated
     using (is_active = true or public.is_admin());
 
 drop policy if exists "ministries_insert_admin" on public.ministries;
 create policy "ministries_insert_admin"
     on public.ministries
     for insert
+    to authenticated
     with check (public.is_admin());
 
 drop policy if exists "ministries_update_admin" on public.ministries;
 create policy "ministries_update_admin"
     on public.ministries
     for update
+    to authenticated
     using (public.is_admin())
     with check (public.is_admin());
 
@@ -236,6 +306,7 @@ drop policy if exists "ministries_delete_admin" on public.ministries;
 create policy "ministries_delete_admin"
     on public.ministries
     for delete
+    to authenticated
     using (public.is_admin());
 
 -- ----------------------------------------------------------------------------
@@ -252,22 +323,30 @@ create table if not exists public.app_content (
 
 alter table public.app_content enable row level security;
 
+revoke all on table public.app_content from public, anon, authenticated;
+grant select on table public.app_content to anon, authenticated;
+grant insert, update on table public.app_content to authenticated;
+grant all on table public.app_content to service_role;
+
 drop policy if exists "app_content_select_public" on public.app_content;
 create policy "app_content_select_public"
     on public.app_content
     for select
+    to anon, authenticated
     using (true);
 
 drop policy if exists "app_content_insert_admin" on public.app_content;
 create policy "app_content_insert_admin"
     on public.app_content
     for insert
+    to authenticated
     with check (public.is_admin());
 
 drop policy if exists "app_content_update_admin" on public.app_content;
 create policy "app_content_update_admin"
     on public.app_content
     for update
+    to authenticated
     using (public.is_admin())
     with check (public.is_admin());
 
@@ -281,17 +360,20 @@ values (
 on conflict (id) do nothing;
 
 -- ----------------------------------------------------------------------------
--- 6. Shared updated_at trigger
+-- 6. Shared updated_at trigger & sequence grants
 -- ----------------------------------------------------------------------------
 create or replace function public.touch_updated_at()
 returns trigger
 language plpgsql
+set search_path = public, pg_temp
 as $$
 begin
     new.updated_at = now();
     return new;
 end;
 $$;
+
+revoke all on function public.touch_updated_at() from public, anon, authenticated;
 
 drop trigger if exists trg_profiles_updated on public.profiles;
 create trigger trg_profiles_updated before update on public.profiles
@@ -312,3 +394,8 @@ create trigger trg_ministries_updated before update on public.ministries
 drop trigger if exists trg_app_content_updated on public.app_content;
 create trigger trg_app_content_updated before update on public.app_content
     for each row execute function public.touch_updated_at();
+
+grant usage, select on all sequences in schema public to authenticated;
+
+-- Tell PostgREST to pick up updated grants & policies immediately.
+notify pgrst, 'reload schema';

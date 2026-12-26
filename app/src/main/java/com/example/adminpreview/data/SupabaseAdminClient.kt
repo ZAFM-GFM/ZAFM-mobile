@@ -244,11 +244,21 @@ class SupabaseAdminClient {
     }
 
     private fun extractError(code: Int, body: String): String {
-        val msg = runCatching {
+        val parsed = runCatching {
             val o = JSONObject(body)
-            o.optString("error_description").ifBlank { o.optString("msg") }.ifBlank { o.optString("message") }
-        }.getOrNull().orEmpty()
+            val pgCode = o.optString("code")
+            val text = o.optString("error_description")
+                .ifBlank { o.optString("msg") }
+                .ifBlank { o.optString("message") }
+            pgCode to text
+        }.getOrNull()
+        val pgCode = parsed?.first.orEmpty()
+        val msg = parsed?.second.orEmpty()
         return when {
+            pgCode == "42501" || msg.contains("permission denied", ignoreCase = true) ->
+                "Database permission denied ($msg). Run supabase/fix_permissions.sql in your Supabase SQL Editor."
+            pgCode == "42P17" || msg.contains("infinite recursion", ignoreCase = true) ->
+                "Database policy error ($msg). Run supabase/fix_permissions.sql in your Supabase SQL Editor."
             msg.isNotBlank() -> msg
             code == 401 -> "Session expired or invalid credentials. Please sign in again."
             code == 403 -> "Access denied. Only approved ZAFM administrators can make changes."
