@@ -257,4 +257,12 @@
     <string name="update_action_allow_install">Allow App Installs</string>
     <string name="update_action_github">GitHub</string>
     <string name="update_action_later">Later</string>
+    <string name="audio_notification_channel_name">Hymn Playback</string>
+    <string name="audio_notification_channel_desc">Background playback and media controls for offline Shona hymns</string>
+    <string name="audio_stop">Stop hymn audio</string>
+    <string name="audio_previous_hymn">Previous audio hymn</string>
+    <string name="audio_next_hymn">Next audio hymn</string>
+    <string name="audio_open_now_playing">Open currently playing hymn</string>
+    <string name="audio_background_hint">Plays in background</string>
+    <string name="audio_notification_permission_denied">Audio will keep playing in the background. Enable notifications in Settings to show lock screen controls.</string>
 </resources>

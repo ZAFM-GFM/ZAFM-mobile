@@ -74,8 +74,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.example.BuildConfig
-import com.example.R
+import com.zafm.worship.BuildConfig
+import com.zafm.worship.R
 import com.example.data.UserPreferences
 import com.example.model.Hymn
 import com.example.model.ThemeMode

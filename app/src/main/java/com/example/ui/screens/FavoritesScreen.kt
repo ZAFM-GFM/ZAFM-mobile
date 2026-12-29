@@ -64,7 +64,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.example.R
+import com.zafm.worship.R
 import com.example.ui.HymnUiState
 import com.example.ui.components.HymnListRowCard
 import com.example.ui.navigation.lightTap

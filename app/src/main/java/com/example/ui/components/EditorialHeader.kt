@@ -54,7 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.R
+import com.zafm.worship.R
 import com.example.ui.navigation.lightTap
 import com.example.ui.navigation.rememberReduceMotion
 import com.example.ui.theme.LoraFontFamily

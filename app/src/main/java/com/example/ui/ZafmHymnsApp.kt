@@ -1,9 +1,18 @@
 package com.example.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -12,6 +21,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListState
@@ -50,15 +61,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.example.R
+import androidx.core.content.ContextCompat
+import com.zafm.worship.R
+import com.example.model.Hymn
 import com.example.model.SortMode
 import com.example.ui.components.AppUpdatePromptDialog
 import com.example.ui.components.JumpToPageDialog
+import com.example.ui.components.NowPlayingMiniBar
 import com.example.ui.navigation.FloatingNavItem
 import com.example.ui.navigation.FloatingNeuNavBar
 import com.example.ui.navigation.SyncFloatingBarWithList
@@ -127,9 +142,31 @@ fun ZafmHymnsApp(
     val activeReaderId = uiState.activeReaderHymnId
     val reduceMotion = rememberReduceMotion()
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
     val isImeOpen = WindowInsets.ime.getBottom(density) > 0
+
+    // Request POST_NOTIFICATIONS lazily on first audio playback on Android 13+
+    // without blocking playback if the user denies or dismisses.
+    var hasAskedNotificationPermission by remember { mutableStateOf(false) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { /* Media playback continues regardless of notification permission result. */ }
+
+    val toggleAudioWithPermission: (Hymn) -> Unit = { hymn ->
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasAskedNotificationPermission) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                hasAskedNotificationPermission = true
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        viewModel.toggleAudioPlayback(hymn)
+    }
 
     // Hoisted per-destination scroll states so every tab remembers its exact position
     val homeListState = rememberLazyListState()
@@ -278,7 +315,7 @@ fun ZafmHymnsApp(
                 onPageChanged = viewModel::onReaderPageChanged,
                 onToggleFavorite = viewModel::toggleFavorite,
                 onOpenJumpDialog = viewModel::openJumpDialog,
-                onToggleAudio = viewModel::toggleAudioPlayback,
+                onToggleAudio = toggleAudioWithPermission,
                 onSeekAudio = viewModel::seekAudioTo,
                 onSkipAudio = viewModel::skipAudioBy,
                 onSetFontSize = viewModel::setFontSize,
@@ -382,6 +419,23 @@ fun ZafmHymnsApp(
                                 onToggleSort = toggleSort,
                                 onOpenSearchFromHome = openSearchFromHome
                             )
+
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = uiState.audioState.activeHymnId != null && !isImeOpen && !isBibleFullScreen,
+                                enter = slideInVertically(tween(if (reduceMotion) 0 else 220)) { it } + fadeIn(tween(if (reduceMotion) 0 else 180)),
+                                exit = slideOutVertically(tween(if (reduceMotion) 0 else 180)) { it } + fadeOut(tween(if (reduceMotion) 0 else 140)),
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .navigationBarsPadding()
+                                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                            ) {
+                                NowPlayingMiniBar(
+                                    audioState = uiState.audioState,
+                                    onOpenHymn = viewModel::openActiveAudioHymn,
+                                    onTogglePlayPause = viewModel::toggleActiveAudioPlayback,
+                                    onStop = viewModel::stopAudio
+                                )
+                            }
                         }
                     }
                 } else {
@@ -416,6 +470,33 @@ fun ZafmHymnsApp(
                             onToggleSort = toggleSort,
                             onOpenSearchFromHome = openSearchFromHome
                         )
+
+                        val miniPlayerBottomOffset by animateDpAsState(
+                            targetValue = when {
+                                uiState.showFavorites -> 10.dp
+                                floatingBarScrollState.isVisible -> 88.dp
+                                else -> 28.dp
+                            },
+                            animationSpec = tween(durationMillis = if (reduceMotion) 0 else 200),
+                            label = "mini_player_bottom_offset"
+                        )
+
+                        AnimatedVisibility(
+                            visible = uiState.audioState.activeHymnId != null && !isImeOpen && !isBibleFullScreen,
+                            enter = slideInVertically(tween(if (reduceMotion) 0 else 220)) { it } + fadeIn(tween(if (reduceMotion) 0 else 180)),
+                            exit = slideOutVertically(tween(if (reduceMotion) 0 else 180)) { it } + fadeOut(tween(if (reduceMotion) 0 else 140)),
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .navigationBarsPadding()
+                                .padding(start = 12.dp, end = 12.dp, bottom = miniPlayerBottomOffset)
+                        ) {
+                            NowPlayingMiniBar(
+                                audioState = uiState.audioState,
+                                onOpenHymn = viewModel::openActiveAudioHymn,
+                                onTogglePlayPause = viewModel::toggleActiveAudioPlayback,
+                                onStop = viewModel::stopAudio
+                            )
+                        }
 
                         // Hide floating bar & peek completely while typing, browsing Favorites, or reading Bible fullscreen
                         if (!isImeOpen && !uiState.showFavorites && !isBibleFullScreen) {

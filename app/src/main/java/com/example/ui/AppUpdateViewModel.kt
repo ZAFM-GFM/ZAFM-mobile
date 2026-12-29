@@ -3,7 +3,7 @@ package com.example.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.BuildConfig
+import com.zafm.worship.BuildConfig
 import com.example.data.ApkDownloadResult
 import com.example.data.AppReleaseInfo
 import com.example.data.AppUpdater

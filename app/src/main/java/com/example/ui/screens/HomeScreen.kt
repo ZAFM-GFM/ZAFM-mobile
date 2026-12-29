@@ -77,7 +77,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.example.R
+import com.zafm.worship.R
 import com.example.model.AnnouncementPriority
 import com.example.model.DateFormatters
 import com.example.model.Hymn

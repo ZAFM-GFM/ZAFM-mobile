@@ -1,6 +1,6 @@
 package com.example.data
 
-import com.example.BuildConfig
+import com.zafm.worship.BuildConfig
 import java.net.URI
 
 /**

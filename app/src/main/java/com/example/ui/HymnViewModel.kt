@@ -175,6 +175,7 @@ class HymnViewModel(application: Application) : AndroidViewModel(application) {
             runCatching { hymnRepository.loadHymns() }
                 .onSuccess { loaded ->
                     _hymns.value = loaded
+                    audioPlayer.setAudioLibrary(loaded)
                 }
                 .onFailure { err ->
                     _loadError.value = err.localizedMessage ?: "Failed to load hymns"
@@ -253,16 +254,11 @@ class HymnViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun closeReader() {
-        audioPlayer.stop()
         _activeReaderHymnId.value = null
     }
 
     fun onReaderPageChanged(hymnId: Int) {
         if (_activeReaderHymnId.value != hymnId) {
-            val activeAudioId = audioPlayer.state.value.activeHymnId
-            if (activeAudioId != null && activeAudioId != hymnId) {
-                audioPlayer.stop()
-            }
             _activeReaderHymnId.value = hymnId
             viewModelScope.launch {
                 prefsRepository.recordRecent(hymnId)
@@ -270,7 +266,18 @@ class HymnViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun openActiveAudioHymn() {
+        val activeId = audioPlayer.state.value.activeHymnId ?: return
+        openHymn(activeId)
+    }
+
     fun toggleAudioPlayback(hymn: Hymn) {
+        audioPlayer.togglePlayPause(hymn)
+    }
+
+    fun toggleActiveAudioPlayback() {
+        val activeId = audioPlayer.state.value.activeHymnId ?: return
+        val hymn = _hymns.value.firstOrNull { it.id == activeId } ?: return
         audioPlayer.togglePlayPause(hymn)
     }
 
@@ -282,8 +289,20 @@ class HymnViewModel(application: Application) : AndroidViewModel(application) {
         audioPlayer.skipBy(deltaMs)
     }
 
+    fun skipAudioNext() {
+        audioPlayer.skipToNext()
+    }
+
+    fun skipAudioPrevious() {
+        audioPlayer.skipToPrevious()
+    }
+
     fun pauseAudio() {
         audioPlayer.pause()
+    }
+
+    fun stopAudio() {
+        audioPlayer.stop()
     }
 
     override fun onCleared() {

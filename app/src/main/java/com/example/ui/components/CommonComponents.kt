@@ -75,7 +75,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.example.R
+import com.zafm.worship.R
 import com.example.model.Hymn
 import com.example.ui.navigation.lightTap
 import com.example.ui.navigation.shortcutPress

@@ -104,7 +104,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.R
+import com.zafm.worship.R
 import com.example.data.BibleBook
 import com.example.data.BibleRepository
 import com.example.data.BibleTranslation

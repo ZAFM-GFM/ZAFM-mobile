@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -15,7 +16,9 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.audio.HymnPlaybackService
 import com.example.model.ThemeMode
 import com.example.ui.AppUpdateViewModel
 import com.example.ui.HymnViewModel
@@ -28,14 +31,20 @@ class MainActivity : ComponentActivity() {
     private val hymnViewModel: HymnViewModel by viewModels()
     private val ministryViewModel: MinistryViewModel by viewModels()
     private val updateViewModel: AppUpdateViewModel by viewModels()
+    private val pendingOpenAudioHymn = mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (intent?.getBooleanExtra(HymnPlaybackService.EXTRA_OPEN_AUDIO_HYMN, false) == true) {
+            pendingOpenAudioHymn.value = true
+            intent?.removeExtra(HymnPlaybackService.EXTRA_OPEN_AUDIO_HYMN)
+        }
         setContent {
             val uiState by hymnViewModel.uiState.collectAsStateWithLifecycle()
             val ministryState by ministryViewModel.uiState.collectAsStateWithLifecycle()
             val updateState by updateViewModel.uiState.collectAsStateWithLifecycle()
+            val openAudioPending by pendingOpenAudioHymn
             val systemDark = isSystemInDarkTheme()
             val darkTheme = when (uiState.preferences.themeMode) {
                 ThemeMode.SYSTEM -> systemDark
@@ -61,6 +70,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            LaunchedEffect(uiState.isLoading, openAudioPending, uiState.audioState.activeHymnId) {
+                if (!uiState.isLoading && openAudioPending && uiState.audioState.activeHymnId != null) {
+                    pendingOpenAudioHymn.value = false
+                    hymnViewModel.openActiveAudioHymn()
+                }
+            }
+
             ZafmHymnsTheme(darkTheme = darkTheme) {
                 AnimatedContent(
                     targetState = uiState.isLoading,
@@ -83,6 +99,16 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(HymnPlaybackService.EXTRA_OPEN_AUDIO_HYMN, false)) {
+            intent.removeExtra(HymnPlaybackService.EXTRA_OPEN_AUDIO_HYMN)
+            pendingOpenAudioHymn.value = true
+            hymnViewModel.openActiveAudioHymn()
         }
     }
 

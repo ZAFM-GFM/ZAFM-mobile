@@ -108,7 +108,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.example.R
+import com.zafm.worship.R
 import com.example.audio.HymnAudioState
 import com.example.audio.formatDurationMs
 import com.example.data.UserPreferences
